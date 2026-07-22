@@ -36,42 +36,6 @@ dependencyResolutionManagement {
 The Maven group id is `io.github.inagamjanov`, but the Kotlin package is unchanged: all
 imports stay `uz.yarrow.map_sdk.*`.
 
-### Alternative: GitHub Packages
-
-The same artifact is also published to GitHub Packages. Use this only if your organization
-mirrors dependencies through GitHub; unlike Maven Central it requires authentication even
-for public packages.
-
-Create a GitHub **personal access token (classic)** with the `read:packages` scope
-(GitHub -> Settings -> Developer settings -> Personal access tokens) and store it in your
-global `~/.gradle/gradle.properties`:
-
-```properties
-gpr.user=YOUR_GITHUB_USERNAME
-gpr.key=ghp_yourTokenHere
-```
-
-Then add the repository; the dependency line is identical:
-
-```kotlin
-// settings.gradle.kts
-dependencyResolutionManagement {
-    repositories {
-        google()
-        mavenCentral()
-        maven {
-            url = uri("https://maven.pkg.github.com/inagamjanov/yarrow-map-sdk-android")
-            credentials {
-                username = providers.gradleProperty("gpr.user").orNull
-                    ?: System.getenv("GITHUB_USERNAME")
-                password = providers.gradleProperty("gpr.key").orNull
-                    ?: System.getenv("GITHUB_TOKEN")
-            }
-        }
-    }
-}
-```
-
 ## 2. Declare permissions
 
 ```xml

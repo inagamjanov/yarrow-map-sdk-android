@@ -1,7 +1,7 @@
 # Publishing YarrowMapSDK as a Library
 
-How to publish `io.github.inagamjanov:yarrow-map-sdk` to **GitHub Packages** so any app can install it with a
-GitHub token. The repo is already wired up; publishing is a push.
+How to publish `io.github.inagamjanov:yarrow-map-sdk`. Consumers install from **Maven Central**
+(no token); CI also mirrors each tagged version to GitHub Packages. The repo is already wired up.
 
 ## What gets published
 
@@ -10,7 +10,7 @@ GitHub token. The repo is already wired up; publishing is a push.
 | Artifact | `io.github.inagamjanov:yarrow-map-sdk:2.0.0` (AAR + sources jar + javadoc jar + POM with dependencies) |
 | From | the `:YarrowMapSDK` module (`com.vanniktech.maven.publish` plugin) |
 | To | GitHub Packages (`maven.pkg.github.com/inagamjanov/yarrow-map-sdk-android`, via CI) and [Maven Central](#maven-central) (manual) |
-| By | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on every push to `master`, using the workflow's built-in `GITHUB_TOKEN` (no secrets to configure) |
+| By | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on every `v*` tag push, using the workflow's built-in `GITHUB_TOKEN` (no secrets to configure); Maven Central manually |
 
 ---
 
@@ -46,14 +46,16 @@ the package appears under the repo's **Packages** section (right sidebar) as
 
 ### 4. Verify from a consumer project
 
-Follow the [README → Installation](README.md#installation): PAT with `read:packages`,
-`gpr.user`/`gpr.key` in `~/.gradle/gradle.properties`, the maven block, and
+Consumers install from Maven Central ([README → Installation](README.md#installation)), so the
+real verification is after the [Maven Central release](#maven-central):
 
 ```kotlin
 implementation("io.github.inagamjanov:yarrow-map-sdk:2.0.0")
 ```
 
-Gradle sync should resolve the AAR. That's the whole loop.
+Gradle sync should resolve the AAR with no extra repository. (GitHub Packages is a maintainer-side
+mirror; checking it needs a PAT with `read:packages` and the `maven.pkg.github.com` repository
+block, which consumer docs intentionally no longer show.)
 
 ---
 
@@ -95,10 +97,9 @@ $env:GITHUB_USERNAME="your-username"; $env:GITHUB_TOKEN="ghp_..."; ./gradlew pub
 
 ## Access for consumers
 
-- Every consumer needs a PAT with **`read:packages`**, even if the repo is public (a GitHub
-  Packages rule, not ours).
-- For an organization: members inherit access from the repo; outside collaborators need repo read
-  access. Fine-grained tokens work too if granted the repository + Packages read permission.
+Consumers use Maven Central: public, no token, nothing to grant. The GitHub Packages copy stays a
+maintainer-side mirror; anyone who really needs it requires a PAT with `read:packages` plus repo
+read access.
 
 ## Maven Central
 
@@ -201,8 +202,7 @@ that touches `docs/`.
 | `401 Unauthorized` on publish | Token missing `write:packages`, or expired |
 | `404` on publish | Repo doesn't exist, or the URL doesn't match the owner/name; fix `YarrowMapSDK/build.gradle.kts` |
 | `409 Conflict` on publish | Version already published; bump `version` |
-| Consumer `401` on sync | PAT missing `read:packages`, or `gpr.user`/`gpr.key` not in `~/.gradle/gradle.properties` |
-| Consumer `Could not find io.github.inagamjanov:yarrow-map-sdk` | Maven block missing from `settings.gradle.kts`, or no published version matches the requested one |
+| Consumer `Could not find io.github.inagamjanov:yarrow-map-sdk` | `mavenCentral()` missing from `settings.gradle.kts`, the Central release is not done (portal Deployments still pending), or propagation is still in progress (up to a couple of hours) |
 | CI fails at `publish` only | Check the workflow kept `permissions: packages: write` |
 
 ## Security notes

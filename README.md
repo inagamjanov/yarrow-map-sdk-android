@@ -55,8 +55,6 @@ it one-to-one, adapted to Android idioms (`Bitmap` instead of `UIImage`, `suspen
 
 ## Installation
 
-### Option A: Maven Central (recommended, no token)
-
 The SDK is published to Maven Central as `io.github.inagamjanov:yarrow-map-sdk`. Installing needs
 nothing but the dependency; `mavenCentral()` is already in every Android project:
 
@@ -67,55 +65,8 @@ dependencies {
 }
 ```
 
-### Option B: GitHub Packages (token required)
-
-The SDK is also published to **GitHub Packages** as `io.github.inagamjanov:yarrow-map-sdk`. GitHub Packages
-requires authentication to download, even from public repositories, so consumers install it with
-a GitHub personal access token.
-
-### 1. Create a token (one-time, per developer)
-
-GitHub → **Settings → Developer settings → Personal access tokens → Tokens (classic) →
-Generate new token**, with the single scope **`read:packages`**.
-
-### 2. Store your credentials (keep them out of the project)
-
-Add to **`~/.gradle/gradle.properties`** (your global Gradle home, never committed):
-
-```properties
-gpr.user=YOUR_GITHUB_USERNAME
-gpr.key=ghp_yourTokenHere
-```
-
-(CI environments can use the `GITHUB_USERNAME` / `GITHUB_TOKEN` environment variables instead.)
-
-### 3. Add the repository and the dependency
-
-```kotlin
-// settings.gradle.kts
-dependencyResolutionManagement {
-    repositories {
-        google()
-        mavenCentral()
-        maven {
-            url = uri("https://maven.pkg.github.com/inagamjanov/yarrow-map-sdk-android")
-            credentials {
-                username = providers.gradleProperty("gpr.user").orNull
-                    ?: System.getenv("GITHUB_USERNAME")
-                password = providers.gradleProperty("gpr.key").orNull
-                    ?: System.getenv("GITHUB_TOKEN")
-            }
-        }
-    }
-}
-
-// app/build.gradle.kts
-dependencies {
-    implementation("io.github.inagamjanov:yarrow-map-sdk:2.0.0")
-}
-```
-
-After a sync, Gradle downloads the AAR (and sources jar) from GitHub Packages.
+The Maven group id is `io.github.inagamjanov`, but the Kotlin package is unchanged: all imports
+stay `uz.yarrow.map_sdk.*`.
 
 ### Publishing a new version (maintainers)
 
