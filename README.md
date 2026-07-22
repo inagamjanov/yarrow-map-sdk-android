@@ -606,14 +606,15 @@ falls back to the legacy **GIS host** (`https://gis.yarrow.uz/`) when a gateway 
 unavailable. `FallbackPolicy` controls this:
 
 - **`AUTOMATIC`** *(default)* — try the gateway; on a `5xx` or a decode failure, retry the legacy GIS
-  variant. Ships as the default because the tokenized **style** and **reverse-geocode** endpoints
-  currently return `500` server-side.
-- **`GATEWAY_ONLY`** — gateway only; surface its errors. Switch to this once the backend is fixed.
+  variant, so every capability keeps working even when a gateway endpoint misbehaves.
+- **`GATEWAY_ONLY`** — gateway only; surface its errors. The map style also becomes the tokenized
+  `GET /api/style/get-style`.
 - **`GIS_ONLY`** — force the legacy host (debugging / gateway offline).
 
-**Search** and **routing** are live on the gateway; **style**, **icons**, **reverse-geocode** and
-**weather** resolve via the GIS host. **Forward geocoding** is layered on search; **distance matrix**
-is derived from routing.
+**Search**, **place details**, **routing** and **reverse-geocoding** are served by the gateway
+(reverse-geocoding keeps a GIS fallback); **style**, **icons** and **weather** resolve via the GIS
+host under the default policy. **Forward geocoding** is layered on search; **distance matrix** is
+derived from routing.
 
 ---
 

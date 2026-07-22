@@ -78,6 +78,10 @@ search.placeDetail(id = 47625) { result -> … }
 
 ### Reverse (coordinate → address)
 
+Served by the gateway `GET /api/geocoding/address` (the service checks polygons, streets and
+boundaries in that order); under the `AUTOMATIC` policy a gateway failure transparently falls back
+to the legacy GIS endpoint — either response shape resolves into one `YAddress`.
+
 ```kotlin
 val geocoder = GeocodingManager()
 val address: YAddress = geocoder.reverse(coord)

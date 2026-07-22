@@ -3,9 +3,9 @@
 //  YarrowMapSDK
 //
 //  Reverse geocoding (coordinate → address) and forward geocoding (address → coordinates). Reverse
-//  hits the gateway `GET /api/geocoding/address`; because that currently 500s, the transport
-//  transparently falls back to the legacy GIS endpoint, and either shape resolves into one YAddress.
-//  Forward geocoding is layered on SearchManager (no dedicated endpoint exists).
+//  hits the gateway `GET /api/geocoding/address` (per the gateway OpenAPI); under AUTOMATIC any
+//  gateway failure transparently falls back to the legacy GIS endpoint, and either response shape
+//  resolves into one YAddress. Forward geocoding is layered on SearchManager (no dedicated endpoint).
 //
 
 package uz.yarrow.map_sdk.service

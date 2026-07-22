@@ -66,14 +66,15 @@ Controls what happens when a gateway endpoint is unavailable:
 
 | Policy | Behavior |
 |---|---|
-| `AUTOMATIC` *(default)* | Try the gateway; on a `5xx` **or a decode failure**, retry the request's legacy GIS variant. Ships as the default because the tokenized *style* and *reverse-geocode* endpoints currently return `500` server-side. |
-| `GATEWAY_ONLY` | Gateway only; surface its errors. Switch to this once the backend is fixed — the map style also becomes the tokenized (metered) one. |
+| `AUTOMATIC` *(default)* | Try the gateway; on a `5xx` **or a decode failure**, retry the request's legacy GIS variant. Keeps every capability working even when a gateway endpoint misbehaves. |
+| `GATEWAY_ONLY` | Gateway only; surface its errors. The map style also becomes the tokenized (metered) `GET /api/style/get-style`. |
 | `GIS_ONLY` | Force the legacy host (debugging / gateway outage). |
 
-What each capability uses today:
+What each capability uses (matching the gateway OpenAPI):
 
-- **Gateway:** search, place details, routing, map editor
-- **GIS:** map style, POI icons, weather, reverse-geocoding
+- **Gateway:** search (`/api/search/`), place details, boundaries, routing (`/api/routing/route`),
+  reverse-geocoding (`/api/geocoding/address`, GIS fallback), map editor
+- **GIS:** map style (until `GATEWAY_ONLY`), POI icons, weather
 - **Derived client-side:** forward geocoding (layered on search), distance matrix (pairwise routing)
 
 ## See also
