@@ -74,7 +74,7 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven {
-            url = uri("https://maven.pkg.github.com/imells/yarrow-map-android-sdk")
+            url = uri("https://maven.pkg.github.com/inagamjanov/yarrow-map-sdk-android")
             credentials {
                 username = providers.gradleProperty("gpr.user").orNull
                     ?: System.getenv("GITHUB_USERNAME")
@@ -106,7 +106,7 @@ After a sync, Gradle downloads the AAR (and sources jar) from GitHub Packages.
 GITHUB_USERNAME=you GITHUB_TOKEN=ghp_... ./gradlew publish
 ```
 
-> The publish URL must match the repository (`maven.pkg.github.com/imells/yarrow-map-android-sdk`).
+> The publish URL must match the repository (`maven.pkg.github.com/inagamjanov/yarrow-map-sdk-android`).
 > If the repo lives elsewhere, update the URL in `YarrowMapSDK/build.gradle.kts`.
 
 Add the location permissions your app needs (the SDK never requests them itself):

@@ -9,7 +9,7 @@ GitHub token. The repo is already wired up; publishing is a push.
 |---|---|
 | Artifact | `uz.yarrow.map_sdk:android:2.0.0` (AAR + sources jar + POM with dependencies) |
 | From | the `:YarrowMapSDK` module (`maven-publish` + AGP `singleVariant("release")`) |
-| To | `https://maven.pkg.github.com/imells/yarrow-map-android-sdk` |
+| To | `https://maven.pkg.github.com/inagamjanov/yarrow-map-sdk-android` |
 | By | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on every push to `master`, using the workflow's built-in `GITHUB_TOKEN` (no secrets to configure) |
 
 ---
@@ -18,14 +18,14 @@ GitHub token. The repo is already wired up; publishing is a push.
 
 ### 1. Create the GitHub repository
 
-Create **`imells/yarrow-map-android-sdk`** (private is fine; GitHub Packages requires a token to
+Create **`inagamjanov/yarrow-map-sdk-android`** (private is fine; GitHub Packages requires a token to
 download either way). The name **must match the publish URL**; if you use a different owner/name,
 update the URL in `YarrowMapSDK/build.gradle.kts` (and the README install snippet) first.
 
 ### 2. Push
 
 ```bash
-git remote add origin https://github.com/imells/yarrow-map-android-sdk.git
+git remote add origin https://github.com/inagamjanov/yarrow-map-sdk-android.git
 ```
 
 ```bash

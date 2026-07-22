@@ -72,7 +72,7 @@ publishing {
     repositories {
         maven {
             name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/imells/yarrow-map-android-sdk")
+            url = uri("https://maven.pkg.github.com/inagamjanov/yarrow-map-sdk-android")
             credentials {
                 username = System.getenv("GITHUB_USERNAME")
                 password = System.getenv("GITHUB_TOKEN")

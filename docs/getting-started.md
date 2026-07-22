@@ -28,7 +28,7 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven {
-            url = uri("https://maven.pkg.github.com/imells/yarrow-map-android-sdk")
+            url = uri("https://maven.pkg.github.com/inagamjanov/yarrow-map-sdk-android")
             credentials {
                 username = providers.gradleProperty("gpr.user").orNull
                     ?: System.getenv("GITHUB_USERNAME")
