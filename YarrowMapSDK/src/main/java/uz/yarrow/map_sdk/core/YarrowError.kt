@@ -17,7 +17,10 @@ sealed class YarrowError(message: String) : Exception(message) {
     /** Transport-level failure (no connection, timeout, ...). */
     data class Network(val detail: String) : YarrowError(detail)
 
-    /** Non-2xx HTTP response. Carries the status and any server-provided message. */
+    /**
+     * Non-2xx HTTP response, or a 2xx envelope that reported `success: false` (then `status`
+     * is 200). Carries the status and any server-provided message.
+     */
     data class Http(val status: Int, val serverMessage: String?) :
         YarrowError(serverMessage ?: "HTTP error $status.")
 

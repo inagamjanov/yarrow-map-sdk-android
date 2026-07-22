@@ -53,7 +53,7 @@ data class RouteStep(
 )
 
 /**
- * `distances[i][j]` (km) and `durations[i][j]` (s) from `sources[i]` to `destinations[j]`. Derived
+ * `distances[i][j]` (m) and `durations[i][j]` (s) from `sources[i]` to `destinations[j]`. Derived
  * client-side from pairwise routing until a real matrix endpoint ships, so a missing pair is `null`
  * rather than a hard failure of the whole matrix.
  */

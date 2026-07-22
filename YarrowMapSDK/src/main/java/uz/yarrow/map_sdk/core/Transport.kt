@@ -128,6 +128,12 @@ internal class Transport {
                     // A blank 2xx body (some mutating endpoints answer 200 with no content) is a
                     // success, not a decode failure; decode it as JSON null.
                     return@withContext decodeTolerant<T>(bodyString.ifBlank { "null" }, request.unwrap, type)
+                } catch (e: YarrowError.Http) {
+                    // The envelope said success:false. That is the server's definitive answer,
+                    // not a decode problem, so surface it as-is instead of retrying the legacy
+                    // host or rewrapping it as Decoding.
+                    Log.e(tag, "server reported failure: ${e.serverMessage}")
+                    throw e
                 } catch (e: Exception) {
                     Log.e(tag, "decode failed: ${e.message}")
                     fallbackTarget(request, config)?.let {
