@@ -1,13 +1,13 @@
 # Publishing YarrowMapSDK as a Library
 
-How to publish `uz.yarrow.map_sdk:android` to **GitHub Packages** so any app can install it with a
+How to publish `io.github.inagamjanov:yarrow-map-sdk` to **GitHub Packages** so any app can install it with a
 GitHub token. The repo is already wired up; publishing is a push.
 
 ## What gets published
 
 | | |
 |---|---|
-| Artifact | `uz.yarrow.map_sdk:android:2.0.0` (AAR + sources jar + javadoc jar + POM with dependencies) |
+| Artifact | `io.github.inagamjanov:yarrow-map-sdk:2.0.0` (AAR + sources jar + javadoc jar + POM with dependencies) |
 | From | the `:YarrowMapSDK` module (`com.vanniktech.maven.publish` plugin) |
 | To | GitHub Packages (`maven.pkg.github.com/inagamjanov/yarrow-map-sdk-android`, via CI) and [Maven Central](#maven-central) (manual) |
 | By | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on every push to `master`, using the workflow's built-in `GITHUB_TOKEN` (no secrets to configure) |
@@ -36,7 +36,7 @@ git push -u origin master
 
 Repo → **Actions** → the `CI` run builds everything and runs `publish`. When it's green, the
 package appears under the repo's **Packages** section (right sidebar) as
-`uz.yarrow.map_sdk.android`.
+`io.github.inagamjanov.yarrow-map-sdk`.
 
 ### 4. Verify from a consumer project
 
@@ -44,7 +44,7 @@ Follow the [README → Installation](README.md#installation): PAT with `read:pac
 `gpr.user`/`gpr.key` in `~/.gradle/gradle.properties`, the maven block, and
 
 ```kotlin
-implementation("uz.yarrow.map_sdk:android:2.0.0")
+implementation("io.github.inagamjanov:yarrow-map-sdk:2.0.0")
 ```
 
 Gradle sync should resolve the AAR. That's the whole loop.
@@ -100,11 +100,14 @@ the Central Portal upload). What remains is one-time account setup:
 
 Sign up at [central.sonatype.com](https://central.sonatype.com) (signing in with GitHub is fine).
 
-### 2. Verify the `uz.yarrow` namespace
+### 2. Namespace
 
-Portal -> **Namespaces -> Add Namespace** -> enter `uz.yarrow`. The portal shows a verification
-key; add it as a **DNS TXT record** on `yarrow.uz` at your DNS provider, then press **Verify**.
-This proves domain ownership and permanently reserves every `uz.yarrow.*` group id for you.
+Signing in with GitHub auto-verifies the **`io.github.inagamjanov`** namespace; that is the group
+id the build publishes under, so nothing else is needed.
+
+> Optional, later: to publish as `uz.yarrow.*` instead, register the `uz.yarrow` namespace in the
+> portal and prove domain ownership with a DNS TXT record on `yarrow.uz`, then change
+> `coordinates(...)` in `YarrowMapSDK/build.gradle.kts` and the install snippets.
 
 ### 3. Generate a portal token
 
@@ -163,7 +166,7 @@ Propagation to `mavenCentral()` takes up to a couple of hours (search indexing l
 then need only:
 
 ```kotlin
-implementation("uz.yarrow.map_sdk:android:2.0.0")
+implementation("io.github.inagamjanov:yarrow-map-sdk:2.0.0")
 ```
 
 > Central releases are **permanent**: a published version can never be deleted or replaced, so
@@ -178,7 +181,7 @@ implementation("uz.yarrow.map_sdk:android:2.0.0")
 | `404` on publish | Repo doesn't exist, or the URL doesn't match the owner/name; fix `YarrowMapSDK/build.gradle.kts` |
 | `409 Conflict` on publish | Version already published; bump `version` |
 | Consumer `401` on sync | PAT missing `read:packages`, or `gpr.user`/`gpr.key` not in `~/.gradle/gradle.properties` |
-| Consumer `Could not find uz.yarrow.map_sdk:android` | Maven block missing from `settings.gradle.kts`, or no published version matches the requested one |
+| Consumer `Could not find io.github.inagamjanov:yarrow-map-sdk` | Maven block missing from `settings.gradle.kts`, or no published version matches the requested one |
 | CI fails at `publish` only | Check the workflow kept `permissions: packages: write` |
 
 ## Security notes

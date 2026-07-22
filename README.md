@@ -53,13 +53,13 @@ needs nothing but the dependency; `mavenCentral()` is already in every Android p
 ```kotlin
 // app/build.gradle.kts
 dependencies {
-    implementation("uz.yarrow.map_sdk:android:2.0.0")
+    implementation("io.github.inagamjanov:yarrow-map-sdk:2.0.0")
 }
 ```
 
 ### Option B: GitHub Packages (token required)
 
-The SDK is also published to **GitHub Packages** as `uz.yarrow.map_sdk:android`. GitHub Packages
+The SDK is also published to **GitHub Packages** as `io.github.inagamjanov:yarrow-map-sdk`. GitHub Packages
 requires authentication to download, even from public repositories, so consumers install it with
 a GitHub personal access token.
 
@@ -101,7 +101,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("uz.yarrow.map_sdk:android:2.0.0")
+    implementation("io.github.inagamjanov:yarrow-map-sdk:2.0.0")
 }
 ```
 

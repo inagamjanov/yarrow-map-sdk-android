@@ -8,7 +8,7 @@
 
 ## 1. Add the dependency
 
-The SDK is published to **GitHub Packages** as `uz.yarrow.map_sdk:android`. GitHub Packages
+The SDK is published to **GitHub Packages** as `io.github.inagamjanov:yarrow-map-sdk`. GitHub Packages
 requires authentication to download (even from public repos), so first create a GitHub
 **personal access token (classic)** with the `read:packages` scope
 (GitHub → Settings → Developer settings → Personal access tokens), and store it in your global
@@ -41,7 +41,7 @@ dependencyResolutionManagement {
 
 // app/build.gradle.kts
 dependencies {
-    implementation("uz.yarrow.map_sdk:android:2.0.0")
+    implementation("io.github.inagamjanov:yarrow-map-sdk:2.0.0")
 }
 ```
 

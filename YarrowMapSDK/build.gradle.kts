@@ -54,7 +54,7 @@ dependencies {
 // ("maven") and wires the Central Portal upload tasks. See PUBLISHING.md for the
 // credentials each destination needs.
 mavenPublishing {
-    coordinates("uz.yarrow.map_sdk", "android", version.toString())
+    coordinates("io.github.inagamjanov", "yarrow-map-sdk", version.toString())
 
     publishToMavenCentral()
 
