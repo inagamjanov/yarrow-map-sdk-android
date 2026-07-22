@@ -142,10 +142,10 @@ Add the location permissions your app needs (the SDK never requests them itself)
 
 ### Sample app
 
-The repo ships a runnable **`:app`** module that exercises every feature behind buttons (markers, POI
-search, polylines/polygons/circles, zones, GeoJSON, routing, reverse-geocoding, weather, user
-location, style/theme switching, snapshots, tap events). Add your key to the git-ignored
-`local.properties`:
+The repo ships a runnable **`:app`** module that exercises every feature: a live search bar, a
+categorized demo sheet (markers, shapes and overlays, camera and style, search and places, routing,
+location and tracking, data and offline), quick-action buttons for locate/zoom/style, and snackbar
+feedback for every action. Add your key to the git-ignored `local.properties`:
 
 ```properties
 yarrow.accessToken=yarrow_live_sk_...

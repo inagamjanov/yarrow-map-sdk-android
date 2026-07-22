@@ -221,9 +221,10 @@ and [Error Handling](error-handling.md) for the `YarrowError` cases.
 ## Run the sample app
 
 The repo at [github.com/inagamjanov/yarrow-map-sdk-android](https://github.com/inagamjanov/yarrow-map-sdk-android)
-ships a runnable `:app` module that exercises every SDK feature behind buttons: markers,
-clustering, shapes, zones, GeoJSON, heatmaps, ground overlays, routing, marker animation,
-dragging, geofencing, offline download, stop-order optimization, and more.
+ships a runnable `:app` module that exercises every SDK feature from a categorized demo sheet:
+markers, clustering, shapes, zones, GeoJSON, heatmaps, ground overlays, routing, marker animation,
+dragging, geofencing, offline download, stop-order optimization, and more, plus a live search bar
+and quick-action buttons for locate/zoom/style.
 
 1. Add your key to the git-ignored `local.properties` at the repo root:
 
