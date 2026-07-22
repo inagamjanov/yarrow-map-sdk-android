@@ -28,7 +28,10 @@ import java.net.URL
 import java.util.Collections
 import java.util.WeakHashMap
 
-internal class IconLoader {
+internal class IconLoader(
+    /** Display density; the 1x manifest images are upscaled by it so POI icons render at proper size. */
+    private val density: Float = 1f,
+) {
 
     private enum class State { IDLE, LOADING, LOADED }
 
@@ -134,7 +137,19 @@ internal class IconLoader {
             readTimeout = 5_000
             connect()
         }
-        connection.inputStream.use { BitmapFactory.decodeStream(it) }
+        val raw = connection.inputStream.use { BitmapFactory.decodeStream(it) }
+        // The manifest ships 1x images; without density scaling they render tiny on hi-dpi screens
+        // (SDK 1.x upscaled ×3–5 for the same reason).
+        if (raw != null && density > 1f) {
+            Bitmap.createScaledBitmap(
+                raw,
+                (raw.width * density).toInt().coerceAtLeast(1),
+                (raw.height * density).toInt().coerceAtLeast(1),
+                true,
+            )
+        } else {
+            raw
+        }
     } catch (e: Exception) {
         Log.e(logTag, "error loading image: ${e.message}")
         null

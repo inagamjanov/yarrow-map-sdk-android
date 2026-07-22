@@ -30,9 +30,11 @@ import android.view.animation.LinearInterpolator
 import androidx.core.animation.doOnCancel
 import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
+import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -107,7 +109,7 @@ class YarrowMapController internal constructor(
     private val mapView: MapView,
     private val map: MapLibreMap,
     styleMode: StyleMode,
-    private var theme: MapTheme,
+    theme: MapTheme,
     private val options: MapViewOptions,
     private val iconLoader: IconLoader,
 ) {
@@ -153,6 +155,10 @@ class YarrowMapController internal constructor(
     private val activeSnapshotters = mutableSetOf<MapSnapshotter>()
 
     var styleMode: StyleMode = styleMode
+        private set
+
+    /** The active light/dark theme. Change it with [setTheme]. */
+    var theme: MapTheme = theme
         private set
 
     private var lastCameraMoveReason = 0
@@ -315,6 +321,8 @@ class YarrowMapController internal constructor(
     // MARK: - Markers
 
     fun addMarker(marker: Marker) {
+        // A running glide for this id would keep overriding the new position frame-by-frame.
+        markerAnimators.remove(marker.id)?.cancel()
         markers[marker.id] = marker
         renderMarker(style, marker)
     }
@@ -868,21 +876,23 @@ class YarrowMapController internal constructor(
     fun setUserTracking(mode: UserTrackingMode) {
         userTrackingMode = mode
         if (!map.locationComponent.isLocationComponentActivated) showUserLocation(animated = false)
-        val component = map.locationComponent
         // showUserLocation is a no-op when permission is missing or the style is null, leaving the
         // component un-activated; setting cameraMode then throws. The stored userTrackingMode is
         // re-applied by handleStyleLoaded once activation can succeed.
+        if (!map.locationComponent.isLocationComponentActivated) return
+        applyTrackingMode(mode)
+        // Zoom in only on the user-initiated call — style-switch restores keep the current zoom.
+        if (mode != UserTrackingMode.NONE) map.animateCamera(CameraUpdateFactory.zoomTo(17.0))
+    }
+
+    /** Applies the camera mode without touching zoom (also used to restore after style switches). */
+    private fun applyTrackingMode(mode: UserTrackingMode) {
+        val component = map.locationComponent
         if (!component.isLocationComponentActivated) return
-        when (mode) {
-            UserTrackingMode.NONE -> component.cameraMode = CameraMode.NONE
-            UserTrackingMode.FOLLOW -> {
-                component.cameraMode = CameraMode.TRACKING
-                map.animateCamera(CameraUpdateFactory.zoomTo(17.0))
-            }
-            UserTrackingMode.FOLLOW_WITH_HEADING -> {
-                component.cameraMode = CameraMode.TRACKING_COMPASS
-                map.animateCamera(CameraUpdateFactory.zoomTo(17.0))
-            }
+        component.cameraMode = when (mode) {
+            UserTrackingMode.NONE -> CameraMode.NONE
+            UserTrackingMode.FOLLOW -> CameraMode.TRACKING
+            UserTrackingMode.FOLLOW_WITH_HEADING -> CameraMode.TRACKING_COMPASS
         }
     }
 
@@ -981,7 +991,7 @@ class YarrowMapController internal constructor(
 
         iconLoader.load(style)
         if (userLocationRequested) showUserLocation(animated = false)
-        if (userTrackingMode != UserTrackingMode.NONE) setUserTracking(userTrackingMode)
+        if (userTrackingMode != UserTrackingMode.NONE) applyTrackingMode(userTrackingMode)
 
         onStyleLoadedHandler?.invoke()
         Log.i(logTag, "style loaded — annotations restored")
@@ -1089,6 +1099,13 @@ class YarrowMapController internal constructor(
             markerAnimators.remove(id)?.cancel()
             draggingMarkerId = id
             map.uiSettings.isScrollGesturesEnabled = false
+            // End MapLibre's in-progress gesture cleanly: its detector started tracking the touch
+            // stream that produced this long-press and would otherwise never see an UP/CANCEL.
+            // onTouchEvent (not dispatchTouchEvent) deliberately bypasses our own OnTouchListener.
+            val now = SystemClock.uptimeMillis()
+            val cancelEvent = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
+            mapView.onTouchEvent(cancelEvent)
+            cancelEvent.recycle()
             onMarkerDragStartHandler?.invoke(id, latLng.toCoordinate())
             return true
         }
@@ -1335,6 +1352,8 @@ class YarrowMapController internal constructor(
     internal fun onDestroy() {
         cancelAllMarkerAnimators()
         stopTrackPlayback()
+        // Kill in-flight addRoute coroutines so their callbacks can't touch the torn-down map.
+        scope.cancel()
         activeSnapshotters.forEach { runCatching { it.cancel() } }
         activeSnapshotters.clear()
         mainHandler.removeCallbacksAndMessages(null)

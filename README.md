@@ -24,7 +24,7 @@ Requires **Android 8.0+ (API 26)**, Kotlin 2.0, Jetpack Compose.
 > [Routing & Navigation](docs/routing-and-navigation.md) · [Location & Tracking](docs/location-and-tracking.md) ·
 > [Offline Maps](docs/offline-maps.md) · [Map Editor](docs/map-editor.md) ·
 > [Error Handling](docs/error-handling.md) · [Migration 1.x → 2.0](docs/migration-guide.md) ·
-> [Feature → API map](FEATURES.md)
+> [Feature → API map](docs/FEATURES.md)
 
 This is a Kotlin port of the [YarrowMapSDK for iOS](../yarrow-map-ios-sdk-main); the public API mirrors
 it one-to-one, adapted to Android idioms (`Bitmap` instead of `UIImage`, `suspend` instead of

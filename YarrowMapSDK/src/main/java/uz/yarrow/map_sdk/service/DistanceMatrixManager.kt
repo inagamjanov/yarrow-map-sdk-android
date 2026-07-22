@@ -44,10 +44,16 @@ class DistanceMatrixManager {
             destinations.indices.map { j ->
                 async {
                     semaphore.withPermit {
-                        val leg = runCatching {
-                            routing.route(sources[i], destinations[j], profile).primary
-                        }.getOrNull()
-                        Cell(i, j, leg?.distance, leg?.duration)
+                        // Identical endpoints need no network round-trip (this also skips the a→a
+                        // diagonal that optimizeOrder's square matrix would otherwise request).
+                        if (sources[i] == destinations[j]) {
+                            Cell(i, j, 0.0, 0.0)
+                        } else {
+                            val leg = runCatching {
+                                routing.route(sources[i], destinations[j], profile).primary
+                            }.getOrNull()
+                            Cell(i, j, leg?.distance, leg?.duration)
+                        }
                     }
                 }
             }

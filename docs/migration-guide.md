@@ -151,4 +151,4 @@ manager.call { result -> result.onSuccess { … }.onFailure { e -> … } }
 ## See also
 
 - [Getting Started](getting-started.md)
-- [FEATURES.md](../FEATURES.md) — the full feature → API map
+- [FEATURES.md](FEATURES.md) — the full feature → API map

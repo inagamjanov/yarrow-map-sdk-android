@@ -25,7 +25,7 @@ adapted to Android idioms (`Bitmap` for `UIImage`, `suspend` for `async`, `Yarro
 
 ## Quick reference
 
-The one-line **feature → API** catalog lives in [FEATURES.md](../FEATURES.md).
+The one-line **feature → API** catalog lives in [FEATURES.md](FEATURES.md).
 
 ## At a glance
 

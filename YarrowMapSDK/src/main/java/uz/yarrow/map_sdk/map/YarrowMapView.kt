@@ -14,9 +14,12 @@
 
 package uz.yarrow.map_sdk.map
 
+import android.content.ComponentCallbacks2
+import android.content.res.Configuration as AndroidConfiguration
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -61,10 +64,11 @@ internal class MapViewOptions {
  * A MapLibre-backed map. Renders the map and calls [onReady] once with a [YarrowMapController] to
  * drive it imperatively.
  *
- * @param styleMode base style to launch with (standard / satellite / hybrid).
- * @param theme light or dark base-map theme.
- * @param initialCamera initial camera position (default: Tashkent).
- * @param gestures which user gestures the map responds to.
+ * @param styleMode base style (standard / satellite / hybrid); changes on recomposition are applied.
+ * @param theme light or dark base-map theme; changes on recomposition are applied.
+ * @param initialCamera initial camera position (default: Tashkent). Initial-only — move the camera
+ *   afterwards through the controller.
+ * @param gestures which user gestures the map responds to; changes on recomposition are applied.
  * @param onReady called once with the controller when the map is ready.
  */
 @Composable
@@ -78,7 +82,8 @@ fun YarrowMapView(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val iconLoader = remember { IconLoader() }
+    // Density-aware so the 1x POI icon manifest renders at proper size on hi-dpi screens.
+    val iconLoader = remember { IconLoader(context.resources.displayMetrics.density) }
     val options = remember { MapViewOptions().apply { this.gestures = gestures } }
     val controllerRef = remember { mutableStateOf<YarrowMapController?>(null) }
 
@@ -98,8 +103,18 @@ fun YarrowMapView(
                 else -> Unit
             }
         }
+        // Let MapLibre shed tile caches under memory pressure.
+        val memoryCallbacks = object : ComponentCallbacks2 {
+            override fun onConfigurationChanged(newConfig: AndroidConfiguration) = Unit
+            override fun onLowMemory() = mapView.onLowMemory()
+            override fun onTrimMemory(level: Int) {
+                if (level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE) mapView.onLowMemory()
+            }
+        }
         lifecycleOwner.lifecycle.addObserver(observer)
+        context.registerComponentCallbacks(memoryCallbacks)
         onDispose {
+            context.unregisterComponentCallbacks(memoryCallbacks)
             lifecycleOwner.lifecycle.removeObserver(observer)
             controllerRef.value?.onDestroy()
             iconLoader.cancel()
@@ -107,26 +122,35 @@ fun YarrowMapView(
         }
     }
 
+    // Honor style / theme / gesture parameter changes on recomposition. (initialCamera is
+    // deliberately initial-only — use the controller for camera moves.)
+    LaunchedEffect(styleMode, theme, gestures) {
+        val controller = controllerRef.value ?: return@LaunchedEffect
+        if (controller.styleMode != styleMode) controller.setStyleMode(styleMode)
+        if (controller.theme != theme) controller.setTheme(theme)
+        if (options.gestures != gestures) controller.setGestures(gestures)
+    }
+
     AndroidView(
         modifier = modifier.fillMaxSize(),
         factory = {
             mapView.getMapAsync { map ->
                 options.apply(map)
+                // Frame the initial camera immediately — before the style URL loads — so the
+                // style-load interval never shows MapLibre's default world view at (0,0).
+                map.moveCamera(
+                    CameraUpdateFactory.newCameraPosition(
+                        MlCameraPosition.Builder()
+                            .target(initialCamera.center.toLatLng())
+                            .zoom(initialCamera.zoom)
+                            .build()
+                    )
+                )
                 map.setStyle(Style.Builder().fromUri(StyleProvider.styleUrl(styleMode, theme))) { style ->
                     val existing = controllerRef.value
                     if (existing == null) {
                         val controller = YarrowMapController(mapView, map, styleMode, theme, options, iconLoader)
                         controllerRef.value = controller
-                        // Set the initial camera before onReady so any camera move the host makes in
-                        // onReady takes precedence over the default framing.
-                        map.moveCamera(
-                            CameraUpdateFactory.newCameraPosition(
-                                MlCameraPosition.Builder()
-                                    .target(initialCamera.center.toLatLng())
-                                    .zoom(initialCamera.zoom)
-                                    .build()
-                            )
-                        )
                         onReady(controller)
                         controller.handleStyleLoaded(style)
                     } else {

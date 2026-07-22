@@ -95,19 +95,21 @@ object YarrowMaps {
         get() = synchronized(lock) { _configuration != null }
 
     /**
-     * The active configuration. Throws if [configure] has not been called, so a missing token fails
-     * fast rather than failing every request silently.
+     * The active configuration, as a lock-protected snapshot copy — readers on background threads
+     * get a consistent value with a proper happens-before edge (mirrors the iOS SDK's value-type
+     * semantics). Throws if [configure] has not been called, so a missing token fails fast rather
+     * than failing every request silently.
      */
     internal val configuration: Configuration
         get() = synchronized(lock) {
-            _configuration ?: throw IllegalStateException(
+            _configuration?.copy() ?: throw IllegalStateException(
                 "YarrowMaps is not configured. Call YarrowMaps.configure(accessToken = …) before using the SDK."
             )
         }
 
-    /** Non-throwing accessor for code paths that must tolerate an unconfigured SDK. */
+    /** Non-throwing snapshot accessor for code paths that must tolerate an unconfigured SDK. */
     internal val configurationOrNull: Configuration?
-        get() = synchronized(lock) { _configuration }
+        get() = synchronized(lock) { _configuration?.copy() }
 
     // MARK: - Runtime settings
 
