@@ -78,9 +78,9 @@ search.placeDetail(id = 47625) { result -> … }
 
 ### Reverse (coordinate → address)
 
-Served by the gateway `GET /api/geocoding/address` (the service checks polygons, streets and
-boundaries in that order); under the `AUTOMATIC` policy a gateway failure transparently falls back
-to the legacy GIS endpoint — either response shape resolves into one `YAddress`.
+Served by the GIS host (`POST gis.yarrow.uz/api/geocoding/`). Under `GATEWAY_ONLY` it switches to
+the gateway's `GET /api/geocoding/address` (with GIS kept as fallback) — either response shape
+resolves into one `YAddress`.
 
 ```kotlin
 val geocoder = GeocodingManager()

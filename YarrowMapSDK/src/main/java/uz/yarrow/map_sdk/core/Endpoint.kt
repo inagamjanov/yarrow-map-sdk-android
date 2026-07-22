@@ -29,14 +29,14 @@ internal object Endpoint {
     fun boundary(id: Int): ApiRequest =
         ApiRequest(host = TransportHost.GATEWAY, path = "search/boundary/$id", unwrap = Unwrap.Raw)
 
-    // MARK: - Reverse geocoding (gateway primary; GIS fallback)
+    // MARK: - Reverse geocoding (GIS host)
 
     /**
-     * Reverse-geocodes a coordinate via the gateway `GET /api/geocoding/address`
-     * (per the gateway OpenAPI: `latitude`, `longitude`, `api_key` query params), with the legacy
-     * `POST gis.yarrow.uz/api/geocoding/` (`{lat,lng}` body) attached as the fallback — under
-     * AUTOMATIC a gateway failure transparently retries GIS; under GIS_ONLY the transport sends the
-     * fallback directly. `GeocodeDTO` decodes both hosts' response shapes.
+     * Reverse-geocodes a coordinate via `POST gis.yarrow.uz/api/geocoding/` (`{lat,lng}` body) —
+     * the GIS host serves geocoding today. The gateway's spec'd `GET /api/geocoding/address` is
+     * used only under GATEWAY_ONLY (with the GIS request kept as its fallback), so switching the
+     * policy is all it takes once the gateway endpoint goes live. `GeocodeDTO` decodes both hosts'
+     * response shapes.
      */
     fun reverseGeocode(lat: Double, lng: Double): ApiRequest {
         val gis = ApiRequest(
@@ -47,6 +47,7 @@ internal object Endpoint {
             includeApiKey = false,
             unwrap = Unwrap.Envelope,
         )
+        if (YarrowMaps.fallbackPolicy != YarrowMaps.FallbackPolicy.GATEWAY_ONLY) return gis
         return ApiRequest(
             host = TransportHost.GATEWAY,
             path = "geocoding/address",

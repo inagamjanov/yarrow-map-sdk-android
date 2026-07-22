@@ -73,8 +73,9 @@ Controls what happens when a gateway endpoint is unavailable:
 What each capability uses (matching the gateway OpenAPI):
 
 - **Gateway:** search (`/api/search/`), place details, boundaries, routing (`/api/routing/route`),
-  reverse-geocoding (`/api/geocoding/address`, GIS fallback), map editor
-- **GIS:** map style (until `GATEWAY_ONLY`), POI icons, weather
+  bus arrivals, map editor
+- **GIS:** map style, POI icons, weather, reverse-geocoding (`GATEWAY_ONLY` switches geocoding and
+  the style to the gateway's tokenized endpoints)
 - **Derived client-side:** forward geocoding (layered on search), distance matrix (pairwise routing)
 
 ## See also

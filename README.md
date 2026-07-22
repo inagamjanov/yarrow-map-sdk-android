@@ -613,10 +613,10 @@ unavailable. `FallbackPolicy` controls this:
   `GET /api/style/get-style`.
 - **`GIS_ONLY`** — force the legacy host (debugging / gateway offline).
 
-**Search**, **place details**, **routing** and **reverse-geocoding** are served by the gateway
-(reverse-geocoding keeps a GIS fallback); **style**, **icons** and **weather** resolve via the GIS
-host under the default policy. **Forward geocoding** is layered on search; **distance matrix** is
-derived from routing.
+**Search**, **place details**, **routing** and **bus arrivals** are served by the gateway;
+**style**, **icons**, **weather** and **reverse-geocoding** resolve via the GIS host
+(`GATEWAY_ONLY` switches geocoding and the style to the gateway's tokenized endpoints).
+**Forward geocoding** is layered on search; **distance matrix** is derived from routing.
 
 ---
 
