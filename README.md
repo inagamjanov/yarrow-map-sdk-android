@@ -98,6 +98,8 @@ Sync — Gradle downloads the AAR (and sources jar) from GitHub Packages.
 
 ### Publishing a new version (maintainers)
 
+> Full walkthrough — first publish, releases, troubleshooting: **[PUBLISHING.md](PUBLISHING.md)**
+
 1. Bump `version = "…"` in `YarrowMapSDK/build.gradle.kts`.
 2. Push to `master` — the [CI workflow](.github/workflows/ci.yml) builds and publishes to GitHub
    Packages automatically using the workflow's built-in `GITHUB_TOKEN` (no secrets to configure).
