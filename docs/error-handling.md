@@ -2,7 +2,7 @@
 
 ## `YarrowError`
 
-Every service failure is a `YarrowError` (`uz.yarrow.map_sdk.core`) — a sealed class, so `when`
+Every service failure is a `YarrowError` (`uz.yarrow.map_sdk.core`), a sealed class, so `when`
 is exhaustive:
 
 ```kotlin
@@ -12,9 +12,9 @@ try {
     when (e) {
         is YarrowError.NotConfigured -> {}   // configure() was never called
         is YarrowError.InvalidURL    -> {}   // bad host/path
-        is YarrowError.Network       -> {}   // no connection, timeout — e.detail
-        is YarrowError.Http          -> {}   // non-2xx — e.status, e.serverMessage
-        is YarrowError.Decoding      -> {}   // 2xx body didn't match the model — e.detail
+        is YarrowError.Network       -> {}   // no connection, timeout - e.detail
+        is YarrowError.Http          -> {}   // non-2xx - e.status, e.serverMessage
+        is YarrowError.Decoding      -> {}   // 2xx body didn't match the model - e.detail
         is YarrowError.NoResults     -> {}   // succeeded but empty
         is YarrowError.Unsupported   -> {}   // capability has no backing endpoint / out of bounds
     }
@@ -41,8 +41,8 @@ RoutingManager().route(from = a, to = b) { result ->
 
 ## Suspend vs. callback
 
-Every manager's primary API is `suspend` — call it from a coroutine; I/O runs on background
-dispatchers internally, so you may call from the main thread:
+Every manager's primary API is `suspend`. Call it from a coroutine; I/O runs on background
+dispatchers internally, so calling from the main thread is fine:
 
 ```kotlin
 viewModelScope.launch {
@@ -63,8 +63,8 @@ A few APIs return `null` rather than throwing, where absence is a normal outcome
 |---|---|
 | `SearchManager.forwardGeocode` | no match |
 | `controller.userLocation` | no location fix yet |
-| `Zone(id, coordinates = …)` / `Zone(id, center, radius)` | degenerate geometry (< 3 points / radius ≤ 0) |
-| `controller.zone(containing = …)` | no zone contains the point |
+| `Zone(id, coordinates = ...)` / `Zone(id, center, radius)` | degenerate geometry (< 3 points / radius ≤ 0) |
+| `controller.zone(containing = ...)` | no zone contains the point |
 | Matrix / batch cells | that pair/item failed |
 
 ## Threading rules
@@ -72,11 +72,11 @@ A few APIs return `null` rather than throwing, where absence is a normal outcome
 | What | Where |
 |---|---|
 | `YarrowMapController` methods | **Main thread** (Compose callbacks and SDK events already are) |
-| Manager `suspend` functions | Any dispatcher — internal I/O is off-main |
+| Manager `suspend` functions | Any dispatcher; internal I/O is off-main |
 | Callback overloads & SDK events | Delivered on the **main thread** |
 
 ## Fallback interplay
 
 Under `FallbackPolicy.AUTOMATIC`, a gateway `5xx` or decode failure transparently retries the legacy
-GIS variant before an error surfaces — so a thrown `Http`/`Decoding` error means *both* hosts
+GIS variant before an error surfaces, so a thrown `Http`/`Decoding` error means *both* hosts
 failed. See [Configuration](configuration.md#fallback-policy).

@@ -1,17 +1,6 @@
-//
-//  GeofenceTracker.kt
-//  YarrowMapSDK
-//
-//  Client-side geofencing: enter / exit / dwell events over the SDK's Zone geometry. Pure logic —
-//  feed it location updates from any source (the map's user location, FusedLocationProvider, a
-//  simulator) and it emits events. No system geofencing APIs, no permissions of its own.
-//
-//      val fences = GeofenceTracker()
-//      fences.addCircular("pickup", pickupPoint, radius = 150.0)
-//      fences.onEvent = { event -> if (event.type == GeofenceTracker.EventType.ENTER) driverArrived() }
-//      // on every location update:
-//      fences.update(currentCoordinate)
-//
+// Client-side geofencing: enter/exit/dwell events over the SDK's Zone geometry. Pure logic, no
+// system geofencing APIs or permissions; feed update() location samples from any source (map user
+// location, FusedLocationProvider, a simulator) and it emits events.
 
 package uz.yarrow.map_sdk.service
 

@@ -1,16 +1,6 @@
-//
-//  YarrowMapView.kt
-//  YarrowMapSDK
-//
-//  Jetpack Compose map view backed by MapLibre. Renders vector tiles and delivers a
-//  YarrowMapController once the map is ready. `YarrowMaps.configure(...)` must be called first; the
-//  style URL and all services read the global configuration.
-//
-//      YarrowMapView { controller ->
-//          controller.showUserLocation()
-//          controller.onCameraChange { change -> … }
-//      }
-//
+// Compose map view backed by MapLibre; delivers a YarrowMapController once the map is ready.
+// YarrowMaps.configure(...) must be called first, the style URL and all services read the
+// global configuration.
 
 package uz.yarrow.map_sdk.map
 
@@ -36,7 +26,6 @@ import org.maplibre.android.maps.Style
 import uz.yarrow.map_sdk.service.StyleProvider
 import org.maplibre.android.camera.CameraPosition as MlCameraPosition
 
-// MARK: - MapViewOptions
 /** Mutable view configuration shared between the Compose wrapper and the controller. */
 internal class MapViewOptions {
     var minZoom: Double = 4.0
@@ -66,7 +55,7 @@ internal class MapViewOptions {
  *
  * @param styleMode base style (standard / satellite / hybrid); changes on recomposition are applied.
  * @param theme light or dark base-map theme; changes on recomposition are applied.
- * @param initialCamera initial camera position (default: Tashkent). Initial-only — move the camera
+ * @param initialCamera initial camera position (default: Tashkent). Initial-only; move the camera
  *   afterwards through the controller.
  * @param gestures which user gestures the map responds to; changes on recomposition are applied.
  * @param onReady called once with the controller when the map is ready.
@@ -122,8 +111,8 @@ fun YarrowMapView(
         }
     }
 
-    // Honor style / theme / gesture parameter changes on recomposition. (initialCamera is
-    // deliberately initial-only — use the controller for camera moves.)
+    // Honor style / theme / gesture parameter changes on recomposition. initialCamera is
+    // deliberately initial-only, use the controller for camera moves.
     LaunchedEffect(styleMode, theme, gestures) {
         val controller = controllerRef.value ?: return@LaunchedEffect
         if (controller.styleMode != styleMode) controller.setStyleMode(styleMode)
@@ -136,8 +125,8 @@ fun YarrowMapView(
         factory = {
             mapView.getMapAsync { map ->
                 options.apply(map)
-                // Frame the initial camera immediately — before the style URL loads — so the
-                // style-load interval never shows MapLibre's default world view at (0,0).
+                // Frame the initial camera before the style URL loads, so the style-load
+                // interval never shows MapLibre's default world view at (0,0).
                 map.moveCamera(
                     CameraUpdateFactory.newCameraPosition(
                         MlCameraPosition.Builder()

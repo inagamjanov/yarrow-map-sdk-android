@@ -1,10 +1,5 @@
-//
-//  Heatmap.kt
-//  YarrowMapSDK
-//
-//  A density heatmap over a set of (optionally weighted) points, rendered with MapLibre's heatmap
-//  layer and its default blue→red density ramp.
-//
+// Density heatmap over a set of (optionally weighted) points, rendered with MapLibre's heatmap
+// layer and its default blue-to-red density ramp.
 
 package uz.yarrow.map_sdk.map.annotations
 
@@ -19,7 +14,6 @@ import uz.yarrow.map_sdk.map.removeLayersAndSource
 import uz.yarrow.map_sdk.map.toPoint
 import uz.yarrow.map_sdk.model.Coordinate
 
-// MARK: - Heatmap
 data class Heatmap(
     val id: String,
     val points: List<Point>,
@@ -44,7 +38,6 @@ data class Heatmap(
     }
 }
 
-// MARK: - Rendering
 internal fun renderHeatmap(style: Style?, heatmap: Heatmap) {
     val s = style ?: return
 

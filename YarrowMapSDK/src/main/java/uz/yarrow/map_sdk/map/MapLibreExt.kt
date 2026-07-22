@@ -1,10 +1,5 @@
-//
-//  MapLibreExt.kt
-//  YarrowMapSDK
-//
-//  Internal bridges between the SDK's value types and MapLibre-Android geometry, plus shared
-//  layer/source teardown. Keeps MapLibre types out of the public API surface.
-//
+// Bridges between the SDK's value types and MapLibre-Android geometry, plus shared
+// layer/source teardown. Keeps MapLibre types out of the public API.
 
 package uz.yarrow.map_sdk.map
 

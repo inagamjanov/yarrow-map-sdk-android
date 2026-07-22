@@ -1,12 +1,7 @@
-//
-//  StyleProvider.kt
-//  YarrowMapSDK
-//
-//  Resolves the base-map style URL for a StyleMode. The tokenized gateway style endpoint
-//  (`/api/style/get-style`) currently 500s, so under AUTOMATIC / GIS_ONLY we hand MapLibre the
-//  known-good GIS style (`gis.yarrow.uz/styles/{,satellite/,hybrid/}`). Set FallbackPolicy.GATEWAY_ONLY
-//  to switch to the metered, tokenized style once the backend is fixed — no other code changes.
-//
+// Resolves the base-map style URL for a StyleMode. The tokenized gateway style endpoint
+// (/api/style/get-style) currently 500s, so under AUTOMATIC / GIS_ONLY we hand MapLibre the
+// known-good GIS style (gis.yarrow.uz/styles/{,satellite/,hybrid/}). Once the backend is fixed,
+// FallbackPolicy.GATEWAY_ONLY switches to the metered tokenized style with no other code changes.
 
 package uz.yarrow.map_sdk.service
 
@@ -26,7 +21,7 @@ internal object StyleProvider {
         return gisStyleUrl(mode, config?.hosts ?: YarrowMaps.Hosts.DEFAULT)
     }
 
-    // MARK: Tokenized gateway style (metered) — used when FallbackPolicy == GATEWAY_ONLY
+    // Metered tokenized style, only used when FallbackPolicy == GATEWAY_ONLY.
 
     private fun gatewayStyleUrl(
         mode: StyleMode,
@@ -43,7 +38,7 @@ internal object StyleProvider {
             .toString()
     }
 
-    // MARK: Legacy GIS style (known-good today)
+    // Legacy GIS style, known-good today.
 
     private fun gisStyleUrl(mode: StyleMode, hosts: YarrowMaps.Hosts): String {
         val base = hosts.gis.let { if (it.endsWith("/")) it else "$it/" }

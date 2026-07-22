@@ -1,10 +1,5 @@
-//
-//  Coordinate.kt
-//  YarrowMapSDK
-//
-//  Geographic value types. `Coordinate` is the SDK's public position type; MapLibre types are never
-//  exposed in the public API (LatLng conversion lives internally in the map layer).
-//
+// Geographic value types. Coordinate is the SDK's public position type; MapLibre's LatLng
+// stays internal to the map layer.
 
 package uz.yarrow.map_sdk.model
 
@@ -14,7 +9,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-// MARK: - Coordinate
 data class Coordinate(
     val latitude: Double,
     val longitude: Double,
@@ -54,7 +48,6 @@ data class Coordinate(
     }
 }
 
-// MARK: - BBox
 /**
  * A geographic bounding box for search constraints and camera fitting. Serialized as
  * `minLng,minLat,maxLng,maxLat` (GeoJSON order).

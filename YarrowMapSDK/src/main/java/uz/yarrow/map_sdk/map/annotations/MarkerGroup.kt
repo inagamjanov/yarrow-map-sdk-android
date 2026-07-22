@@ -1,11 +1,6 @@
-//
-//  MarkerGroup.kt
-//  YarrowMapSDK
-//
-//  A group of point markers rendered through one shared source and layer set (equivalent to MapBox's
-//  PointAnnotationManager). Per-item icons and titles are data-driven; optional client-side clustering
-//  collapses nearby markers into count circles.
-//
+// Point markers rendered through one shared source and layer set (think MapBox's
+// PointAnnotationManager). Per-item icons and titles are data-driven; optional clustering
+// collapses nearby markers into count circles.
 
 package uz.yarrow.map_sdk.map.annotations
 
@@ -29,7 +24,6 @@ import uz.yarrow.map_sdk.map.toPoint
 import uz.yarrow.map_sdk.model.Coordinate
 import uz.yarrow.map_sdk.support.colorFromHex
 
-// MARK: - MarkerGroup
 data class MarkerGroup(
     val id: String,
     val items: List<Item>,
@@ -75,7 +69,6 @@ data class MarkerGroup(
     }
 }
 
-// MARK: - Rendering
 internal fun renderMarkerGroup(style: Style?, group: MarkerGroup) {
     val s = style ?: return
 
@@ -175,7 +168,6 @@ internal fun removeMarkerGroupArtifacts(style: Style?, group: MarkerGroup) {
     group.icons.keys.forEach { runCatching { s.removeImage(AnnotationId.groupIcon(group.id, it)) } }
 }
 
-// MARK: - Default POI pin
 /**
  * Default marker image used by `showPlaces` when the host doesn't provide an icon: an orange disc
  * with a white ring, drawn at runtime so no bundled asset is required.

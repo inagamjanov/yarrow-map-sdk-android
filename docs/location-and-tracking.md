@@ -3,7 +3,7 @@
 ## User location (the puck)
 
 The SDK renders the user-location puck through MapLibre's location component. It **never triggers
-the system permission prompt** — request `ACCESS_FINE_LOCATION` from your own UI first; without a
+the system permission prompt**. Request `ACCESS_FINE_LOCATION` from your own UI first; without a
 grant these calls are safe no-ops.
 
 ```kotlin
@@ -17,12 +17,12 @@ val here: Coordinate? = controller.userLocation            // null before the fi
 `FOLLOW` keeps the camera on the user; `FOLLOW_WITH_HEADING` also rotates the map with the compass.
 The puck and tracking mode are restored automatically after style/theme switches.
 
-> Tip: exit follow mode when the user pans — `onCameraChange` fires only for user gestures:
+> Tip: exit follow mode when the user pans; `onCameraChange` fires only for user gestures:
 > ```kotlin
 > controller.onCameraChange { controller.stopUserTracking() }
 > ```
 
-## Geofencing — `GeofenceTracker`
+## Geofencing: `GeofenceTracker`
 
 Client-side ENTER / EXIT / DWELL events over the SDK's zone geometry. Pure logic: feed it location
 updates from any source (the map's `userLocation`, FusedLocationProvider, a replayed track, a test
@@ -51,7 +51,7 @@ fences.remove("pickup"); fences.clear(); fences.fences   // management
 Semantics: `ENTER` fires when a sample is first inside; `DWELL` fires once after `dwellMillis`
 continuously inside; `EXIT` fires when a sample is first outside again.
 
-## Track recording — `TrackRecorder`
+## Track recording: `TrackRecorder`
 
 Record a movement history (fleet traces, trip logs):
 
@@ -62,7 +62,7 @@ recorder.record(coordinate)               // call on every location update
 recorder.samples                          // List<Sample>(coordinate, timestampMs)
 recorder.coordinates()                    // List<Coordinate>
 recorder.distanceMeters                   // total recorded distance
-recorder.durationMs                       // first → last sample
+recorder.durationMs                       // first -> last sample
 recorder.toGeoJson()                      // LineString Feature (renderable via GeoJsonOverlay)
 recorder.clear()
 ```
@@ -70,7 +70,7 @@ recorder.clear()
 ## Track playback
 
 Replays a track by gliding a puck marker along it at **uniform speed in meters** (not per-vertex),
-rotating to the direction of travel — trip review, fleet history:
+rotating to the direction of travel. Useful for trip review and fleet history:
 
 ```kotlin
 controller.playTrack(
@@ -104,5 +104,5 @@ locationProvider.onUpdate { location ->
 
 ## See also
 
-- [Routing & Navigation](routing-and-navigation.md) — `RouteTracker` for progress along a route
-- [Annotations & Overlays](annotations.md) — `animateMarker`, markers
+- [Routing & Navigation](routing-and-navigation.md) - `RouteTracker` for progress along a route
+- [Annotations & Overlays](annotations.md) - `animateMarker`, markers

@@ -1,18 +1,7 @@
-//
-//  Transport.kt
-//  YarrowMapSDK
-//
-//  Internal networking core. A single `send` primitive that:
-//
-//   • injects the project `api_key` as a query parameter (never a bearer header),
-//   • selects the gateway or legacy GIS host per request,
-//   • applies the fallback policy — on a 5xx or a decode failure it retries the request's attached
-//     legacy GIS variant (some gateway endpoints currently return 500 and rely on this),
-//   • decodes tolerantly across three response envelope shapes: raw, {success,message,data}, and a
-//     nested key path such as `search.data` or `data.path`.
-//
-//  suspend/throws is the primitive; managers wrap it for their callback-handler overloads.
-//
+// Networking core. A single suspend `send` primitive: injects the project api_key as a query
+// parameter (never a bearer header), picks the gateway or legacy GIS host, and on a 5xx or decode
+// failure retries the attached legacy GIS variant (some gateway endpoints still 500 and rely on
+// this). Managers wrap it for their callback overloads.
 
 package uz.yarrow.map_sdk.core
 
@@ -33,13 +22,13 @@ import java.io.IOException
 import java.lang.reflect.Type
 import java.util.concurrent.TimeUnit
 
-// MARK: - HTTP method
+// --- HTTP method ---
 internal enum class HttpMethod { GET, POST, PUT, DELETE, PATCH }
 
-// MARK: - Host selection
+// --- Host selection ---
 internal enum class TransportHost { GATEWAY, GIS }
 
-// MARK: - Response unwrapping
+// --- Response unwrapping ---
 /**
  * Strategy for extracting `T` from a 2xx body. The decoder also tries the envelope and raw
  * strategies as fallbacks, so this is a hint for the nested case, not a hard contract.
@@ -55,7 +44,7 @@ internal sealed class Unwrap {
     data class KeyPath(val keys: List<String>) : Unwrap()
 }
 
-// MARK: - API request
+// --- API request ---
 /** A fully resolved request description. `fallback` is a 0-or-1 element list to keep it flat. */
 internal data class ApiRequest(
     val host: TransportHost,
@@ -64,7 +53,7 @@ internal data class ApiRequest(
     val query: Map<String, String?> = emptyMap(),
     val bodyData: ByteArray? = null,
     val includeApiKey: Boolean = true,
-    /** User access token sent as `Authorization: Bearer …` for user-authorized endpoints. */
+    /** User access token sent as `Authorization: Bearer ...` for user-authorized endpoints. */
     val bearerToken: String? = null,
     val unwrap: Unwrap = Unwrap.Raw,
     /** The legacy GIS variant to retry when this (gateway) request fails under AUTOMATIC. */
@@ -75,15 +64,15 @@ internal data class ApiRequest(
         fun jsonBody(obj: Any?): ByteArray = GSON.toJson(obj).toByteArray(Charsets.UTF_8)
     }
 
-    // Data class with a ByteArray field: identity-based equals/hashCode are fine here (requests are
-    // never compared), but override to silence the array-in-data-class warning.
+    // Requests are never compared; identity equals/hashCode just silence the
+    // ByteArray-in-data-class warning.
     override fun equals(other: Any?): Boolean = this === other
     override fun hashCode(): Int = System.identityHashCode(this)
 }
 
 private val GSON = Gson()
 
-// MARK: - Transport
+// --- Transport ---
 internal class Transport {
 
     private val logTag = "YarrowSDK-Transport"
@@ -137,7 +126,7 @@ internal class Transport {
 
                 try {
                     // A blank 2xx body (some mutating endpoints answer 200 with no content) is a
-                    // success, not a decode failure — treat it as a JSON null.
+                    // success, not a decode failure; decode it as JSON null.
                     return@withContext decodeTolerant<T>(bodyString.ifBlank { "null" }, request.unwrap, type)
                 } catch (e: Exception) {
                     Log.e(tag, "decode failed: ${e.message}")
@@ -157,7 +146,7 @@ internal class Transport {
         }
     }
 
-    // MARK: - Helpers
+    // --- Helpers ---
 
     /** The legacy variant to retry, or `null` when fallback is disabled or none is attached. */
     private fun fallbackTarget(request: ApiRequest, config: YarrowMaps.Configuration): ApiRequest? {
@@ -178,12 +167,12 @@ internal class Transport {
         return urlBuilder.build()
     }
 
-    // MARK: - Tolerant decoding
+    // --- Tolerant decoding ---
 
     /**
      * Decodes `T` trying, in order: the nested key path (when given), the {success,message,data}
      * envelope, then the raw body. The first strategy that yields a value wins; otherwise the last
-     * error is thrown so the caller can fall back.
+     * error propagates (and may trigger the GIS fallback in `send`).
      */
     private fun <T> decodeTolerant(body: String, unwrap: Unwrap, type: Type): T {
         val root: JsonElement = JsonParser.parseString(body)
@@ -229,7 +218,7 @@ internal class Transport {
         }
     }
 
-    /** Descends `keys` in a JSON object and returns the subtree so it can be decoded as `T`. */
+    /** Descends `keys` in a JSON object and returns that subtree. */
     private fun dig(root: JsonElement, keys: List<String>): JsonElement {
         var current = root
         for (key in keys) {

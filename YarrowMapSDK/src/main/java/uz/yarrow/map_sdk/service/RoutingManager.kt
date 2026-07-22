@@ -1,10 +1,6 @@
-//
-//  RoutingManager.kt
-//  YarrowMapSDK
-//
-//  Route requests via `POST /api/routing/route`. The transport encodes coordinates in the order each
-//  host expects and RouteDTO normalises the geometry, so a lat/lng swap cannot reach the renderer.
-//
+// Route requests via POST /api/routing/route. The transport encodes coordinates in the order
+// each host expects and RouteDTO normalises the geometry, so a lat/lng swap can't reach the
+// renderer.
 
 package uz.yarrow.map_sdk.service
 
@@ -22,12 +18,8 @@ class RoutingManager {
 
     private val transport = Transport()
 
-    // MARK: Point-to-point
-
     suspend fun route(from: Coordinate, to: Coordinate, profile: RouteProfile = RouteProfile.CAR): Route =
         route(listOf(from, to), profile)
-
-    // MARK: Multi-waypoint
 
     suspend fun route(waypoints: List<Coordinate>, profile: RouteProfile = RouteProfile.CAR): Route {
         if (waypoints.size < 2) {
@@ -40,11 +32,9 @@ class RoutingManager {
         return route
     }
 
-    /** String-profile overload (maps legacy "driving"/"walking"/… onto [RouteProfile]). */
+    /** String-profile overload (maps legacy "driving"/"walking"/... onto [RouteProfile]). */
     suspend fun route(waypoints: List<Coordinate>, profile: String): Route =
         route(waypoints, RouteProfile.fromString(profile))
-
-    // MARK: Callback overload
 
     fun route(
         from: Coordinate,

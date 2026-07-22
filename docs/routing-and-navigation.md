@@ -1,6 +1,6 @@
 # Routing & Navigation
 
-## Fetching routes — `RoutingManager`
+## Fetching routes: `RoutingManager`
 
 ```kotlin
 val router = RoutingManager()
@@ -9,17 +9,17 @@ val route: Route = router.route(from = a, to = b, profile = RouteProfile.CAR)   
 val multi: Route = router.route(waypoints = listOf(a, via, b), profile = RouteProfile.FOOT)
 val legacy: Route = router.route(waypoints, profile = "driving")   // maps legacy strings
 
-router.route(from = a, to = b) { result -> … }                     // callback-style
+router.route(from = a, to = b) { result -> ... }                   // callback-style
 ```
 
-`RouteProfile.fromString("driving" | "walking" | "cycling" | …)` maps free-form strings onto the enum.
+`RouteProfile.fromString("driving" | "walking" | "cycling" | ...)` maps free-form strings onto the enum.
 
 ### The `Route` model
 
 ```kotlin
-route.primary                 // Route.Leg? — the first (usually highlighted) leg
+route.primary                 // Route.Leg? - the first (usually highlighted) leg
 route.legs                    // List<Route.Leg>: id, coordinates, distance (m), duration (s), summary
-route.directions              // List<RouteDirection> — turn-by-turn steps, when provided
+route.directions              // List<RouteDirection> - turn-by-turn steps, when provided
 ```
 
 ## Drawing routes on the map
@@ -49,7 +49,7 @@ controller.onRouteTap { coord, leg ->              // tap an alternative to re-h
 
 The drawn route survives style/theme switches and is removed by `clearRoutes()` / `clearAll()`.
 
-## Route progress & off-route detection — `RouteTracker`
+## Route progress & off-route detection: `RouteTracker`
 
 Pure client-side logic: feed location updates, drive your own guidance UI. This is the building
 block for lightweight navigation without a full nav engine.
@@ -62,8 +62,8 @@ val p = tracker.update(currentLocation)
 p.distanceCoveredMeters
 p.distanceRemainingMeters
 p.durationRemainingSeconds     // remaining share of the route's reported duration
-p.fraction                     // 0…1 along the primary leg
-p.currentStep                  // RouteStep? — active turn instruction, when directions exist
+p.fraction                     // 0..1 along the primary leg
+p.currentStep                  // RouteStep? - active turn instruction, when directions exist
 p.nearestPoint                 // snapped position on the route line
 if (p.isOffRoute) {            // farther than the tolerance from the line
     reroute()
@@ -80,7 +80,7 @@ if (tracker.update(location).isOffRoute) {
 }
 ```
 
-## Distance matrix — `DistanceMatrixManager`
+## Distance matrix: `DistanceMatrixManager`
 
 Many-to-many distances/durations for dispatch (nearest-driver logic). Derived from pairwise
 routing with bounded concurrency; a failed pair is `null`, not a whole-matrix failure.
@@ -92,13 +92,13 @@ val matrix = DistanceMatrixManager().matrix(
     profile = RouteProfile.CAR,
     maxConcurrent = 6,
 )
-matrix.durations[i][j]   // Double? — sources[i] → destinations[j], seconds
-matrix.distances[i][j]   // Double? — meters
+matrix.durations[i][j]   // Double? - sources[i] -> destinations[j], seconds
+matrix.distances[i][j]   // Double? - meters
 ```
 
-> The matrix costs `sources × destinations` route requests. Keep the sets small.
+> The matrix costs `sources * destinations` route requests. Keep the sets small.
 
-## Waypoint order optimization (TSP) — `optimizeOrder`
+## Waypoint order optimization (TSP): `optimizeOrder`
 
 Orders delivery stops for the shortest total drive from a start point (open path). Nearest-neighbour
 construction + 2-opt improvement over the SDK's own duration matrix. Capped at **10 stops** because
@@ -117,5 +117,5 @@ controller.drawRoute(route)
 
 ## See also
 
-- [Location & Tracking](location-and-tracking.md) — geofencing arrival detection, track playback
-- [Search & Geocoding](search-and-geocoding.md) — `searchAlongRoute`
+- [Location & Tracking](location-and-tracking.md) - geofencing arrival detection, track playback
+- [Search & Geocoding](search-and-geocoding.md) - `searchAlongRoute`

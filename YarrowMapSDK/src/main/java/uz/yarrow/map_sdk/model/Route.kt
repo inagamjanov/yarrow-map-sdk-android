@@ -1,15 +1,9 @@
-//
-//  Route.kt
-//  YarrowMapSDK
-//
-//  Public routing models. RoutingManager returns a Route (one or more Legs plus optional turn-by-turn
-//  directions); YarrowMapController.drawRoute renders it. Profiles map onto the gateway's
-//  CAR / FOOT / BICYCLE enum and tolerate the legacy "driving"/"walking" strings.
-//
+// Public routing models. RoutingManager returns a Route (legs plus optional turn-by-turn
+// directions); YarrowMapController.drawRoute renders it. Profiles map onto the gateway's
+// CAR/FOOT/BICYCLE enum and tolerate the legacy "driving"/"walking" strings.
 
 package uz.yarrow.map_sdk.model
 
-// MARK: - RouteProfile
 enum class RouteProfile(val wireValue: String) {
     CAR("CAR"),
     FOOT("FOOT"),
@@ -25,7 +19,6 @@ enum class RouteProfile(val wireValue: String) {
     }
 }
 
-// MARK: - Route
 data class Route(
     val legs: List<Leg>,
     val directions: List<RouteDirection>,
@@ -34,7 +27,6 @@ data class Route(
     val primary: Leg?
         get() = legs.firstOrNull()
 
-    // MARK: Leg
     data class Leg(
         val id: Int,
         val coordinates: List<Coordinate>,
@@ -46,7 +38,6 @@ data class Route(
     )
 }
 
-// MARK: - Turn-by-turn
 data class RouteDirection(
     val identifier: String,
     val steps: List<RouteStep>,
@@ -61,7 +52,6 @@ data class RouteStep(
     val duration: Double,
 )
 
-// MARK: - DistanceMatrix
 /**
  * `distances[i][j]` (km) and `durations[i][j]` (s) from `sources[i]` to `destinations[j]`. Derived
  * client-side from pairwise routing until a real matrix endpoint ships, so a missing pair is `null`

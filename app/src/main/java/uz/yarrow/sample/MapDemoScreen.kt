@@ -427,7 +427,7 @@ fun MapDemoScreen() {
             initialCamera = CameraPosition(center = CENTER, zoom = 13.0),
         ) { c ->
             controller = c
-            status = "Map ready — tap a feature below."
+            status = "Map ready. Tap a feature below."
             c.onTap { coord -> status = "Tapped ${fmt(coord)}" }
             c.onLongPress { coord -> status = "Long-press ${fmt(coord)}" }
             c.onMarkerTap { marker -> status = "Marker '${marker.id}'" }

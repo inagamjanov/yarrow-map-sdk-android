@@ -1,10 +1,5 @@
-//
-//  Callbacks.kt
-//  YarrowMapSDK
-//
-//  Bridges the suspend service API to the callback-style overloads. Non-YarrowError failures are
-//  mapped to YarrowError.Network. Callbacks are delivered on the main thread.
-//
+// Callback-style bridge over the suspend service API; non-YarrowError failures map to
+// YarrowError.Network.
 
 package uz.yarrow.map_sdk.service
 

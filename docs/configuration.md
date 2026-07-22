@@ -8,7 +8,7 @@ requests without recreating anything.
 
 ```kotlin
 YarrowMaps.configure(
-    accessToken = "yarrow_live_sk_…",                    // your project key
+    accessToken = "yarrow_live_sk_...",                  // your project key
     language = "ru",                                     // "ru" / "uz" / "en"
     fallback = YarrowMaps.FallbackPolicy.AUTOMATIC,
 )
@@ -19,7 +19,7 @@ Or with the full configuration object:
 ```kotlin
 YarrowMaps.configure(
     YarrowMaps.Configuration(
-        accessToken = "yarrow_live_sk_…",
+        accessToken = "yarrow_live_sk_...",
         language = "ru",
         hosts = YarrowMaps.Hosts.DEFAULT,                // override base URLs if needed
         fallback = YarrowMaps.FallbackPolicy.AUTOMATIC,
@@ -33,7 +33,7 @@ Calling `configure` again replaces the configuration (a warning is logged).
 
 ```kotlin
 YarrowMaps.language = "uz"          // re-biases future requests (Accept-Language)
-YarrowMaps.accessToken = "…"        // rotate the key at runtime
+YarrowMaps.accessToken = "..."      // rotate the key at runtime
 YarrowMaps.fallbackPolicy = YarrowMaps.FallbackPolicy.GATEWAY_ONLY
 val ok: Boolean = YarrowMaps.isConfigured
 ```
@@ -42,9 +42,9 @@ Using a manager before `configure` fails with [`YarrowError.NotConfigured`](erro
 
 ## How the token is sent
 
-The project key is sent as the **`api_key` query parameter** on every metered request — it is never
+The project key is sent as the **`api_key` query parameter** on every metered request; it is never
 used as a bearer header. (The [Map Editor](map-editor.md) additionally sends the *user's* token as
-`Authorization: Bearer …`.)
+`Authorization: Bearer ...`.)
 
 ## Hosts
 
@@ -55,7 +55,7 @@ used as a bearer header. (The [Map Editor](map-editor.md) additionally sends the
 
 ```kotlin
 YarrowMaps.configure(YarrowMaps.Configuration(
-    accessToken = "…",
+    accessToken = "...",
     hosts = YarrowMaps.Hosts(gateway = "https://staging-api.yarrow.uz/api/", gis = "https://gis.yarrow.uz/"),
 ))
 ```

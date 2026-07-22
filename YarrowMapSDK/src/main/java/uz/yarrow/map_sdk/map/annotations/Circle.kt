@@ -1,16 +1,10 @@
-//
-//  Circle.kt
-//  YarrowMapSDK
-//
-//  A circular overlay with a radius in metres. Rendered as a geodesic polygon so the radius stays
-//  accurate at every latitude and zoom, unlike a screen-point circle layer.
-//
+// Circle overlay with a radius in metres, rendered as a geodesic polygon so the radius stays
+// accurate at any latitude and zoom (a screen-point circle layer wouldn't).
 
 package uz.yarrow.map_sdk.map.annotations
 
 import uz.yarrow.map_sdk.model.Coordinate
 
-// MARK: - Circle
 data class Circle(
     val id: String,
     val center: Coordinate,

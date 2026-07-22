@@ -1,16 +1,10 @@
-//
-//  CameraTypes.kt
-//  YarrowMapSDK
-//
-//  Value types for camera state and user tracking. These keep MapLibre types (CameraPosition,
-//  CameraMode) out of the public map API.
-//
+// Value types for camera state and user tracking. Keeps MapLibre types (CameraPosition,
+// CameraMode) out of the public map API.
 
 package uz.yarrow.map_sdk.map
 
 import uz.yarrow.map_sdk.model.Coordinate
 
-// MARK: - CameraPosition
 data class CameraPosition(
     val center: Coordinate,
     val zoom: Double,
@@ -28,11 +22,9 @@ data class CameraPosition(
     }
 }
 
-// MARK: - UserTrackingMode
 /** How the camera follows the user's location. */
 enum class UserTrackingMode { NONE, FOLLOW, FOLLOW_WITH_HEADING }
 
-// MARK: - CameraChange
 /**
  * A camera state change delivered by `YarrowMapController.onCameraChange`. Fires only for user-driven
  * gestures (pan, zoom, rotate), never for programmatic `animateCamera(...)` moves.
@@ -46,9 +38,8 @@ data class CameraChange(
     val pitch: Double,
 )
 
-// MARK: - MapPadding
 /**
- * Edge insets, in pixels, applied when fitting the camera to bounds — for example, to keep framed
+ * Edge insets, in pixels, applied when fitting the camera to bounds, e.g. to keep framed
  * content clear of a bottom sheet or floating controls.
  */
 data class MapPadding(
@@ -68,7 +59,6 @@ data class MapPadding(
     }
 }
 
-// MARK: - GestureOptions
 /**
  * The user gestures the map responds to. All gestures default to enabled except pitch (tilt), which
  * is off to match the SDK's flat-map default.
@@ -87,6 +77,5 @@ data class GestureOptions(
     }
 }
 
-// MARK: - BuildingFeature
 /** A building polygon selected by a tap on the map. */
 data class BuildingFeature(val identifier: String?)

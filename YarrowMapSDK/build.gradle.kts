@@ -15,7 +15,7 @@ android {
         minSdk = 26
     }
 
-    // AGP 8 no longer creates software components automatically — this makes the "release"
+    // AGP 8 no longer creates software components automatically; this makes the "release"
     // component (used by maven-publish below) exist, with a sources jar for consumers.
     publishing {
         singleVariant("release") {

@@ -1,11 +1,6 @@
-//
-//  BoundaryDTO.kt
-//  YarrowMapSDK
-//
-//  Best-effort decode of `GET /api/search/boundary/{id}` (shape unverified — no UI consumer yet).
-//  Accepts a bare Polygon geometry, a Feature, or a FeatureCollection and extracts the outer ring.
-//  GeoJSON coordinate order is `[lng, lat]`.
-//
+// Best-effort decode of GET /api/search/boundary/{id} (shape unverified, no UI consumer yet).
+// Accepts a bare Polygon geometry, a Feature, or a FeatureCollection and extracts the outer
+// ring. GeoJSON coordinate order is [lng, lat].
 
 package uz.yarrow.map_sdk.model.dto
 
@@ -44,11 +39,11 @@ internal class BoundaryDeserializer : JsonDeserializer<BoundaryDTO> {
         // Geometry inline: { coordinates: [[[lng,lat]]] }
         ringsFrom(obj)?.let { return it }
 
-        // Feature: { geometry: { coordinates: … } }
+        // Feature: { geometry: { coordinates: ... } }
         (obj.get("geometry") as? JsonObject ?: obj.get("geometry")?.takeIf { it.isJsonObject }?.asJsonObject)
             ?.let { geometry -> ringsFrom(geometry)?.let { return it } }
 
-        // FeatureCollection: { features: [ { geometry: { coordinates: … } } ] }
+        // FeatureCollection: { features: [ { geometry: { coordinates: ... } } ] }
         obj.get("features")?.takeIf { it.isJsonArray }?.asJsonArray?.firstOrNull()
             ?.takeIf { it.isJsonObject }?.asJsonObject
             ?.get("geometry")?.takeIf { it.isJsonObject }?.asJsonObject

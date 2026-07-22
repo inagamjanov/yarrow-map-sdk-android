@@ -1,14 +1,8 @@
-//
-//  Place.kt
-//  YarrowMapSDK
-//
-//  Public value types returned by SearchManager and GeocodingManager. Types are Y-prefixed to avoid
-//  colliding with host-app `Place` / `Address` types.
-//
+// Public value types returned by SearchManager and GeocodingManager. Y-prefixed so they
+// don't collide with host-app Place/Address types.
 
 package uz.yarrow.map_sdk.model
 
-// MARK: - YPlace
 data class YPlace(
     val id: Int,
     val name: String,
@@ -23,10 +17,8 @@ data class YPlace(
         get() = address?.coordinate
 }
 
-// MARK: - YPlaceCategory
 data class YPlaceCategory(val id: Int?, val name: String?)
 
-// MARK: - YAddress
 /**
  * A normalized address, used for both reverse-geocoding results and place addresses regardless of
  * which backend (gateway or legacy GIS) produced the response.
@@ -55,7 +47,6 @@ data class YAddress(
         }
 }
 
-// MARK: - YSuggestion
 /** An autocomplete suggestion; a reduced projection of [YPlace]. */
 data class YSuggestion(
     val id: Int,
@@ -64,7 +55,6 @@ data class YSuggestion(
     val coordinate: Coordinate?,
 )
 
-// MARK: - YSearchPage
 data class YSearchPage(
     val total: Int,
     val page: Int,
@@ -73,7 +63,7 @@ data class YSearchPage(
     val aggregations: YAggregations?,
 )
 
-// MARK: - YAggregations (facets)
+/** Search facets. */
 data class YAggregations(
     val categories: List<YBucket>,
     val cities: List<YBucket>,

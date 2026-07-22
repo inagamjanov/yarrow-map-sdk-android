@@ -1,9 +1,4 @@
-//
-//  StyleMode.kt
-//  YarrowMapSDK
-//
-//  Base-map style and theme selection.
-//
+// Base-map style and theme selection.
 
 package uz.yarrow.map_sdk.map
 
@@ -12,8 +7,8 @@ enum class StyleMode {
     STANDARD, SATELLITE, HYBRID;
 
     /**
-     * The `map_type` query parameter value expected by the gateway style endpoint.
-     * Note that [STANDARD] maps to `"default"`.
+     * The `map_type` query parameter value expected by the gateway style endpoint;
+     * [STANDARD] maps to `"default"`.
      */
     internal val mapTypeParameter: String
         get() = when (this) {

@@ -1,10 +1,5 @@
-//
-//  AnnotationId.kt
-//  YarrowMapSDK
-//
-//  Central naming so the controller adds and removes exactly the same source / layer ids, and
-//  feature-property keys used by tap dispatch to tell SDK annotations apart from base-style features.
-//
+// Central naming so the controller adds and removes the exact same source/layer ids, plus the
+// feature-property keys tap dispatch uses to tell SDK annotations apart from base-style features.
 
 package uz.yarrow.map_sdk.map.annotations
 

@@ -1,10 +1,5 @@
-//
-//  ImageOverlay.kt
-//  YarrowMapSDK
-//
-//  A ground overlay: a bitmap pinned to four geographic corners (e.g. a parking-lot scheme or a
-//  floor plan placed on the map). Rendered with MapLibre's image source + raster layer.
-//
+// Ground overlay: a bitmap pinned to four geographic corners (e.g. a parking-lot scheme or a
+// floor plan). Rendered with MapLibre's image source + raster layer.
 
 package uz.yarrow.map_sdk.map.annotations
 
@@ -19,7 +14,6 @@ import uz.yarrow.map_sdk.map.toLatLng
 import uz.yarrow.map_sdk.model.BBox
 import uz.yarrow.map_sdk.model.Coordinate
 
-// MARK: - ImageOverlay
 data class ImageOverlay(
     val id: String,
     val image: Bitmap,
@@ -44,7 +38,6 @@ data class ImageOverlay(
     }
 }
 
-// MARK: - Rendering
 internal fun renderImageOverlay(style: Style?, overlay: ImageOverlay) {
     val s = style ?: return
 

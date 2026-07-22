@@ -1,13 +1,13 @@
 # Annotations & Overlays
 
 Everything you add through the controller is kept in a registry and **automatically re-rendered
-when the base style or theme changes** — add once, switch styles freely. `clearAll()` wipes every
+when the base style or theme changes**; add once, switch styles freely. `clearAll()` wipes every
 SDK-added annotation.
 
 ## Markers
 
 A `Marker` takes a ready `Bitmap` and an `id`. Adding a marker whose `id` already exists **moves /
-updates** it in place — reuse one id for a single "selected" pin.
+updates** it in place; reuse one id for a single "selected" pin.
 
 ```kotlin
 controller.addMarker(
@@ -15,7 +15,7 @@ controller.addMarker(
         id = "selected",
         image = pinBitmap,                       // android.graphics.Bitmap
         coordinate = Coordinate(41.31, 69.28),
-        anchor = MarkerAnchor.BOTTOM,            // CENTER (default), TOP, BOTTOM, TOP_LEFT, …
+        anchor = MarkerAnchor.BOTTOM,            // CENTER (default), TOP, BOTTOM, TOP_LEFT, ...
         rotation = 0f,
         rotatesWithMap = false,                  // true: rotates with the map (vehicles)
         allowsOverlap = true,
@@ -30,14 +30,14 @@ controller.removeAllMarkers()
 controller.onMarkerTap { marker -> }
 ```
 
-`MarkerLabel(text, textColor = "#1A1A1A", haloColor = "#FFFFFF", fontSize = 12.0)` — the halo keeps
+`MarkerLabel(text, textColor = "#1A1A1A", haloColor = "#FFFFFF", fontSize = 12.0)`. The halo keeps
 text legible over any base map.
 
 ### Animated movement (vehicles)
 
 Glides a marker smoothly; with `rotateAlongPath` the icon rotates to the direction of travel
 (pair with `rotatesWithMap = true`). Repeated calls supersede the running animation and continue
-from the current position — feed it live driver positions:
+from the current position, so you can feed it live driver positions:
 
 ```kotlin
 controller.addMarker(Marker("car", carBitmap, start, rotatesWithMap = true))
@@ -46,8 +46,8 @@ controller.animateMarker("car", to = next, durationMs = 1_000, rotateAlongPath =
 
 ### Draggable markers
 
-Long-press picks the marker up, dragging moves it, releasing drops it (map panning is suspended
-during the drag) — the classic pickup-pin adjustment:
+Long-press picks the marker up, dragging moves it, releasing drops it. Map panning is suspended
+during the drag. The classic pickup-pin adjustment:
 
 ```kotlin
 controller.addMarker(Marker("pickup", pinBitmap, position, draggable = true))
@@ -95,7 +95,7 @@ controller.removeMarkerGroup("branches")
 controller.removeAllMarkerGroups()
 ```
 
-**Search results in one line** — items carry the place id in `userInfo["placeID"]`:
+**Search results in one line.** Items carry the place id in `userInfo["placeID"]`:
 
 ```kotlin
 val page = SearchManager().search("кофе", SearchOptions(near = center))
@@ -135,7 +135,7 @@ controller.addPolygon(
     )
 )
 
-// Metric-radius circle (delivery area, geofence visual) — accurate at every latitude/zoom:
+// Metric-radius circle (delivery area, geofence visual), accurate at every latitude/zoom:
 controller.addCircle(Circle(id = "delivery", center = store, radius = 1_500.0))
 
 controller.removePolygon("area"); controller.removeCircle("delivery")
@@ -158,7 +158,7 @@ Zone(id = "delivery", center = store, radius = 1_500.0, name = "Delivery")
     ?.let { controller.addZone(it) }             // circular zone
 
 // Business rules:
-controller.zone(containing = pickup)             // Zone? — first zone containing the point
+controller.zone(containing = pickup)             // Zone? - first zone containing the point
 controller.zones(crossing = route)               // zones the route passes through
 zone.contains(coord); zone.intersects(route)
 
@@ -173,7 +173,7 @@ val all: List<Zone> = controller.zones
 ## GeoJSON overlays
 
 Render any GeoJSON document (geometry, `Feature`, or `FeatureCollection`) as one styled overlay.
-Invalid GeoJSON throws [`YarrowError.Decoding`](error-handling.md) — bad payloads fail loudly.
+Invalid GeoJSON throws [`YarrowError.Decoding`](error-handling.md).
 
 ```kotlin
 controller.addGeoJson(
@@ -193,7 +193,7 @@ controller.onGeoJsonTap { overlay, coord -> }
 
 ### Data-driven styling
 
-Color features by one of their properties — e.g. parking zones by live availability:
+Color features by one of their properties, e.g. parking zones by live availability:
 
 ```kotlin
 GeoJsonOverlay.Style(
@@ -224,7 +224,7 @@ controller.removeHeatmap("demand"); controller.removeAllHeatmaps()
 
 ## Ground / image overlays
 
-Pin a bitmap to geographic corners — parking-lot schemes, floor plans, historical maps:
+Pin a bitmap to geographic corners (parking-lot schemes, floor plans, historical maps):
 
 ```kotlin
 controller.addImageOverlay(ImageOverlay.fromBounds("lot", schemeBitmap, lotBBox, opacity = 0.75))
@@ -236,8 +236,8 @@ controller.removeImageOverlay("lot"); controller.removeAllImageOverlays()
 
 ## Custom raster tile layers
 
-Render your own tile server over the base map (weather radar, cadastre, …). Survives style
-switches; **not** removed by `clearAll` — treat it as base imagery:
+Render your own tile server over the base map (weather radar, cadastre, ...). Survives style
+switches and is **not** removed by `clearAll`; treat it as base imagery:
 
 ```kotlin
 controller.addRasterTileLayer("radar", "https://tiles.example.com/{z}/{x}/{y}.png",
@@ -253,5 +253,5 @@ controller.clearAll()   // markers, groups, shapes, zones, GeoJSON, heatmaps, im
 
 ## See also
 
-- [Map & Camera](map-and-camera.md) — tap-dispatch order, style switching
-- [Routing & Navigation](routing-and-navigation.md) — drawing routes
+- [Map & Camera](map-and-camera.md): tap-dispatch order, style switching
+- [Routing & Navigation](routing-and-navigation.md): drawing routes

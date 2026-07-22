@@ -1,10 +1,5 @@
-//
-//  Polygon.kt
-//  YarrowMapSDK
-//
-//  Polygon annotation model and its MapLibre fill/stroke rendering. Supports interior rings (holes)
-//  and reports taps through `YarrowMapController.onPolygonTap`.
-//
+// Polygon annotation and its MapLibre fill/stroke rendering. Supports interior rings (holes);
+// taps come back through YarrowMapController.onPolygonTap.
 
 package uz.yarrow.map_sdk.map.annotations
 
@@ -18,7 +13,6 @@ import uz.yarrow.map_sdk.map.removeLayersAndSource
 import uz.yarrow.map_sdk.model.Coordinate
 import uz.yarrow.map_sdk.support.colorFromHex
 
-// MARK: - Polygon
 /** A filled polygon overlay with an optional stroke. */
 data class Polygon(
     val id: String,
@@ -31,7 +25,6 @@ data class Polygon(
     val interiorRings: List<List<Coordinate>> = emptyList(),
 )
 
-// MARK: - Rendering
 internal fun renderPolygon(style: Style?, polygon: Polygon) {
     val s = style ?: return
     if (polygon.coordinates.size < 3) return

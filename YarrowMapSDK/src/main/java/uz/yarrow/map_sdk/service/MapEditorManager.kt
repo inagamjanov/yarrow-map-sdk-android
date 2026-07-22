@@ -1,12 +1,6 @@
-//
-//  MapEditorManager.kt
-//  YarrowMapSDK
-//
-//  Map incident reports and edit suggestions over `/api/map-editor/`. Users flag problems on the map
-//  (a crash, a closed road, wrong map data); each report is stored as a suggestion that moderators
-//  review. Every call acts on behalf of a signed-in user, so the manager is created with an
-//  authorization callback that supplies the current access token.
-//
+// Incident reports and map edit suggestions over /api/map-editor/. Each report is stored as a
+// suggestion that moderators review. Every call runs as a signed-in user, so the manager takes an
+// authorization callback that supplies the current access token.
 
 package uz.yarrow.map_sdk.service
 
@@ -20,7 +14,7 @@ import uz.yarrow.map_sdk.model.Coordinate
 import uz.yarrow.map_sdk.support.JsonValue
 import uz.yarrow.map_sdk.support.YarrowResult
 
-// MARK: - IncidentCategory
+// --- IncidentCategory ---
 /** What the user is reporting. The raw value is sent in the suggestion's `properties.category`. */
 enum class IncidentCategory(val wireValue: String) {
     CRASH("crash"),
@@ -37,13 +31,13 @@ enum class IncidentCategory(val wireValue: String) {
     }
 }
 
-// MARK: - SuggestionAction
+// --- SuggestionAction ---
 /** What kind of change a suggestion proposes. The backend validates this as a strict enum. */
 enum class SuggestionAction(val wireValue: String) {
     CREATE("create"), UPDATE("update"), DELETE("delete")
 }
 
-// MARK: - SuggestionDraft
+// --- SuggestionDraft ---
 /**
  * The payload for a new suggestion (`POST /api/map-editor/`). For incident reports use
  * [SuggestionDraft.incident] or the manager's [MapEditorManager.reportIncident] shorthand; the
@@ -57,7 +51,7 @@ data class SuggestionDraft(
     val geometryType: String = "point",
     /** Geometry payload, e.g. `{"coordinates": [lng, lat]}`. */
     val geometryData: Map<String, JsonValue>,
-    /** Free-form attributes of the suggestion (category, comment, place name, …). */
+    /** Free-form attributes of the suggestion (category, comment, place name, ...). */
     val properties: Map<String, JsonValue> = emptyMap(),
 ) {
     /** The request body: the backend's `MapEditorSchema`. */
@@ -103,7 +97,7 @@ data class SuggestionDraft(
     }
 }
 
-// MARK: - MapSuggestion
+// --- MapSuggestion ---
 /**
  * A stored suggestion as returned by the map-editor endpoints. The backend does not publish a
  * response schema, so decoding is tolerant: every field is optional except [id].
@@ -173,7 +167,7 @@ data class MapSuggestion(
     }
 }
 
-// MARK: - MapEditorManager
+// --- MapEditorManager ---
 /**
  * Files and manages map suggestions (`/api/map-editor/`).
  *
@@ -196,9 +190,9 @@ class MapEditorManager(
     /** Convenience for a fixed token. */
     constructor(token: String) : this({ token })
 
-    // MARK: Report / create
+    // --- Report / create ---
 
-    /** Reports an incident (crash, closed road, map error, …) at a coordinate. */
+    /** Reports an incident (crash, closed road, map error, ...) at a coordinate. */
     suspend fun reportIncident(
         category: IncidentCategory,
         at: Coordinate,
@@ -215,7 +209,7 @@ class MapEditorManager(
         transport.send<JsonElement>(Endpoint.createSuggestion(body, authorization()))
     }
 
-    // MARK: Read
+    // --- Read ---
 
     /** All suggestions visible to the caller. */
     suspend fun suggestions(): List<MapSuggestion> = list(Endpoint.suggestions(authorization()))
@@ -245,7 +239,7 @@ class MapEditorManager(
         return intMap(json)
     }
 
-    // MARK: Update / delete
+    // --- Update / delete ---
 
     /** Edits a suggestion. `status` is required by the backend; pass `rejectReason` on a rejection. */
     suspend fun updateSuggestion(id: Int, draft: SuggestionDraft, status: String, rejectReason: String? = null) {
@@ -261,7 +255,7 @@ class MapEditorManager(
         transport.send<JsonElement>(Endpoint.deleteSuggestion(id, authorization()))
     }
 
-    // MARK: Callback overloads
+    // --- Callback overloads ---
 
     fun reportIncident(
         category: IncidentCategory,
@@ -278,7 +272,7 @@ class MapEditorManager(
         runCallback(callback) { mySuggestions() }
     }
 
-    // MARK: - Tolerant response mapping
+    // --- Tolerant response mapping ---
 
     private suspend fun fetch(request: uz.yarrow.map_sdk.core.ApiRequest): JsonValue =
         JsonValue.from(transport.send<JsonElement>(request))

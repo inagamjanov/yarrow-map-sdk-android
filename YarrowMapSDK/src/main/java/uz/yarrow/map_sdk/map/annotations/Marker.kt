@@ -1,11 +1,5 @@
-//
-//  Marker.kt
-//  YarrowMapSDK
-//
-//  Public marker model and its internal MapLibre symbol-layer rendering. The public API exposes a
-//  Bitmap and MarkerAnchor only, never MapLibre types. Adding a marker with an existing id updates
-//  it in place.
-//
+// Marker model and its MapLibre symbol-layer rendering. The public API only exposes Bitmap and
+// MarkerAnchor, never MapLibre types. Re-adding an existing id updates the marker in place.
 
 package uz.yarrow.map_sdk.map.annotations
 
@@ -25,7 +19,6 @@ import uz.yarrow.map_sdk.support.colorFromHex
 import kotlin.math.max
 import kotlin.math.pow
 
-// MARK: - Marker
 data class Marker(
     val id: String,
     val image: Bitmap,
@@ -37,7 +30,7 @@ data class Marker(
     /** Optional text label rendered beneath the marker icon. */
     val label: MarkerLabel? = null,
     /**
-     * Grow the marker from its anchor point when it is first added. Applies to the initial add only —
+     * Grow the marker from its anchor point when it is first added. Applies to the initial add only;
      * moves and style-switch restores render at full size.
      */
     val popIn: Boolean = false,
@@ -48,7 +41,6 @@ data class Marker(
     val draggable: Boolean = false,
 )
 
-// MARK: - MarkerLabel
 /** A marker's text label. The halo keeps the text legible over any base map. */
 data class MarkerLabel(
     val text: String,
@@ -57,7 +49,6 @@ data class MarkerLabel(
     val fontSize: Double = 12.0,
 )
 
-// MARK: - MarkerAnchor
 enum class MarkerAnchor {
     CENTER, TOP, BOTTOM, LEFT, RIGHT, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT;
 
@@ -76,7 +67,6 @@ enum class MarkerAnchor {
         }
 }
 
-// MARK: - Rendering
 internal fun renderMarker(style: Style?, marker: Marker) {
     val s = style ?: return
     val sourceId = AnnotationId.markerSource(marker.id)

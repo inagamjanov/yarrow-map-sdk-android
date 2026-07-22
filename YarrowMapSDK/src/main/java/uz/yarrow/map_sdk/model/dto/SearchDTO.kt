@@ -1,11 +1,6 @@
-//
-//  SearchDTO.kt
-//  YarrowMapSDK
-//
-//  Internal wire types for `GET /api/search/`, plus the mapping to the public YSearchPage. Handles
-//  two server quirks: `total` arrives as a string ("20"), and a single malformed result row is
-//  skipped rather than failing the whole page.
-//
+// Wire types for GET /api/search/ and the mapping to the public YSearchPage. Handles two
+// server quirks: `total` arrives as a string ("20"), and a malformed result row is skipped
+// rather than failing the whole page.
 
 package uz.yarrow.map_sdk.model.dto
 
@@ -23,7 +18,6 @@ import uz.yarrow.map_sdk.model.YPlaceCategory
 import uz.yarrow.map_sdk.model.YSearchPage
 import java.lang.reflect.Type
 
-// MARK: - Page
 @JsonAdapter(SearchPageDeserializer::class)
 internal class SearchPageDTO(
     val total: Int,
@@ -77,7 +71,6 @@ internal class SearchPageDeserializer : JsonDeserializer<SearchPageDTO> {
     }
 }
 
-// MARK: - Place
 internal data class PlaceDTO(
     val id: Int?,
     val name: String?,
@@ -119,7 +112,6 @@ internal data class LocationDTO(val lat: Double, val lng: Double) {
     val coordinate: Coordinate get() = Coordinate(lat, lng)
 }
 
-// MARK: - Aggregations
 internal data class AggregationsDTO(
     val categories: List<BucketDTO>?,
     val cities: List<BucketDTO>?,

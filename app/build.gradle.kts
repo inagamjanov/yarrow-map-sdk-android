@@ -7,8 +7,8 @@ plugins {
 }
 
 // The Yarrow project key is read from local.properties (git-ignored) so it never lands in VCS:
-//   yarrow.accessToken=yarrow_live_sk_…
-// NOTE: imported as `Properties` above — inside a Gradle Kotlin script the bare `java.util.…`
+//   yarrow.accessToken=yarrow_live_sk_...
+// Imported as `Properties` above: inside a Gradle Kotlin script the bare `java.util.Properties`
 // path collides with Gradle's `java {}` extension accessor and fails to resolve.
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")

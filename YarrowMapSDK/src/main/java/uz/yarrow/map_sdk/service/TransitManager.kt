@@ -1,15 +1,7 @@
-//
-//  TransitManager.kt
-//  YarrowMapSDK
-//
-//  Live bus arrivals for a stop, from the gateway `GET /api/bus/{bus_id}`. Bus stops are places —
-//  find them via SearchManager and read details with `placeDetail(id, isBusStop = true)`; the place
-//  id is the stop id.
-//
-//  The backend publishes no response schema for this endpoint yet, so decoding is tolerant:
-//  `route` / `minutesToArrival` are best-effort extractions, and `raw` always carries the full
-//  record so no field is lost.
-//
+// Live bus arrivals for a stop, from the gateway GET /api/bus/{bus_id}. Bus stops are places:
+// find them via SearchManager, read details with placeDetail(id, isBusStop = true); the place id
+// is the stop id. The backend publishes no response schema for this endpoint yet, so decoding is
+// tolerant: route/minutesToArrival are best-effort, and raw always carries the full record.
 
 package uz.yarrow.map_sdk.service
 
@@ -20,8 +12,7 @@ import uz.yarrow.map_sdk.core.send
 import uz.yarrow.map_sdk.support.JsonValue
 import uz.yarrow.map_sdk.support.YarrowResult
 
-// MARK: - BusArrival
-/** One arriving bus at a stop. Tolerantly decoded — see [raw] for the full backend record. */
+/** One arriving bus at a stop. Tolerantly decoded; [raw] has the full backend record. */
 data class BusArrival(
     /** Route number/name, when the record carries a recognizable field. */
     val route: String?,
@@ -31,7 +22,6 @@ data class BusArrival(
     val raw: Map<String, JsonValue>,
 )
 
-// MARK: - TransitManager
 class TransitManager {
 
     private val transport = Transport()
@@ -52,9 +42,7 @@ class TransitManager {
         runCallback(callback) { busArrivals(busStopId) }
     }
 
-    // MARK: - Tolerant parsing
-
-    /** Accepts a raw array, or an object wrapping the array under any key (`data`, `arrivals`, …). */
+    /** Accepts a raw array, or an object wrapping the array under any key (`data`, `arrivals`, ...). */
     private fun parseArrivals(json: JsonValue): List<BusArrival> {
         val array = json.arrayValue
             ?: json.objectValue?.values?.firstNotNullOfOrNull { it.arrayValue }

@@ -1,12 +1,6 @@
-//
-//  GeocodingManager.kt
-//  YarrowMapSDK
-//
-//  Reverse geocoding (coordinate → address) and forward geocoding (address → coordinates). Reverse
-//  is served by the GIS host (`POST gis.yarrow.uz/api/geocoding/`); under GATEWAY_ONLY it switches
-//  to the gateway's `GET /api/geocoding/address` with GIS kept as fallback. Either response shape
-//  resolves into one YAddress. Forward geocoding is layered on SearchManager (no dedicated endpoint).
-//
+// Reverse geocoding is served by the GIS host (POST gis.yarrow.uz/api/geocoding/); under
+// GATEWAY_ONLY it uses the gateway's GET /api/geocoding/address with GIS as fallback. Forward
+// geocoding is layered on SearchManager since there is no dedicated endpoint.
 
 package uz.yarrow.map_sdk.service
 
@@ -29,8 +23,6 @@ class GeocodingManager {
     private val transport = Transport()
     private val search = SearchManager()
 
-    // MARK: Reverse
-
     suspend fun reverse(coordinate: Coordinate): YAddress {
         val dto: GeocodeDTO = transport.send(
             Endpoint.reverseGeocode(coordinate.latitude, coordinate.longitude)
@@ -38,15 +30,11 @@ class GeocodingManager {
         return dto.mapped()
     }
 
-    // MARK: Forward
-
     /** Resolves an address string to candidate places' addresses (best match first). */
     suspend fun forward(text: String, near: Coordinate? = null, limit: Int = 10): List<YAddress> {
         val page = search.search(text, SearchOptions(near = near, pageSize = limit))
         return page.results.mapNotNull { it.address }
     }
-
-    // MARK: Batch
 
     /**
      * Geocodes many address strings with bounded concurrency (data import). A failed query yields
@@ -81,8 +69,6 @@ class GeocodingManager {
             }
         }.awaitAll()
     }
-
-    // MARK: Callback overload
 
     fun reverse(coordinate: Coordinate, callback: (YarrowResult<YAddress>) -> Unit) {
         runCallback(callback) { reverse(coordinate) }

@@ -1,9 +1,4 @@
-//
-//  WeatherManager.kt
-//  YarrowMapSDK
-//
-//  Current-conditions / short forecast for a coordinate, from the GIS weather endpoint.
-//
+// Current conditions / short forecast for a coordinate, from the GIS weather endpoint.
 
 package uz.yarrow.map_sdk.service
 

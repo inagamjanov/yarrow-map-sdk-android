@@ -1,11 +1,6 @@
-//
-//  JsonValue.kt
-//  YarrowMapSDK
-//
-//  A type-safe representation of an arbitrary JSON value. Used where the API accepts or returns
-//  free-form JSON (map-editor suggestion geometry and properties). Bridges to Gson's tree model
-//  so it can be encoded into request bodies and decoded from untyped responses.
-//
+// Type-safe representation of an arbitrary JSON value, used where the API accepts or returns
+// free-form JSON (map-editor suggestion geometry and properties). Bridges to Gson's tree model
+// for encoding request bodies and decoding untyped responses.
 
 package uz.yarrow.map_sdk.support
 
@@ -24,8 +19,6 @@ sealed class JsonValue {
     data class Str(val value: String) : JsonValue()
     data class Arr(val value: List<JsonValue>) : JsonValue()
     data class Obj(val value: Map<String, JsonValue>) : JsonValue()
-
-    // MARK: Accessors
 
     /** The string payload, or `null` when the value is not a string. */
     val stringValue: String? get() = (this as? Str)?.value
@@ -48,8 +41,6 @@ sealed class JsonValue {
 
     /** Object member access; `null` for non-objects and missing keys. */
     operator fun get(key: String): JsonValue? = objectValue?.get(key)
-
-    // MARK: Gson bridge
 
     /** Converts this value into a Gson tree for serialization. */
     fun toGson(): JsonElement = when (this) {

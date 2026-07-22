@@ -1,17 +1,17 @@
-# Map Editor — Incidents & Suggestions
+# Map Editor: Incidents & Suggestions
 
 `MapEditorManager` files map incident reports and edit suggestions (`/api/map-editor/`). Users flag
-problems on the map — a crash, a closed road, wrong map data — and each report lands in a
-moderation queue as a *suggestion*.
+problems on the map (a crash, a closed road, wrong map data) and each report lands in a moderation
+queue as a *suggestion*.
 
 These endpoints act **on behalf of a signed-in user**: the manager takes an authorization callback
-that supplies the user's access token (sent as `Authorization: Bearer …`, in addition to the SDK's
+that supplies the user's access token (sent as `Authorization: Bearer ...`, in addition to the SDK's
 `api_key`).
 
 ```kotlin
 val editor = MapEditorManager { session.accessToken }   // called before each request
 // or with a fixed token:
-val editor = MapEditorManager(token = "…")
+val editor = MapEditorManager(token = "...")
 ```
 
 ## Report an incident (the one-liner)
@@ -21,8 +21,8 @@ editor.reportIncident(
     category = IncidentCategory.ROAD_CLOSED,
     at = coordinate,
     comment = "Blocked by construction",     // optional
-    placeId = place.id,                      // optional — when it's a known POI
-    placeName = place.name,                  // optional — helps moderators
+    placeId = place.id,                      // optional, for a known POI
+    placeName = place.name,                  // optional, helps moderators
 )
 ```
 
@@ -30,11 +30,11 @@ Categories: `CRASH`, `ROAD_CLOSED`, `ROAD_WORKS`, `TRAFFIC_JAM`, `POLICE`, `HAZA
 `OTHER`.
 
 A normal return means the report was accepted (it lands with status `"pending"`). Creation returns
-no id — read your reports back via `mySuggestions()`.
+no id; read your reports back via `mySuggestions()`.
 
 ## Generic suggestions (any map edit)
 
-`action` is a strict backend enum — `CREATE` / `UPDATE` / `DELETE`; `geometryType` is validated
+`action` is a strict backend enum (`CREATE` / `UPDATE` / `DELETE`); `geometryType` is validated
 (`"point"` for point geometry):
 
 ```kotlin
@@ -78,11 +78,11 @@ editor.deleteSuggestion(id = 42)
 ## Callback overloads
 
 ```kotlin
-editor.reportIncident(IncidentCategory.HAZARD, at = coord) { result -> … }
-editor.mySuggestions { result -> … }
+editor.reportIncident(IncidentCategory.HAZARD, at = coord) { result -> ... }
+editor.mySuggestions { result -> ... }
 ```
 
 ## See also
 
 - [Error Handling](error-handling.md)
-- [Configuration](configuration.md) — token model (`api_key` vs. user bearer token)
+- [Configuration](configuration.md) - token model (`api_key` vs. user bearer token)

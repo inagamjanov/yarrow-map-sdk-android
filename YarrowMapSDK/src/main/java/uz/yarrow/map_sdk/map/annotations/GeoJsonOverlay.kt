@@ -1,10 +1,5 @@
-//
-//  GeoJsonOverlay.kt
-//  YarrowMapSDK
-//
-//  Renders an arbitrary GeoJSON document (geometry, Feature, or FeatureCollection) as a single
-//  overlay, applying one style across its polygon, line, and point geometry.
-//
+// Renders an arbitrary GeoJSON document (geometry, Feature, or FeatureCollection) as a single
+// overlay, applying one style across its polygon, line, and point geometry.
 
 package uz.yarrow.map_sdk.map.annotations
 
@@ -24,7 +19,6 @@ import uz.yarrow.map_sdk.core.YarrowError
 import uz.yarrow.map_sdk.map.removeLayersAndSource
 import uz.yarrow.map_sdk.support.colorFromHex
 
-// MARK: - GeoJsonOverlay
 /** A GeoJSON document rendered on the map as a single styled overlay. */
 data class GeoJsonOverlay(
     val id: String,
@@ -49,7 +43,7 @@ data class GeoJsonOverlay(
          * property value; unmatched values fall back to [fillColor].
          */
         val fillColorProperty: String? = null,
-        /** Property value → hex color, used when [fillColorProperty] is set. */
+        /** Property value -> hex color, used when [fillColorProperty] is set. */
         val fillColorMap: Map<String, String> = emptyMap(),
     ) {
         companion object {
@@ -65,7 +59,6 @@ private val GEOJSON_TYPES = setOf(
     "Polygon", "MultiPolygon", "GeometryCollection",
 )
 
-// MARK: - Rendering
 /**
  * Parses the overlay's GeoJSON and adds its source and layers to the style. Throws
  * [YarrowError.Decoding] if the data is not valid GeoJSON.

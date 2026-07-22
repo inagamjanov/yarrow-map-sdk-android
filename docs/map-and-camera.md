@@ -15,8 +15,8 @@ YarrowMapView(
 ) { controller -> /* called once, map ready */ }
 ```
 
-The controller is the imperative API: **no MapLibre type appears in its public surface** — all
-inputs and outputs are SDK value types (`Coordinate`, `CameraPosition`, `Marker`, …).
+The controller is the imperative API: **no MapLibre type appears in its public surface**. All
+inputs and outputs are SDK value types (`Coordinate`, `CameraPosition`, `Marker`, ...).
 
 ## Camera
 
@@ -40,8 +40,8 @@ val visible: BBox = controller.visibleBounds
 ### Projection
 
 ```kotlin
-val pt: PointF = controller.screenPoint(for_ = coord)  // world → screen pixels
-val c: Coordinate = controller.coordinate(x = 100f, y = 200f)  // screen → world
+val pt: PointF = controller.screenPoint(for_ = coord)  // world -> screen pixels
+val c: Coordinate = controller.coordinate(x = 100f, y = 200f)  // screen -> world
 val onScreen: Boolean = controller.isVisible(coord)
 ```
 
@@ -57,7 +57,7 @@ controller.fitRoute(route, padding = MapPadding(top = 120, bottom = 360))
 
 ### Persistent padding (bottom sheets)
 
-Shifts the visual center for this and all subsequent camera operations — camera framing lands in
+Shifts the visual center for this and all subsequent camera operations, so camera framing lands in
 the uncovered part of the screen:
 
 ```kotlin
@@ -68,7 +68,7 @@ controller.setCameraPadding(MapPadding.ZERO)           // reset
 ## Constraints
 
 ```kotlin
-controller.setZoomLimits(min = 4.0, max = 19.0)        // SDK default is 4…19
+controller.setZoomLimits(min = 4.0, max = 19.0)        // SDK default is 4 to 19
 controller.setPanBounds(cityBBox)                      // camera center cannot leave the box
 controller.setPanBounds(null)                          // lift the constraint
 ```
@@ -102,7 +102,7 @@ val icon: Bitmap? = controller.styleImage(named = placePoint.nodeType ?: "")
 
 ## Events
 
-Handlers receive SDK value types only. A tap fires **exactly one** handler — the most specific
+Handlers receive SDK value types only. A tap fires **exactly one** handler, the most specific
 match, in this order: cluster (auto-expands) → group item → marker → GeoJSON overlay → base-map
 POI → route leg → polyline → zone → circle → polygon → building → bare map.
 
@@ -127,12 +127,12 @@ controller.onMapIdle { camera -> }                     // settled (gestures AND 
 controller.onStyleLoaded { }                           // after each style load + restore
 ```
 
-`onCameraChange` fires only for user-driven gestures — hosts rely on this to exit follow mode on
+`onCameraChange` fires only for user-driven gestures; hosts rely on this to exit follow mode on
 user interaction. `onMapIdle` fires when the camera comes to rest after *any* movement.
 
 ## Snapshots
 
-Renders the current viewport (style + camera) to a `Bitmap` — trip receipts, share sheets:
+Renders the current viewport (style + camera) to a `Bitmap`, for trip receipts and share sheets:
 
 ```kotlin
 controller.snapshot { bitmap -> /* Bitmap? */ }

@@ -1,12 +1,7 @@
-//
-//  GeocodeDTO.kt
-//  YarrowMapSDK
-//
-//  Wire model for reverse-geocoding responses. Decodes both host shapes into a YAddress:
-//   - gateway `/api/geocoding/address` → { city, country, street, district, region, full_address, location }
-//   - legacy GIS `/api/geocoding/`     → { street_address, area, district, region } (inside the envelope)
-//  All keys are optional so either response decodes without error.
-//
+// Reverse-geocoding wire model, shared by both hosts: the gateway /api/geocoding/address
+// returns { city, country, street, district, region, full_address, location }; legacy GIS
+// /api/geocoding/ returns { street_address, area, district, region } inside the envelope.
+// Every key is optional so either shape decodes.
 
 package uz.yarrow.map_sdk.model.dto
 

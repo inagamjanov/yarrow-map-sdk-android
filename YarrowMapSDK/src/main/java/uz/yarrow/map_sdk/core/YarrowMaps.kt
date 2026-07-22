@@ -1,11 +1,5 @@
-//
-//  YarrowMaps.kt
-//  YarrowMapSDK
-//
-//  Global SDK configuration. Configure once with an access token at launch; the map view and
-//  service managers read this configuration lazily. This is the equivalent of MapBox's
-//  `MapboxOptions.accessToken` / Yandex's `MapKit.setApiKey(_:)`.
-//
+// Global SDK configuration. Configure once with an access token at launch; the map view and
+// service managers read it lazily. Same role as MapboxOptions.accessToken or MapKit.setApiKey.
 
 package uz.yarrow.map_sdk.core
 
@@ -19,8 +13,6 @@ object YarrowMaps {
     private val lock = Any()
     @Volatile
     private var _configuration: Configuration? = null
-
-    // MARK: - Nested types
 
     /** The gateway and legacy GIS base URLs used by the map services. */
     data class Hosts(
@@ -55,7 +47,7 @@ object YarrowMaps {
      */
     data class Configuration(
         /**
-         * The project key (`yarrow_live_sk_…`). Sent as the `api_key` query parameter on every
+         * The project key (`yarrow_live_sk_...`). Sent as the `api_key` query parameter on every
          * metered map-service request; not used as a bearer token.
          */
         var accessToken: String,
@@ -67,13 +59,11 @@ object YarrowMaps {
         var fallback: FallbackPolicy = FallbackPolicy.AUTOMATIC,
     )
 
-    // MARK: - Configure
-
     /** Configure the SDK. Call once, early. Calling again replaces the configuration and logs a warning. */
     fun configure(configuration: Configuration) {
         synchronized(lock) {
             if (_configuration != null) {
-                Log.w(LOG_TAG, "YarrowMaps: already configured — replacing the existing configuration")
+                Log.w(LOG_TAG, "YarrowMaps: already configured; replacing the existing configuration")
             }
             _configuration = configuration
         }
@@ -88,30 +78,26 @@ object YarrowMaps {
         configure(Configuration(accessToken = accessToken, language = language, fallback = fallback))
     }
 
-    // MARK: - State
-
     /** Whether [configure] has been called. */
     val isConfigured: Boolean
         get() = synchronized(lock) { _configuration != null }
 
     /**
-     * The active configuration, as a lock-protected snapshot copy — readers on background threads
-     * get a consistent value with a proper happens-before edge (mirrors the iOS SDK's value-type
-     * semantics). Throws if [configure] has not been called, so a missing token fails fast rather
-     * than failing every request silently.
+     * The active configuration, returned as a lock-protected snapshot copy so background-thread
+     * readers get a consistent value with a proper happens-before edge (mirrors the iOS SDK's
+     * value-type semantics). Throws if [configure] has not been called: a missing token should
+     * fail fast, not fail every request silently.
      */
     internal val configuration: Configuration
         get() = synchronized(lock) {
             _configuration?.copy() ?: throw IllegalStateException(
-                "YarrowMaps is not configured. Call YarrowMaps.configure(accessToken = …) before using the SDK."
+                "YarrowMaps is not configured. Call YarrowMaps.configure(accessToken = ...) before using the SDK."
             )
         }
 
     /** Non-throwing snapshot accessor for code paths that must tolerate an unconfigured SDK. */
     internal val configurationOrNull: Configuration?
         get() = synchronized(lock) { _configuration?.copy() }
-
-    // MARK: - Runtime settings
 
     /** The access token. Settable so the host app can rotate it at runtime. */
     var accessToken: String

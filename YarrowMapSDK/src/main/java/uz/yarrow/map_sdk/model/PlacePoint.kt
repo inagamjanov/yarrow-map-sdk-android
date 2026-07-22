@@ -1,10 +1,5 @@
-//
-//  PlacePoint.kt
-//  YarrowMapSDK
-//
-//  Attributes of a POI tapped on the vector map (symbol-layer features in the style), delivered
-//  through `YarrowMapController.onPlaceTap`. Decoded directly from the tapped feature's attributes.
-//
+// Attributes of a POI tapped on the vector map (symbol-layer features in the style),
+// delivered through YarrowMapController.onPlaceTap.
 
 package uz.yarrow.map_sdk.model
 

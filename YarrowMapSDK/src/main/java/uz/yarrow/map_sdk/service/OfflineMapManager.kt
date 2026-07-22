@@ -1,16 +1,6 @@
-//
-//  OfflineMapManager.kt
-//  YarrowMapSDK
-//
-//  Offline map regions: download a bounding box for a zoom range so the base map keeps rendering
-//  without connectivity. Wraps MapLibre's OfflineManager (ambient tile cache + named regions).
-//
-//      val offline = OfflineMapManager(context)
-//      offline.download("Tashkent center", bounds, minZoom = 11.0, maxZoom = 15.0,
-//          onProgress = { fraction -> … }) { result -> … }
-//      offline.regions { result -> … }
-//      offline.delete(regionId) { result -> … }
-//
+// Offline map regions: download a bounding box over a zoom range so the base map keeps
+// rendering without connectivity. Wraps MapLibre's OfflineManager (ambient tile cache
+// plus named regions).
 
 package uz.yarrow.map_sdk.service
 
@@ -38,8 +28,8 @@ class OfflineMapManager(context: Context) {
 
     /**
      * Downloads the base-map tiles covering [bounds] for the zoom range, stored under [name].
-     * [onProgress] receives 0…1; [callback] fires once with the created region or an error.
-     * Keep the zoom range tight — tile counts grow exponentially with maxZoom.
+     * [onProgress] receives 0..1; [callback] fires once with the created region or an error.
+     * Keep the zoom range tight, tile counts grow exponentially with maxZoom.
      */
     fun download(
         name: String,

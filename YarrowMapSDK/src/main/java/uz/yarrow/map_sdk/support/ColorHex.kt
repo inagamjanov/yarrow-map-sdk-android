@@ -1,10 +1,5 @@
-//
-//  ColorHex.kt
-//  YarrowMapSDK
-//
-//  Hex → ARGB color int, used to colour markers, lines, polygons and zones. Internal — the public
-//  annotation API takes hex strings, so callers never need this directly.
-//
+// Hex -> ARGB color int for markers, lines, polygons and zones. Internal; the public annotation
+// API takes hex strings, so callers never need this directly.
 
 package uz.yarrow.map_sdk.support
 
@@ -15,8 +10,8 @@ import kotlin.math.min
 /**
  * Parses a `#RGB`, `#RRGGBB`, or `#RRGGBBAA` hex string into an Android ARGB color int.
  *
- * The alpha channel always comes from [opacity] (0…1); an `#RRGGBBAA` string's trailing alpha byte
- * is ignored, matching the SDK's iOS behaviour where opacity is controlled per-layer.
+ * The alpha channel always comes from [opacity] (0..1); an `#RRGGBBAA` string's trailing alpha
+ * byte is ignored, same as on iOS where opacity is controlled per-layer.
  */
 internal fun colorFromHex(hex: String, opacity: Double = 1.0): Int {
     val cleaned = hex.trim().trimStart('#').filter { it.isLetterOrDigit() }

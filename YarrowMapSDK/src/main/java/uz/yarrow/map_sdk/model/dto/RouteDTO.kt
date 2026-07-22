@@ -1,11 +1,6 @@
-//
-//  RouteDTO.kt
-//  YarrowMapSDK
-//
-//  Internal wire types for the routing `data` envelope and their mapping to the public Route. Route
-//  geometry arrives as `{lat,lng}` objects from the gateway but as `[lng,lat]` arrays from the legacy
-//  GIS host; WireCoordinate decodes both, so a host swap cannot silently flip lat/lng.
-//
+// Wire types for the routing `data` envelope and their mapping to the public Route. Geometry
+// arrives as {lat,lng} objects from the gateway but as [lng,lat] arrays from the legacy GIS
+// host; WireCoordinate decodes both so a host swap can't silently flip lat/lng.
 
 package uz.yarrow.map_sdk.model.dto
 
@@ -21,7 +16,6 @@ import uz.yarrow.map_sdk.model.RouteDirection
 import uz.yarrow.map_sdk.model.RouteStep
 import java.lang.reflect.Type
 
-// MARK: - Response
 @JsonAdapter(RouteResponseDeserializer::class)
 internal class RouteResponseDTO(
     val path: PathDTO,
@@ -33,9 +27,8 @@ internal class RouteResponseDTO(
                 id = feature.properties?.id ?: index,
                 coordinates = feature.geometry.coordinates.map { it.coordinate },
                 distance = feature.properties?.distance ?: 0.0,
-                // The backend reports LEG duration in MINUTES while step durations are in seconds
-                // (verified: leg 3.1617 min == Σ steps 189.7 s in a production response). Normalize
-                // to seconds so Route.Leg.duration matches its documented unit.
+                // Leg duration is in minutes while step durations are seconds (production
+                // response: leg 3.1617 min, steps summing to 189.7 s). Normalize to seconds.
                 duration = (feature.properties?.duration ?: 0.0) * 60.0,
                 summary = feature.properties?.description,
             )
@@ -60,10 +53,10 @@ internal class RouteResponseDTO(
 }
 
 /**
- * Decodes the route envelope. `directions` arrives as a bare array from the legacy GIS host, but
- * the live gateway wraps it in an object — `{"directions": {"routes": [{identifier, properties:
- * [...]}]}}` (verified against a production response). Both shapes are handled; anything else
- * degrades to an empty list rather than failing the route.
+ * Decodes the route envelope. `directions` is a bare array on the legacy GIS host, but the live
+ * gateway wraps it in an object: `{"directions": {"routes": [{identifier, properties: [...]}]}}`
+ * (seen in a production response). Anything else degrades to an empty list rather than failing
+ * the route.
  */
 internal class RouteResponseDeserializer : JsonDeserializer<RouteResponseDTO> {
     override fun deserialize(
@@ -119,7 +112,6 @@ internal data class StepDTO(
     val duration: Double?,
 )
 
-// MARK: - WireCoordinate (object-or-array tolerant)
 /** Decodes a coordinate from either `{"lat":..,"lng":..}` (gateway) or `[lng, lat]` (legacy GeoJSON). */
 @JsonAdapter(WireCoordinateDeserializer::class)
 internal data class WireCoordinate(val lat: Double, val lng: Double) {

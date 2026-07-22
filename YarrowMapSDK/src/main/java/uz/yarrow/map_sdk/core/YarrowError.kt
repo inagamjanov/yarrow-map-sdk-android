@@ -1,26 +1,20 @@
-//
-//  YarrowError.kt
-//  YarrowMapSDK
-//
-//  The error type used by all SDK services, thrown from the suspend API or delivered in a
-//  YarrowResult from the callback-based API. Extends Exception so it can be thrown, and provides a
-//  presentable [message] for showing directly in UI.
-//
+// Error type for all SDK services, thrown from the suspend API or delivered in a YarrowResult by
+// the callback API. The message is presentable enough to show directly in UI.
 
 package uz.yarrow.map_sdk.core
 
 /** The error type surfaced by every SDK service. */
 sealed class YarrowError(message: String) : Exception(message) {
 
-    /** `YarrowMaps.configure(accessToken = …)` was never called. */
+    /** `YarrowMaps.configure(accessToken = ...)` was never called. */
     object NotConfigured : YarrowError(
-        "YarrowMaps is not configured. Call YarrowMaps.configure(accessToken = …) first."
+        "YarrowMaps is not configured. Call YarrowMaps.configure(accessToken = ...) first."
     )
 
     /** The request URL could not be built (bad host / path). */
     object InvalidURL : YarrowError("The request URL could not be constructed.")
 
-    /** Transport-level failure (no connection, timeout, …). */
+    /** Transport-level failure (no connection, timeout, ...). */
     data class Network(val detail: String) : YarrowError(detail)
 
     /** Non-2xx HTTP response. Carries the status and any server-provided message. */

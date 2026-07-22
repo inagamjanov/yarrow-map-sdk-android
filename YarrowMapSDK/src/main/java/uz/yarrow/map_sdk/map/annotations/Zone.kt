@@ -1,10 +1,5 @@
-//
-//  Zone.kt
-//  YarrowMapSDK
-//
-//  A named, styled area on the map: service areas, park zones, delivery districts, or restricted
-//  no-go regions. Also answers geometry questions for business rules (contains / intersects).
-//
+// Named, styled areas (service areas, delivery districts, no-go regions) plus the geometry
+// queries (contains / intersects) used for business rules.
 
 package uz.yarrow.map_sdk.map.annotations
 
@@ -60,10 +55,10 @@ class Zone private constructor(
         val dashedBorder: Boolean = false,
     ) {
         companion object {
-            /** Solid orange fill with a solid border — a neutral default for service areas. */
+            /** Solid orange fill and border, a neutral default for service areas. */
             val STANDARD = Style()
 
-            /** Red diagonal hatching with a dashed border — the conventional look for no-go areas. */
+            /** Red diagonal hatching with a dashed border, the conventional look for no-go areas. */
             val RESTRICTED = Style(
                 fillColor = "#E53935", borderColor = "#E53935",
                 opacity = 0.55, hatched = true, dashedBorder = true,
@@ -71,14 +66,14 @@ class Zone private constructor(
         }
     }
 
-    /** The point the label is rendered at — the centroid of the outline. */
+    /** The point the label is rendered at: the centroid of the outline. */
     val center: Coordinate
         get() = Coordinate(
             latitude = coordinates.sumOf { it.latitude } / coordinates.size,
             longitude = coordinates.sumOf { it.longitude } / coordinates.size,
         )
 
-    // MARK: Geometry
+    // --- Geometry ---
 
     /** Whether a coordinate lies inside the zone. Points inside a hole do not count. */
     fun contains(coordinate: Coordinate): Boolean {
@@ -113,7 +108,7 @@ class Zone private constructor(
 
         /**
          * Creates a zone from the coordinates of its outline. Returns `null` when [coordinates] has
-         * fewer than 3 points — an area needs at least a triangle.
+         * fewer than 3 points; an area needs at least a triangle.
          */
         operator fun invoke(
             id: String,
@@ -146,7 +141,7 @@ class Zone private constructor(
     }
 }
 
-// MARK: - Geometry helpers
+// --- Geometry helpers ---
 internal object GeoMath {
 
     /** Ray-casting point-in-polygon test (even-odd rule) on raw lat/lng values. */
@@ -167,11 +162,11 @@ internal object GeoMath {
         return inside
     }
 
-    /** Result of projecting a point onto a segment: distance in meters and position `t` ∈ 0…1. */
+    /** Result of projecting a point onto a segment: distance in meters and position `t` in 0..1. */
     data class SegmentProjection(val distanceMeters: Double, val t: Double)
 
     /**
-     * Projects [p] onto the segment [a]–[b] using a local equirectangular approximation (accurate
+     * Projects [p] onto the segment [a]-[b] using a local equirectangular approximation (accurate
      * at map scale). Returns the perpendicular distance and the normalized position along the segment.
      */
     fun projectOnSegment(p: Coordinate, a: Coordinate, b: Coordinate): SegmentProjection {
@@ -227,7 +222,7 @@ internal object GeoMath {
     }
 }
 
-// MARK: - Rendering
+// --- Rendering ---
 internal fun renderZone(style: Style?, zone: Zone) {
     val s = style ?: return
     if (zone.coordinates.size < 3) return

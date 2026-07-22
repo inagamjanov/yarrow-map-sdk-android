@@ -1,12 +1,7 @@
-//
-//  YarrowMapController.kt
-//  YarrowMapSDK
-//
-//  Imperative API over the MapLibre map: camera, markers, marker groups, shapes, zones, GeoJSON
-//  overlays, routes, user location, base style, and events. No MapLibre type appears in the public
-//  interface. Annotations are kept in registries and re-rendered after every base style change, since
-//  swapping the style removes all runtime layers.
-//
+// Imperative API over the MapLibre map: camera, markers, shapes, zones, overlays, routes, user
+// location, style, events. No MapLibre type appears in the public interface. Annotations live in
+// registries and get re-rendered after every base style change, since a style swap drops all
+// runtime layers.
 
 package uz.yarrow.map_sdk.map
 
@@ -191,7 +186,7 @@ class YarrowMapController internal constructor(
     private val style: Style?
         get() = map.style
 
-    // MARK: - Camera
+    // --- Camera ---
 
     val camera: CameraPosition
         get() = map.cameraPosition.let {
@@ -247,7 +242,7 @@ class YarrowMapController internal constructor(
         if (animated) map.animateCamera(update) else map.moveCamera(update)
     }
 
-    // MARK: - Camera fitting
+    // --- Camera fitting ---
 
     fun fitBounds(bounds: BBox, padding: MapPadding = MapPadding.STANDARD, animated: Boolean = true, completion: (() -> Unit)? = null) {
         val latLngBounds = LatLngBounds.Builder()
@@ -282,9 +277,9 @@ class YarrowMapController internal constructor(
         }
     }
 
-    // MARK: - Camera constraints
+    // --- Camera constraints ---
 
-    /** Restricts the zoom level to a range. The SDK default is 4…19. */
+    /** Restricts the zoom level to a range. The SDK default is 4..19. */
     fun setZoomLimits(min: Double, max: Double) {
         options.minZoom = min
         options.maxZoom = max
@@ -303,14 +298,14 @@ class YarrowMapController internal constructor(
         map.setLatLngBoundsForCameraTarget(latLngBounds)
     }
 
-    // MARK: - Gestures
+    // --- Gestures ---
 
     fun setGestures(gestures: GestureOptions) {
         options.gestures = gestures
         options.apply(map)
     }
 
-    // MARK: - Projection
+    // --- Projection ---
 
     /** The screen point (in the map view's coordinate space, pixels) for a coordinate. */
     fun screenPoint(for_: Coordinate): PointF = map.projection.toScreenLocation(for_.toLatLng())
@@ -318,7 +313,7 @@ class YarrowMapController internal constructor(
     /** The coordinate under a screen point (in pixels). */
     fun coordinate(x: Float, y: Float): Coordinate = map.projection.fromScreenLocation(PointF(x, y)).toCoordinate()
 
-    // MARK: - Markers
+    // --- Markers ---
 
     fun addMarker(marker: Marker) {
         // A running glide for this id would keep overriding the new position frame-by-frame.
@@ -343,11 +338,11 @@ class YarrowMapController internal constructor(
         markers.clear()
     }
 
-    // MARK: - Marker animation
+    // --- Marker animation ---
 
     /**
      * Smoothly glides a marker to [to] (vehicle tracking). With [rotateAlongPath] the icon also
-     * rotates to the direction of travel — pair it with `rotatesWithMap = true` on the marker.
+     * rotates to the direction of travel; pair it with `rotatesWithMap = true` on the marker.
      * Repeated calls supersede the running animation and continue from the current position.
      */
     fun animateMarker(
@@ -391,11 +386,11 @@ class YarrowMapController internal constructor(
         animator.start()
     }
 
-    // MARK: - Track playback
+    // --- Track playback ---
 
     /**
      * Replays a recorded track by gliding a puck marker along it at uniform speed (fleet history,
-     * trip review). The puck rotates to the direction of travel; [onProgress] receives 0…1.
+     * trip review). The puck rotates to the direction of travel; [onProgress] receives 0..1.
      */
     fun playTrack(
         track: List<Coordinate>,
@@ -455,9 +450,9 @@ class YarrowMapController internal constructor(
     }
 
     /**
-     * Cancels every glide animator. Snapshot + clear FIRST: `cancel()` synchronously fires each
-     * animator's doOnEnd, which removes entries from the same map — iterating the live view while
-     * that happens throws ConcurrentModificationException.
+     * Cancels every glide animator. Snapshot + clear first: `cancel()` synchronously fires each
+     * animator's doOnEnd, which removes entries from the same map, and iterating the live view
+     * while that happens throws ConcurrentModificationException.
      */
     private fun cancelAllMarkerAnimators() {
         val animators = markerAnimators.values.toList()
@@ -478,7 +473,7 @@ class YarrowMapController internal constructor(
         }
     }
 
-    /** Initial bearing from [from] to [to], in degrees clockwise from north (0…360). */
+    /** Initial bearing from [from] to [to], in degrees clockwise from north (0..360). */
     private fun bearingDegrees(from: Coordinate, to: Coordinate): Double {
         val lat1 = Math.toRadians(from.latitude)
         val lat2 = Math.toRadians(to.latitude)
@@ -488,7 +483,7 @@ class YarrowMapController internal constructor(
         return (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
     }
 
-    // MARK: - Marker groups
+    // --- Marker groups ---
 
     fun addMarkerGroup(group: MarkerGroup) {
         markerGroups[group.id]?.let { removeMarkerGroupArtifacts(style, it) }
@@ -538,7 +533,7 @@ class YarrowMapController internal constructor(
 
     fun clearPlaces(groupId: String = "yarrow-places") = removeMarkerGroup(groupId)
 
-    // MARK: - Polylines / polygons / circles
+    // --- Polylines / polygons / circles ---
 
     fun addPolyline(polyline: Polyline) {
         polylines[polyline.id] = polyline
@@ -587,7 +582,7 @@ class YarrowMapController internal constructor(
         circles.clear()
     }
 
-    // MARK: - Zones
+    // --- Zones ---
 
     fun addZone(zone: Zone) {
         zonesById[zone.id] = zone
@@ -614,7 +609,7 @@ class YarrowMapController internal constructor(
     /** The zones the route intersects. */
     fun zones(crossing: Route): List<Zone> = zonesById.values.filter { it.intersects(crossing) }
 
-    // MARK: - GeoJSON overlays
+    // --- GeoJSON overlays ---
 
     /** Renders a GeoJSON document as a single overlay. Throws [YarrowError.Decoding] if invalid. */
     fun addGeoJson(overlay: GeoJsonOverlay) {
@@ -627,7 +622,7 @@ class YarrowMapController internal constructor(
         removeGeoJsonOverlayArtifacts(style, id)
     }
 
-    // MARK: - Heatmaps
+    // --- Heatmaps ---
 
     /** Adds a density heatmap. Reusing an existing id replaces it. */
     fun addHeatmap(heatmap: Heatmap) {
@@ -645,7 +640,7 @@ class YarrowMapController internal constructor(
         heatmaps.clear()
     }
 
-    // MARK: - Image (ground) overlays
+    // --- Image (ground) overlays ---
 
     /** Pins a bitmap to geographic corners (parking-lot scheme, floor plan). */
     fun addImageOverlay(overlay: ImageOverlay) {
@@ -663,12 +658,12 @@ class YarrowMapController internal constructor(
         imageOverlays.clear()
     }
 
-    // MARK: - Custom raster tile layers
+    // --- Custom raster tile layers ---
 
     /**
      * Renders your own raster tiles over the base map, from a template like
      * `"https://tiles.example.com/{z}/{x}/{y}.png"`. Survives style switches. Not part of
-     * [clearAll] — treat it as base imagery, removed via [removeRasterTileLayer].
+     * [clearAll]; treat it as base imagery, removed via [removeRasterTileLayer].
      */
     fun addRasterTileLayer(id: String, tileUrlTemplate: String, opacity: Double = 1.0, tileSize: Int = 256) {
         val spec = RasterTileSpec(id, tileUrlTemplate, opacity, tileSize)
@@ -691,7 +686,7 @@ class YarrowMapController internal constructor(
         )
     }
 
-    // MARK: - 3D buildings
+    // --- 3D buildings ---
 
     /** Shows or hides the base style's 3D building extrusions (best effort; persists across styles). */
     fun setBuildingsVisible(visible: Boolean) {
@@ -710,7 +705,7 @@ class YarrowMapController internal constructor(
         }
     }
 
-    // MARK: - Callout
+    // --- Callout ---
 
     /** Shows a single text bubble anchored at a coordinate. Replaces any previous callout. */
     fun showCallout(at: Coordinate, text: String) {
@@ -751,7 +746,7 @@ class YarrowMapController internal constructor(
         return bitmap
     }
 
-    // MARK: - Clear everything
+    // --- Clear everything ---
 
     fun clearAll() {
         stopTrackPlayback()
@@ -768,7 +763,7 @@ class YarrowMapController internal constructor(
         clearRoutes()
     }
 
-    // MARK: - Routes
+    // --- Routes ---
 
     /** Fetches a route via RoutingManager and draws it. The callback is delivered on the main thread. */
     fun addRoute(
@@ -851,7 +846,7 @@ class YarrowMapController internal constructor(
         routePointIds.add(marker.id)
     }
 
-    // MARK: - User location
+    // --- User location ---
 
     @SuppressLint("MissingPermission")
     fun showUserLocation(animated: Boolean = true) {
@@ -881,7 +876,7 @@ class YarrowMapController internal constructor(
         // re-applied by handleStyleLoaded once activation can succeed.
         if (!map.locationComponent.isLocationComponentActivated) return
         applyTrackingMode(mode)
-        // Zoom in only on the user-initiated call — style-switch restores keep the current zoom.
+        // Zoom in only on the user-initiated call; style-switch restores keep the current zoom.
         if (mode != UserTrackingMode.NONE) map.animateCamera(CameraUpdateFactory.zoomTo(17.0))
     }
 
@@ -920,7 +915,7 @@ class YarrowMapController internal constructor(
         map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(location.latitude, location.longitude), zoom))
     }
 
-    // MARK: - Base style
+    // --- Base style ---
 
     fun setStyleMode(mode: StyleMode) {
         styleMode = mode
@@ -962,7 +957,7 @@ class YarrowMapController internal constructor(
         }
     }
 
-    // MARK: - Style-reload restore (internal)
+    // --- Style-reload restore (internal) ---
 
     /**
      * Called whenever a style finishes loading: the initial load and every setStyleMode/setTheme
@@ -984,7 +979,7 @@ class YarrowMapController internal constructor(
         }
         // Groups render before single markers so individual markers stay on top.
         markerGroups.values.forEach { renderMarkerGroup(style, it) }
-        // Restores render at full size — the pop-in belongs to the marker's first appearance.
+        // Restores render at full size; the pop-in belongs to the marker's first appearance.
         markers.values.forEach { renderMarker(style, it.copy(popIn = false)) }
         if (!baseMapPOIsVisible) applyBaseMapPOIVisibility()
         if (!buildingsVisible) applyBuildingsVisibility()
@@ -994,15 +989,15 @@ class YarrowMapController internal constructor(
         if (userTrackingMode != UserTrackingMode.NONE) applyTrackingMode(userTrackingMode)
 
         onStyleLoadedHandler?.invoke()
-        Log.i(logTag, "style loaded — annotations restored")
+        Log.i(logTag, "style loaded, annotations restored")
     }
 
-    // MARK: - Viewport
+    // --- Viewport ---
 
     fun isVisible(coordinate: Coordinate): Boolean =
         map.projection.visibleRegion.latLngBounds.contains(coordinate.toLatLng())
 
-    // MARK: - Snapshot
+    // --- Snapshot ---
 
     /** Renders the current viewport to a Bitmap. Uses MapLibre's snapshotter, which re-fetches tiles. */
     fun snapshot(width: Int? = null, height: Int? = null, callback: (Bitmap?) -> Unit) {
@@ -1030,7 +1025,7 @@ class YarrowMapController internal constructor(
         )
     }
 
-    // MARK: - Events
+    // --- Events ---
 
     fun onTap(action: (Coordinate) -> Unit) { onTapHandler = action }
     fun onLongPress(action: (Coordinate) -> Unit) { onLongPressHandler = action }
@@ -1057,7 +1052,7 @@ class YarrowMapController internal constructor(
     /** A dragged marker was dropped at its final position. */
     fun onMarkerDragEnd(action: (String, Coordinate) -> Unit) { onMarkerDragEndHandler = action }
 
-    // MARK: - Listeners
+    // --- Listeners ---
 
     @SuppressLint("ClickableViewAccessibility")
     private fun attachListeners() {
@@ -1086,7 +1081,7 @@ class YarrowMapController internal constructor(
         map.addOnCameraIdleListener { onMapIdleHandler?.invoke(camera) }
     }
 
-    // MARK: - Marker dragging
+    // --- Marker dragging ---
 
     /** Starts a drag when the long-press landed on a draggable marker. Returns whether it did. */
     private fun startMarkerDragIfHit(latLng: LatLng): Boolean {
@@ -1133,12 +1128,12 @@ class YarrowMapController internal constructor(
         return true
     }
 
-    // MARK: - Tap dispatch
+    // --- Tap dispatch ---
 
     /**
-     * Routes a tap to exactly one handler, most specific first: cluster → group item → marker →
-     * GeoJSON overlay → base-map POI → route leg → polyline → zone → circle → polygon → building →
-     * bare map.
+     * Routes a tap to exactly one handler, most specific first: cluster -> group item -> marker ->
+     * GeoJSON overlay -> base-map POI -> route leg -> polyline -> zone -> circle -> polygon ->
+     * building -> bare map.
      */
     private fun dispatchMapTap(latLng: LatLng) {
         val coord = latLng.toCoordinate()
@@ -1317,7 +1312,7 @@ class YarrowMapController internal constructor(
         return runCatching { gson.fromJson(props, PlacePoint::class.java) }.getOrNull()
     }
 
-    // MARK: - Debug
+    // --- Debug ---
 
     fun logLayers() {
         val layers = style?.layers ?: emptyList()
@@ -1325,7 +1320,7 @@ class YarrowMapController internal constructor(
         layers.forEach { Log.d(logTag, "layer ${it.id}") }
     }
 
-    // MARK: - Private helpers
+    // --- Private helpers ---
 
     private fun mlCamera(position: CameraPosition): MlCameraPosition =
         MlCameraPosition.Builder()

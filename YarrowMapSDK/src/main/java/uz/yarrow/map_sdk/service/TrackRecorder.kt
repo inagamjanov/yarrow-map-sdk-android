@@ -1,10 +1,5 @@
-//
-//  TrackRecorder.kt
-//  YarrowMapSDK
-//
-//  Records a movement track (fleet history, trip traces): timestamped samples, total distance and
-//  duration, and GeoJSON export. Play a recorded track back with `YarrowMapController.playTrack`.
-//
+// Records a movement track (fleet history, trip traces): timestamped samples, distance/duration,
+// GeoJSON export. Recorded tracks play back via YarrowMapController.playTrack.
 
 package uz.yarrow.map_sdk.service
 

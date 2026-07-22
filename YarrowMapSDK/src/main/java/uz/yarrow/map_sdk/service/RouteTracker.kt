@@ -1,11 +1,6 @@
-//
-//  RouteTracker.kt
-//  YarrowMapSDK
-//
-//  Progress tracking along a fetched Route: distance covered/remaining, ETA share, the current
-//  turn-by-turn step, and off-route detection. Pure logic — feed it location updates and drive your
-//  own guidance UI (the building block for lightweight navigation without a full nav engine).
-//
+// Progress along a fetched Route: distance covered/remaining, ETA share, current
+// turn-by-turn step, off-route detection. Pure logic; feed it location updates and
+// drive your own guidance UI. No full nav engine here.
 
 package uz.yarrow.map_sdk.service
 
@@ -25,7 +20,7 @@ class RouteTracker(
         val distanceRemainingMeters: Double,
         /** Remaining share of the route's reported duration, in seconds. */
         val durationRemainingSeconds: Double,
-        /** 0…1 along the primary leg. */
+        /** 0..1 along the primary leg. */
         val fraction: Double,
         val isOffRoute: Boolean,
         /** The nearest point on the route to the reported location. */

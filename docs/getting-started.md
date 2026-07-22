@@ -4,7 +4,7 @@
 
 - Android **8.0+ (API 26)**, `compileSdk 35`
 - Kotlin **2.0**, Jetpack Compose
-- A Yarrow project key (`yarrow_live_sk_…`)
+- A Yarrow project key (`yarrow_live_sk_...`)
 
 ## 1. Add the dependency
 
@@ -55,11 +55,11 @@ dependencies {
 ```
 
 The SDK **never requests permissions itself**. Request location permission from your own UI before
-calling `showUserLocation()` — without it the call is a safe no-op.
+calling `showUserLocation()`; without it the call is a no-op.
 
 ## 3. Configure the SDK
 
-Call `configure` **once**, before any map or manager is used — typically in `Application.onCreate`:
+Call `configure` **once**, before any map or manager is used, typically in `Application.onCreate`:
 
 ```kotlin
 import uz.yarrow.map_sdk.core.YarrowMaps
@@ -67,7 +67,7 @@ import uz.yarrow.map_sdk.core.YarrowMaps
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
-        YarrowMaps.configure(accessToken = "yarrow_live_sk_…")
+        YarrowMaps.configure(accessToken = "yarrow_live_sk_...")
     }
 }
 ```
@@ -97,13 +97,13 @@ fun MapScreen() {
 ```
 
 `onReady` fires exactly once, when the map and its style are loaded. Keep the controller reference
-to drive the map imperatively — everything you add through it survives style and theme switches.
+to drive the map imperatively; everything you add through it survives style and theme switches.
 
-All parameters have defaults; the minimal form is `YarrowMapView { controller -> … }`.
+All parameters have defaults; the minimal form is `YarrowMapView { controller -> ... }`.
 
 ## 5. Call a service
 
-Services are lightweight objects — create them where needed; they read the global token.
+Services are lightweight objects; create them where needed. They read the global token.
 
 ```kotlin
 // suspend-first:
@@ -125,11 +125,11 @@ SearchManager().search("кофе") { result ->
 
 ## The sample app
 
-The repo ships a runnable **`:app`** module that exercises every SDK feature behind buttons —
+The repo ships a runnable **`:app`** module that exercises every SDK feature behind buttons:
 markers, clustering, shapes, zones, GeoJSON, heatmaps, ground overlays, routing, marker animation,
 dragging, geofencing, offline download, stop-order optimization, and more.
 
-1. Add your key to the git-ignored `local.properties`: `yarrow.accessToken=yarrow_live_sk_…`
+1. Add your key to the git-ignored `local.properties`: `yarrow.accessToken=yarrow_live_sk_...`
 2. Run:
 
 ```bash
@@ -138,6 +138,6 @@ dragging, geofencing, offline download, stop-order optimization, and more.
 
 ## Next steps
 
-- [Map & Camera](map-and-camera.md) — drive the camera, listen to events
-- [Annotations & Overlays](annotations.md) — put content on the map
+- [Map & Camera](map-and-camera.md): drive the camera, listen to events
+- [Annotations & Overlays](annotations.md): put content on the map
 - [Search & Geocoding](search-and-geocoding.md) · [Routing & Navigation](routing-and-navigation.md)

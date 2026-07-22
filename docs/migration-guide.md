@@ -1,4 +1,4 @@
-# Migration Guide: 1.x → 2.0
+# Migration Guide: 1.x to 2.0
 
 SDK 2.0 is a **clean break**. The 1.x API (`YarrowMap` composable + `YarrowInstance`, drawable-id
 markers, `ViewModelState` callbacks, MapLibre types in signatures) was replaced by a
@@ -8,7 +8,7 @@ token-initialized, value-type API that mirrors the iOS SDK. There is no compatib
 
 | | 1.x | 2.0 |
 |---|---|---|
-| Init | none (hardcoded host) | `YarrowMaps.configure(accessToken = …)` **required** |
+| Init | none (hardcoded host) | `YarrowMaps.configure(accessToken = ...)` **required** |
 | Map | `YarrowMap(context) { instance -> }` | `YarrowMapView { controller -> }` |
 | Controller | `YarrowInstance` | `YarrowMapController` |
 | Coordinates | MapLibre `LatLng` | SDK `Coordinate(latitude, longitude)` |
@@ -17,11 +17,11 @@ token-initialized, value-type API that mirrors the iOS SDK. There is no compatib
 | MapLibre types in API | leaked (`LatLng`, `Feature`, `Style`) | none |
 | Package layout | `Model` / `Helper` / `Location` | `core` / `map` / `map.annotations` / `model` / `service` / `support` |
 
-## Step 0 — configure
+## Step 0: configure
 
 ```kotlin
-// NEW — required once, before any map or service:
-YarrowMaps.configure(accessToken = "yarrow_live_sk_…")
+// required once, before any map or service:
+YarrowMaps.configure(accessToken = "yarrow_live_sk_...")
 ```
 
 ## API mapping
@@ -30,10 +30,10 @@ YarrowMaps.configure(accessToken = "yarrow_live_sk_…")
 
 ```kotlin
 // 1.x
-YarrowMap(context = context, modifier = Modifier) { instance -> … }
+YarrowMap(context = context, modifier = Modifier) { instance -> ... }
 
 // 2.0
-YarrowMapView(modifier = Modifier) { controller -> … }
+YarrowMapView(modifier = Modifier) { controller -> ... }
 ```
 
 ### Camera
@@ -42,17 +42,17 @@ YarrowMapView(modifier = Modifier) { controller -> … }
 |---|---|
 | `zoomIn()` / `zoomOut()` | same |
 | `resetNorth()` | same |
-| `animateCamera(LatLng, zoom)` | `animateCamera(to = Coordinate(...), zoom = …)` |
-| — | plus `flyTo`, `setCamera`, `setPitch`, `fitBounds/fitCoordinates/fitRoute`, `setCameraPadding`, `setZoomLimits`, `setPanBounds` |
+| `animateCamera(LatLng, zoom)` | `animateCamera(to = Coordinate(...), zoom = ...)` |
+| - | plus `flyTo`, `setCamera`, `setPitch`, `fitBounds/fitCoordinates/fitRoute`, `setCameraPadding`, `setZoomLimits`, `setPanBounds` |
 
 ### Markers
 
 ```kotlin
-// 1.x — drawable resource id:
+// 1.x: drawable resource id
 instance.addMarker(CustomMarker(id = "me", image = R.drawable.me,
                                 coordinates = LatLng(41.31, 69.28), rotateWithMap = true))
 
-// 2.0 — Bitmap + Coordinate:
+// 2.0: Bitmap + Coordinate
 val bmp = BitmapFactory.decodeResource(resources, R.drawable.me)
 controller.addMarker(Marker(id = "me", image = bmp,
                             coordinate = Coordinate(41.31, 69.28), rotatesWithMap = true))
@@ -64,7 +64,7 @@ controller.addMarker(Marker(id = "me", image = bmp,
 | `removeMarker(id)` | `removeMarker(id)` / `removeAllMarkers()` |
 | `CustomMarker.size` (scale) | pre-scale the `Bitmap` (`Bitmap.createScaledBitmap`) |
 | `CustomMarker.anchor` (string) | `MarkerAnchor` enum |
-| — | plus `label`, `popIn`, `draggable`, `animateMarker`, marker groups & clustering |
+| - | plus `label`, `popIn`, `draggable`, `animateMarker`, marker groups & clustering |
 
 ### Events
 
@@ -77,14 +77,14 @@ controller.addMarker(Marker(id = "me", image = bmp,
 | `addOnScaleListener` / `addOnRotateListener` / `addOnCameraMoveListener` | `onCameraChange { change -> }` (user gestures, with center/zoom/heading/pitch) |
 | `addOnCameraIdleListener { latLng -> }` | `onMapIdle { camera: CameraPosition -> }` |
 
-`PointProperties` → `PlacePoint` (same data, camelCase names: `nodeType`, `reviewsCount`,
+`PointProperties` becomes `PlacePoint` (same data, camelCase names: `nodeType`, `reviewsCount`,
 `workingHours`, `socials: PlaceSocials`).
 
 ### Routes
 
 ```kotlin
 // 1.x
-instance.addRoute(listOf(from, to), "driving") { state, response, selected -> … }
+instance.addRoute(listOf(from, to), "driving") { state, response, selected -> ... }
 instance.updateSelectedRoute(selectedFeature)
 instance.removeRoute()
 
@@ -112,43 +112,43 @@ Legacy profile strings still map: `RouteProfile.fromString("driving")`.
 
 ```kotlin
 // 1.x
-instance.fetchWeather { state, forecast -> … }
-instance.fetchGeoCoding(latLng) { state, geoData -> … }
+instance.fetchWeather { state, forecast -> ... }
+instance.fetchGeoCoding(latLng) { state, geoData -> ... }
 
 // 2.0
 val forecast = WeatherManager().forecast(at = coord)          // suspend
 val address = GeocodingManager().reverse(coord)               // suspend
 // or callback:
-WeatherManager().forecast(at = coord) { result -> … }
+WeatherManager().forecast(at = coord) { result -> ... }
 ```
 
 | 1.x | 2.0 |
 |---|---|
-| `fetchWeather` → `ForecastResponse` | `WeatherManager().forecast` → `YForecast` (`main.feelsLike` etc. camelCase) |
-| `fetchGeoCoding` → `GeoData(street_address, area, …)` | `GeocodingManager().reverse` → `YAddress(street, city, …, formatted)` |
-| — | plus `SearchManager`, `RoutingManager`, `DistanceMatrixManager`, `MapEditorManager`, `OfflineMapManager`, `GeofenceTracker`, `RouteTracker`, `TrackRecorder` |
+| `fetchWeather` -> `ForecastResponse` | `WeatherManager().forecast` -> `YForecast` (`main.feelsLike` etc. camelCase) |
+| `fetchGeoCoding` -> `GeoData(street_address, area, ...)` | `GeocodingManager().reverse` -> `YAddress(street, city, ..., formatted)` |
+| - | plus `SearchManager`, `RoutingManager`, `DistanceMatrixManager`, `MapEditorManager`, `OfflineMapManager`, `GeofenceTracker`, `RouteTracker`, `TrackRecorder` |
 
 ### Results & errors
 
 ```kotlin
 // 1.x
 { state: ViewModelState, data: T? ->
-    if (state == ViewModelState.POSITIVE && data != null) { … }
+    if (state == ViewModelState.POSITIVE && data != null) { ... }
 }
 
-// 2.0 — suspend:
-try { val data = manager.call() } catch (e: YarrowError) { … }
-// 2.0 — callback:
-manager.call { result -> result.onSuccess { … }.onFailure { e -> … } }
+// 2.0 suspend:
+try { val data = manager.call() } catch (e: YarrowError) { ... }
+// 2.0 callback:
+manager.call { result -> result.onSuccess { ... }.onFailure { e -> ... } }
 ```
 
 ## Removed with no direct replacement
 
-- `HelperVM` / view-model plumbing — the SDK no longer exposes ViewModels.
-- `logLayers()` — still exists (`controller.logLayers()`).
-- Automatic runtime-permission requests — now the host's responsibility.
+- `HelperVM` / view-model plumbing: the SDK no longer exposes ViewModels.
+- `logLayers()` still exists (`controller.logLayers()`).
+- Automatic runtime-permission requests: now the host's responsibility.
 
 ## See also
 
 - [Getting Started](getting-started.md)
-- [FEATURES.md](FEATURES.md) — the full feature → API map
+- [FEATURES.md](FEATURES.md) - the full feature-to-API map

@@ -1,11 +1,5 @@
-//
-//  Polyline.kt
-//  YarrowMapSDK
-//
-//  Polyline model and its internal MapLibre line-layer rendering. Supports optional casing, dash
-//  patterns, and opacity. Layers can be inserted below given layer ids so point annotations render
-//  above the line.
-//
+// Polyline model and its MapLibre line-layer rendering. Layers can be inserted below given layer
+// ids so point annotations stay above the line.
 
 package uz.yarrow.map_sdk.map.annotations
 
@@ -27,14 +21,13 @@ import uz.yarrow.map_sdk.map.toPoint
 import uz.yarrow.map_sdk.model.Coordinate
 import uz.yarrow.map_sdk.support.colorFromHex
 
-// MARK: - Polyline
 data class Polyline(
     val id: String,
     val coordinates: List<Coordinate>,
     /** Hex, e.g. "#FE6D00". */
     val color: String = "#FE6D00",
     val width: Double = 5.0,
-    /** Line opacity 0…1. */
+    /** Line opacity 0..1. */
     val opacity: Double = 1.0,
     /** Dash pattern in multiples of the line width (e.g. `[2, 1]`). `null` draws a solid line. */
     val dashPattern: List<Double>? = null,
@@ -50,7 +43,6 @@ data class Polyline(
     )
 }
 
-// MARK: - Rendering
 internal fun renderPolyline(style: Style?, polyline: Polyline, belowLayerIds: List<String> = emptyList()) {
     val s = style ?: return
     if (polyline.coordinates.isEmpty()) return
@@ -59,8 +51,8 @@ internal fun renderPolyline(style: Style?, polyline: Polyline, belowLayerIds: Li
     val layerId = AnnotationId.lineLayer(polyline.id)
     val casingId = AnnotationId.lineCasing(polyline.id)
 
-    // Replace if it already exists — via removePolylineArtifacts so the arrows layer and image are
-    // torn down too; a stale layer would keep the source alive and make the re-add throw.
+    // Replace if it already exists, going through removePolylineArtifacts so the arrows layer and
+    // image are torn down too; a stale layer would keep the source alive and make the re-add throw.
     removePolylineArtifacts(s, polyline.id)
 
     val feature = Feature.fromGeometry(

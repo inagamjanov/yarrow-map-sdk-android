@@ -4,13 +4,13 @@ import android.app.Application
 import uz.yarrow.map_sdk.core.YarrowMaps
 
 /**
- * Configures the SDK once at process start — the equivalent of MapBox's `MapboxOptions.accessToken`.
+ * Configures the SDK once at process start (the equivalent of Mapbox's `MapboxOptions.accessToken`).
  *
- * The key comes from `BuildConfig.YARROW_ACCESS_TOKEN`, which is populated from the git-ignored
+ * The key comes from `BuildConfig.YARROW_ACCESS_TOKEN`, populated from the git-ignored
  * `local.properties`:
  *
  * ```
- * yarrow.accessToken=yarrow_live_sk_…
+ * yarrow.accessToken=yarrow_live_sk_...
  * ```
  *
  * The base map, reverse-geocoding and weather resolve via the GIS host and work even with the

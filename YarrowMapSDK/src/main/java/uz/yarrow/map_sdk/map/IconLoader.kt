@@ -1,11 +1,6 @@
-//
-//  IconLoader.kt
-//  YarrowMapSDK
-//
-//  Fetches the POI icon manifest from the GIS host and registers the images into live styles. Icons
-//  are fetched once and cached; because a style/theme switch replaces the whole Style, the cached set
-//  is re-applied to each new style. Failed fetches are retried a bounded number of times.
-//
+// Fetches the POI icon manifest from the GIS host and registers the images into live styles.
+// Icons are fetched once and cached; a style/theme switch replaces the whole Style, so the
+// cached set gets re-applied to each new style. Failed fetches retry a bounded number of times.
 
 package uz.yarrow.map_sdk.map
 
@@ -70,14 +65,11 @@ internal class IconLoader(
         scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
     }
 
-    // MARK: - Fetch
-
     private fun fetchManifest() {
         scope.launch {
             try {
                 val manifest: List<IconEntry> = transport.send(Endpoint.iconImages())
-                // Download off the main thread, then merge into the cache on the main thread so the
-                // cache is only ever touched from one thread (apply/applyToAllStyles read it there).
+                // Download on IO, merge back on main so the cache stays single-threaded.
                 val (downloaded, failures) = withContext(Dispatchers.IO) { download(manifest) }
                 cache.putAll(downloaded)
                 failedEntries = failures
@@ -139,7 +131,7 @@ internal class IconLoader(
         }
         val raw = connection.inputStream.use { BitmapFactory.decodeStream(it) }
         // The manifest ships 1x images; without density scaling they render tiny on hi-dpi screens
-        // (SDK 1.x upscaled ×3–5 for the same reason).
+        // (SDK 1.x upscaled 3-5x for the same reason).
         if (raw != null && density > 1f) {
             Bitmap.createScaledBitmap(
                 raw,
@@ -155,8 +147,6 @@ internal class IconLoader(
         null
     }
 
-    // MARK: - Apply
-
     private fun apply(style: Style) {
         for ((name, image) in cache) runCatching { style.addImage(name, image) }
     }
@@ -165,7 +155,6 @@ internal class IconLoader(
         for (style in liveStyles.toList()) apply(style)
     }
 
-    // MARK: - Manifest entry
     private data class IconEntry(
         @SerializedName("icon_image_url") val iconImageUrl: String,
         @SerializedName("icon_image_name") val iconImageName: String,

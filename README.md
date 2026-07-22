@@ -1,24 +1,21 @@
 # YarrowMapSDK (Android)
 
-A MapLibre-based Android map SDK with a **token-initialized, manager-based API** in the style of
+A MapLibre-based Android map SDK with a token-initialized, manager-based API in the style of
 MapBox / Yandex MapKit. Configure once with your project key, then use a Jetpack Compose map view and
 a set of service managers for search, geocoding, routing, distance matrices and weather.
 
-- **One token, everything authenticated** — no key threading through call sites.
-- **Clean value-type API** — no MapLibre (`org.maplibre.*`) types leak out; your app never needs to
-  `import org.maplibre.*`.
-- **`suspend`/coroutines first**, with completion-callback overloads for callback-style code.
-- **Annotations survive style switches** — markers, zones, routes and overlays re-render automatically
-  when the base style or theme changes.
-- **Scales to real POI workloads** — batched marker groups with built-in clustering.
-- **Business-rule primitives** — named zones (service areas, no-go regions) with `contains` /
-  route-intersection tests.
-- **Graceful degradation** — services automatically fall back to a secondary host when the primary is
-  down.
+- One token: configure once and every request is authenticated. No key threading through call sites.
+- No MapLibre (`org.maplibre.*`) types leak out; your app never needs to `import org.maplibre.*`.
+- `suspend`/coroutines first, with completion-callback overloads for callback-style code.
+- Annotations survive style switches: markers, zones, routes and overlays re-render when the base
+  style or theme changes.
+- Batched marker groups with built-in clustering for large POI sets.
+- Named zones (service areas, no-go regions) with `contains` / route-intersection tests.
+- Services fall back to a secondary host when the primary is down.
 
 Requires **Android 8.0+ (API 26)**, Kotlin 2.0, Jetpack Compose.
 
-> 📚 **Full documentation lives in [`docs/`](docs/README.md)** — [Getting Started](docs/getting-started.md) ·
+> Full documentation is in [`docs/`](docs/README.md): [Getting Started](docs/getting-started.md) ·
 > [Configuration](docs/configuration.md) · [Map & Camera](docs/map-and-camera.md) ·
 > [Annotations & Overlays](docs/annotations.md) · [Search & Geocoding](docs/search-and-geocoding.md) ·
 > [Routing & Navigation](docs/routing-and-navigation.md) · [Location & Tracking](docs/location-and-tracking.md) ·
@@ -49,7 +46,7 @@ it one-to-one, adapted to Android idioms (`Bitmap` instead of `UIImage`, `suspen
 ## Installation
 
 The SDK is published to **GitHub Packages** as `uz.yarrow.map_sdk:android`. GitHub Packages
-requires authentication to download — even from public repositories — so consumers install it with
+requires authentication to download, even from public repositories, so consumers install it with
 a GitHub personal access token.
 
 ### 1. Create a token (one-time, per developer)
@@ -94,22 +91,22 @@ dependencies {
 }
 ```
 
-Sync — Gradle downloads the AAR (and sources jar) from GitHub Packages.
+After a sync, Gradle downloads the AAR (and sources jar) from GitHub Packages.
 
 ### Publishing a new version (maintainers)
 
-> Full walkthrough — first publish, releases, troubleshooting: **[PUBLISHING.md](PUBLISHING.md)**
+> Full walkthrough (first publish, releases, troubleshooting): [PUBLISHING.md](PUBLISHING.md)
 
-1. Bump `version = "…"` in `YarrowMapSDK/build.gradle.kts`.
-2. Push to `master` — the [CI workflow](.github/workflows/ci.yml) builds and publishes to GitHub
+1. Bump `version = "..."` in `YarrowMapSDK/build.gradle.kts`.
+2. Push to `master`; the [CI workflow](.github/workflows/ci.yml) builds and publishes to GitHub
    Packages automatically using the workflow's built-in `GITHUB_TOKEN` (no secrets to configure).
 3. Or publish from your machine (token needs the `write:packages` scope):
 
 ```bash
-GITHUB_USERNAME=you GITHUB_TOKEN=ghp_… ./gradlew publish
+GITHUB_USERNAME=you GITHUB_TOKEN=ghp_... ./gradlew publish
 ```
 
-> The publish URL must match the repository — `maven.pkg.github.com/imells/yarrow-map-android-sdk`.
+> The publish URL must match the repository (`maven.pkg.github.com/imells/yarrow-map-android-sdk`).
 > If the repo lives elsewhere, update the URL in `YarrowMapSDK/build.gradle.kts`.
 
 Add the location permissions your app needs (the SDK never requests them itself):
@@ -127,7 +124,7 @@ location, style/theme switching, snapshots, tap events). Add your key to the git
 `local.properties`:
 
 ```properties
-yarrow.accessToken=yarrow_live_sk_…
+yarrow.accessToken=yarrow_live_sk_...
 ```
 
 then run:
@@ -143,7 +140,7 @@ the GIS host); POI search and routing need a real gateway key.
 
 ## Configuration
 
-Call `configure` **once**, early — typically in your `Application.onCreate()` — before rendering a map
+Call `configure` **once**, early (typically in your `Application.onCreate()`), before rendering a map
 or using any manager. This is the equivalent of MapBox's `MapboxOptions.accessToken`.
 
 ```kotlin
@@ -152,9 +149,9 @@ import uz.yarrow.map_sdk.core.YarrowMaps
 class MyApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        YarrowMaps.configure(accessToken = "yarrow_live_sk_…")            // your project key
+        YarrowMaps.configure(accessToken = "yarrow_live_sk_...")          // your project key
         // or with options:
-        // YarrowMaps.configure(accessToken = "…", language = "ru",
+        // YarrowMaps.configure(accessToken = "...", language = "ru",
         //                      fallback = YarrowMaps.FallbackPolicy.AUTOMATIC)
     }
 }
@@ -164,7 +161,7 @@ Runtime knobs (settable any time after `configure`):
 
 ```kotlin
 YarrowMaps.language = "uz"                                   // re-biases future requests (Accept-Language)
-YarrowMaps.accessToken = "…"                                 // rotate the key at runtime
+YarrowMaps.accessToken = "..."                               // rotate the key at runtime
 YarrowMaps.fallbackPolicy = YarrowMaps.FallbackPolicy.AUTOMATIC
 val configured: Boolean = YarrowMaps.isConfigured
 ```
@@ -176,7 +173,7 @@ val configured: Boolean = YarrowMaps.isConfigured
 ## Showing a map
 
 `YarrowMapView` is a `@Composable`. It renders the map and hands you a `YarrowMapController` once the
-map is ready — keep that reference to drive the map imperatively.
+map is ready; keep that reference to drive the map imperatively.
 
 ```kotlin
 import uz.yarrow.map_sdk.map.*
@@ -199,15 +196,15 @@ fun MapScreen() {
 }
 ```
 
-All parameters have defaults (`STANDARD`, `LIGHT`, Tashkent) — `YarrowMapView { controller -> … }` is
-the minimal form.
+All parameters have defaults (`STANDARD`, `LIGHT`, Tashkent), so `YarrowMapView { controller -> ... }`
+is the minimal form.
 
 ---
 
 ## The map controller
 
-Everything you add through the controller is kept in a registry and **automatically re-rendered when
-the base style or theme changes** — add your annotations once and switch styles freely. `clearAll()`
+Everything you add through the controller is kept in a registry and re-rendered automatically when
+the base style or theme changes: add your annotations once and switch styles freely. `clearAll()`
 wipes every SDK-added annotation in one call. All coordinates use the SDK's `Coordinate`.
 
 ### Camera
@@ -223,8 +220,8 @@ controller.setPitch(60.0)                                    // 3D tilt; 0 = fla
 val current: CameraPosition = controller.camera
 val box: BBox = controller.visibleBounds
 
-val pt = controller.screenPoint(for_ = coord)                // world → screen (PointF, pixels)
-val coord2 = controller.coordinate(x = 100f, y = 200f)       // screen → world
+val pt = controller.screenPoint(for_ = coord)                // world -> screen (PointF, pixels)
+val coord2 = controller.coordinate(x = 100f, y = 200f)       // screen -> world
 ```
 
 `CameraPosition.TASHKENT` is a ready-made default.
@@ -259,14 +256,14 @@ val pin = Marker(
     id = "selected",
     image = myPinBitmap,                                     // android.graphics.Bitmap
     coordinate = Coordinate(41.31, 69.28),
-    anchor = MarkerAnchor.BOTTOM,                            // CENTER (default), TOP, BOTTOM, …
+    anchor = MarkerAnchor.BOTTOM,                            // CENTER (default), TOP, BOTTOM, ...
     label = MarkerLabel("Chorsu Bazaar"),                    // optional text under the pin
 )
 controller.addMarker(pin)
 controller.addMarkers(listOf(pin1, pin2))
 controller.removeMarker("selected")
 controller.removeAllMarkers()
-controller.onMarkerTap { marker -> /* … */ }
+controller.onMarkerTap { marker -> /* ... */ }
 ```
 
 ### Marker groups & clustering (POI)
@@ -290,8 +287,8 @@ controller.onGroupItemTap { groupId, item -> openDetail(item.userInfo["branchCod
 controller.removeMarkerGroup("branches")
 ```
 
-**Showing search results / POIs is a one-liner** — `showPlaces` builds a clustered group from `YPlace`
-values (each item's `userInfo["placeID"]` carries the place id):
+To show search results / POIs, `showPlaces` builds a clustered group from `YPlace` values (each
+item's `userInfo["placeID"]` carries the place id):
 
 ```kotlin
 val page = SearchManager().search("кофе", SearchOptions(near = center))
@@ -314,9 +311,9 @@ controller.addPolygon(Polygon(
 ))
 controller.addCircle(Circle(id = "delivery", center = store, radius = 1_500.0))  // metric radius
 
-controller.onPolylineTap { line -> /* … */ }
-controller.onPolygonTap { polygon -> /* … */ }
-controller.onCircleTap { circle -> /* … */ }
+controller.onPolylineTap { line -> /* ... */ }
+controller.onPolygonTap { polygon -> /* ... */ }
+controller.onCircleTap { circle -> /* ... */ }
 ```
 
 ### Zones (named areas)
@@ -419,11 +416,11 @@ bare map.
 ### Marker dynamics (taxi / fleet)
 
 ```kotlin
-// Smooth vehicle gliding with rotation toward the direction of travel:
+// Smooth vehicle movement, rotating toward the direction of travel:
 controller.addMarker(Marker("car", carBitmap, position, rotatesWithMap = true))
 controller.animateMarker("car", newPosition, durationMs = 1_000, rotateAlongPath = true)
 
-// Draggable pickup pin — long-press to pick up, drag, release:
+// Draggable pickup pin: long-press to pick up, drag, release:
 controller.addMarker(Marker("pickup", pinBitmap, position, draggable = true))
 controller.onMarkerDragEnd { id, coord -> updatePickupPoint(coord) }
 
@@ -472,15 +469,15 @@ if (progress.isOffRoute) reroute()
 ```kotlin
 val offline = OfflineMapManager(context)
 offline.download("Tashkent center", bounds, minZoom = 11.0, maxZoom = 15.0,
-    onProgress = { f -> show(f) }) { result -> … }
-offline.regions { result -> … }
-offline.delete(regionId) { result -> … }
+    onProgress = { f -> show(f) }) { result -> ... }
+offline.regions { result -> ... }
+offline.delete(regionId) { result -> ... }
 ```
 
 ### Dispatch helpers
 
 ```kotlin
-// Waypoint order optimization (open-path TSP over the SDK's own matrix; ≤ 10 stops):
+// Waypoint order optimization (open-path TSP over the SDK's own matrix; max 10 stops):
 val order = DistanceMatrixManager().optimizeOrder(start = depot, stops = deliveries)
 
 // Corridor + bounds search, batch geocoding:
@@ -499,7 +496,7 @@ val addresses = GeocodingManager().batchReverse(coordinateList)
 
 ## Services
 
-Each manager is a lightweight object — create it where you need it; it reads the global token. The
+Each manager is a lightweight object; create it where you need it. It reads the global token. The
 primary API is `suspend`; common calls also have `callback:` overloads returning
 `YarrowResult<T>`.
 
@@ -532,7 +529,7 @@ val route = RoutingManager().route(from = a, to = b, profile = RouteProfile.CAR)
 val route2 = RoutingManager().route(waypoints = listOf(a, via, b), profile = RouteProfile.FOOT)
 
 val matrix = DistanceMatrixManager().matrix(sources = listOf(a, b), destinations = listOf(x, y, z))
-matrix.distances[0][1]                                                  // Double? (a → y)
+matrix.distances[0][1]                                                  // Double? (a -> y)
 
 val forecast = WeatherManager().forecast(at = coord)                    // YForecast
 forecast.current?.main?.temp
@@ -547,7 +544,7 @@ val arrivals = TransitManager().busArrivals(busStopId)                  // List<
 Map incident reports and edit suggestions (`/api/map-editor/`), on behalf of a **signed-in user**.
 
 ```kotlin
-val editor = MapEditorManager { session.accessToken }                  // or MapEditorManager(token = "…")
+val editor = MapEditorManager { session.accessToken }                  // or MapEditorManager(token = "...")
 editor.reportIncident(IncidentCategory.ROAD_CLOSED, at = coordinate, comment = "Blocked by works")
 val mine = editor.mySuggestions()                                      // List<MapSuggestion>
 val pending = editor.suggestions(withStatus = "pending")
@@ -566,7 +563,7 @@ Public value types (Y-prefixed where they might clash with your app's own types)
 | Type | Key fields |
 |---|---|
 | `Coordinate` | `latitude`, `longitude`, `isValid`, `distance(to)`, `destination(meters, bearing)` |
-| `BBox` | `min…max`, `queryString`, `contains`, `center`, `scaled`, `BBox.containing(list)` |
+| `BBox` | `min...max`, `queryString`, `contains`, `center`, `scaled`, `BBox.containing(list)` |
 | `YPlace` / `YAddress` / `YSuggestion` / `YSearchPage` / `YAggregations` | search results |
 | `Route` / `Route.Leg` / `RouteDirection` / `RouteStep` / `DistanceMatrix` | routing |
 | `PlacePoint` / `PlaceSocials` | tapped-POI attributes |
@@ -607,16 +604,16 @@ The SDK talks to the **Yarrow API Gateway** (`https://api.yarrow.uz/api/`), mete
 falls back to the legacy **GIS host** (`https://gis.yarrow.uz/`) when a gateway endpoint is
 unavailable. `FallbackPolicy` controls this:
 
-- **`AUTOMATIC`** *(default)* — try the gateway; on a `5xx` or a decode failure, retry the legacy GIS
-  variant, so every capability keeps working even when a gateway endpoint misbehaves.
-- **`GATEWAY_ONLY`** — gateway only; surface its errors. The map style also becomes the tokenized
+- `AUTOMATIC` (default): try the gateway; on a `5xx` or a decode failure, retry the legacy GIS
+  variant.
+- `GATEWAY_ONLY`: gateway only; surface its errors. The map style also becomes the tokenized
   `GET /api/style/get-style`.
-- **`GIS_ONLY`** — force the legacy host (debugging / gateway offline).
+- `GIS_ONLY`: force the legacy host (debugging / gateway offline).
 
-**Search**, **place details**, **routing** and **bus arrivals** are served by the gateway;
-**style**, **icons**, **weather** and **reverse-geocoding** resolve via the GIS host
-(`GATEWAY_ONLY` switches geocoding and the style to the gateway's tokenized endpoints).
-**Forward geocoding** is layered on search; **distance matrix** is derived from routing.
+Search, place details, routing and bus arrivals are served by the gateway; style, icons, weather
+and reverse-geocoding resolve via the GIS host (`GATEWAY_ONLY` switches geocoding and the style to
+the gateway's tokenized endpoints). Forward geocoding is layered on search; the distance matrix is
+derived from routing.
 
 ---
 

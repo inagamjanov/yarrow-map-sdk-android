@@ -1,16 +1,10 @@
-//
-//  Weather.kt
-//  YarrowMapSDK
-//
-//  Public weather models returned by WeatherManager. Decoded directly from the GIS weather endpoint
-//  (OpenWeather-style payload), so field names use @SerializedName to match the wire shape.
-//
+// Weather models returned by WeatherManager. Decoded straight from the GIS weather endpoint,
+// which serves an OpenWeather-style payload.
 
 package uz.yarrow.map_sdk.model
 
 import com.google.gson.annotations.SerializedName
 
-// MARK: - YForecast
 data class YForecast(
     val list: List<YForecastEntry>,
 ) {
@@ -19,7 +13,6 @@ data class YForecast(
         get() = list.firstOrNull()
 }
 
-// MARK: - YForecastEntry
 data class YForecastEntry(
     val dt: Long,
     val main: YWeatherMetrics,
@@ -34,7 +27,6 @@ data class YForecastEntry(
         get() = weather.firstOrNull()
 }
 
-// MARK: - Components
 data class YWeatherMetrics(
     val temp: Double,
     @SerializedName("feels_like") val feelsLike: Double,

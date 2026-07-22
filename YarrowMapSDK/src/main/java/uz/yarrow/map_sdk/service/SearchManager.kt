@@ -1,10 +1,6 @@
-//
-//  SearchManager.kt
-//  YarrowMapSDK
-//
-//  POI search, autosuggest, place detail, and forward geocoding over `GET /api/search/`. suspend is
-//  the primary API; callback overloads are provided for callback-style call sites.
-//
+// POI search, autosuggest, place detail, and forward geocoding over GET /api/search/.
+// suspend functions are the primary API; callback overloads exist for callers that
+// don't use coroutines.
 
 package uz.yarrow.map_sdk.service
 
@@ -24,7 +20,6 @@ import uz.yarrow.map_sdk.model.dto.PlaceDTO
 import uz.yarrow.map_sdk.model.dto.SearchPageDTO
 import uz.yarrow.map_sdk.support.YarrowResult
 
-// MARK: - SearchOptions
 data class SearchOptions(
     /** Center for proximity bias. Results are distance-ranked around it and `YPlace.distance` is populated. */
     val near: Coordinate? = null,
@@ -41,12 +36,9 @@ data class SearchOptions(
     val pageSize: Int = 20,
 )
 
-// MARK: - SearchManager
 class SearchManager {
 
     private val transport = Transport()
-
-    // MARK: Search
 
     suspend fun search(query: String, options: SearchOptions = SearchOptions()): YSearchPage {
         val term = query.trim()
@@ -70,8 +62,6 @@ class SearchManager {
         val dto: SearchPageDTO = transport.send(Endpoint.search(params))
         return dto.mapped()
     }
-
-    // MARK: Bounds / corridor search
 
     /** Searches restricted to a bounding box (e.g. the visible region: `controller.visibleBounds`). */
     suspend fun searchInBounds(query: String, bounds: BBox, options: SearchOptions = SearchOptions()): YSearchPage =
@@ -98,16 +88,12 @@ class SearchManager {
             .take(limit)
     }
 
-    // MARK: Suggest (autosuggest)
-
     suspend fun suggest(query: String, near: Coordinate? = null, limit: Int = 8): List<YSuggestion> {
         val page = search(query, SearchOptions(near = near, pageSize = limit))
         return page.results.map {
             YSuggestion(id = it.id, title = it.name, subtitle = it.address?.formatted, coordinate = it.coordinate)
         }
     }
-
-    // MARK: Detail / boundary
 
     suspend fun placeDetail(id: Int, isBusStop: Boolean = false): YPlace {
         val dto: PlaceDTO = transport.send(Endpoint.placeDetail(id, isBusStop))
@@ -124,15 +110,13 @@ class SearchManager {
         return dto.ring
     }
 
-    // MARK: Forward geocoding (address → coordinates)
-
     /** The best-matching place for a free-form address string, or `null` if nothing matches. */
     suspend fun forwardGeocode(text: String, near: Coordinate? = null): YPlace? {
         val page = search(text, SearchOptions(near = near, pageSize = 1))
         return page.results.firstOrNull()
     }
 
-    // MARK: Callback overloads
+    // Callback overloads
 
     fun search(query: String, options: SearchOptions = SearchOptions(), callback: (YarrowResult<YSearchPage>) -> Unit) {
         runCallback(callback) { search(query, options) }

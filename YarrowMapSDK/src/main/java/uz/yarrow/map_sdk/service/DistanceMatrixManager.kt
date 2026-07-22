@@ -1,11 +1,6 @@
-//
-//  DistanceMatrixManager.kt
-//  YarrowMapSDK
-//
-//  Distance/duration matrix, modeled on the Mapbox Matrix API surface. The backend has no matrix
-//  endpoint yet, so results are derived from pairwise route requests with bounded concurrency. A
-//  failed pair yields `null` rather than failing the whole matrix.
-//
+// Distance/duration matrix in the shape of the Mapbox Matrix API. The backend has no matrix
+// endpoint yet, so cells come from pairwise route requests with bounded concurrency; a failed
+// pair is null instead of failing the whole matrix.
 
 package uz.yarrow.map_sdk.service
 
@@ -24,7 +19,7 @@ class DistanceMatrixManager {
 
     /**
      * Computes distance and duration matrices between [sources] and [destinations]. `result.distances[i][j]`
-     * and `result.durations[i][j]` describe `sources[i]` → `destinations[j]`. [maxConcurrent] caps the
+     * and `result.durations[i][j]` describe `sources[i]` -> `destinations[j]`. [maxConcurrent] caps the
      * number of in-flight route requests.
      */
     suspend fun matrix(
@@ -44,7 +39,7 @@ class DistanceMatrixManager {
             destinations.indices.map { j ->
                 async {
                     semaphore.withPermit {
-                        // Identical endpoints need no network round-trip (this also skips the a→a
+                        // Identical endpoints need no network round-trip (this also skips the a->a
                         // diagonal that optimizeOrder's square matrix would otherwise request).
                         if (sources[i] == destinations[j]) {
                             Cell(i, j, 0.0, 0.0)
@@ -67,11 +62,9 @@ class DistanceMatrixManager {
 
     private data class Cell(val i: Int, val j: Int, val distance: Double?, val duration: Double?)
 
-    // MARK: - Waypoint order optimization (open-path TSP)
-
     /**
      * Orders [stops] to minimize total travel from [start] (courier / multi-drop dispatch).
-     * Builds a full matrix over `[start] + stops` — that is `(n+1)²` route requests — then runs
+     * Builds a full matrix over `[start] + stops` ((n+1)^2 route requests), then runs
      * nearest-neighbour + 2-opt over the durations (distances when a duration is missing).
      * Returns the visiting order as indices into [stops]. Capped at 10 stops to bound request volume.
      */
@@ -83,7 +76,7 @@ class DistanceMatrixManager {
         if (stops.size <= 1) return stops.indices.toList()
         if (stops.size > 10) {
             throw uz.yarrow.map_sdk.core.YarrowError.Unsupported(
-                "optimizeOrder supports up to 10 stops (${stops.size} requested) — the pairwise matrix grows quadratically."
+                "optimizeOrder supports up to 10 stops (${stops.size} requested); the pairwise matrix grows quadratically."
             )
         }
 
@@ -112,7 +105,7 @@ class DistanceMatrixManager {
             current = best
         }
 
-        // 2-opt improvement on the open path start → order[0] → … → order[last].
+        // 2-opt improvement on the open path start -> order[0] -> ... -> order[last].
         fun pathCost(path: List<Int>): Double {
             var total = cost(0, path.first())
             for (k in 0 until path.size - 1) total += cost(path[k], path[k + 1])
@@ -138,7 +131,7 @@ class DistanceMatrixManager {
             }
         }
 
-        // Node indices (1-based into `nodes`) → indices into `stops`.
+        // Node indices (1-based into `nodes`) -> indices into `stops`.
         return bestOrder.map { it - 1 }
     }
 }

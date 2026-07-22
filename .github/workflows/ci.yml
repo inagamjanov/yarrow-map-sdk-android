@@ -9,7 +9,7 @@ jobs:
   build-and-publish:
     runs-on: ubuntu-24.04
 
-    # The automatic GITHUB_TOKEN is enough to publish packages to this repository —
+    # The automatic GITHUB_TOKEN is enough to publish packages to this repository;
     # no custom secrets required.
     permissions:
       contents: read
