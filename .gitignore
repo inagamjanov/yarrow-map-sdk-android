@@ -1,0 +1,17 @@
+**/.idea/
+
+*/build/
+**/captures/
+
+**/test/
+
+style.json
+
+.externalNativeBuild
+.cxx
+
+local.properties
+.gradle
+*.iml
+
+.DS_Store

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YarrowMapSDK for Android — Documentation</title>
+<style>
+  :root{
+    --accent:#FE6D00; --accent-soft:#FFF1E6;
+    --bg:#FCFBF9; --panel:#FFFFFF; --ink:#1F2430; --muted:#6B7280; --line:#E7E3DC;
+    --code-bg:#14181F; --code-ink:#E6EDF3; --kw:#FF9D5C; --str:#9ECE6A; --cm:#7A828E;
+    --map-land:#F4F1EA; --map-street:#D8D3C8; --map-street2:#E4E0D6; --map-park:#CFE7C6;
+    --ok:#2E7D32; --bad:#E53935; --blue:#1E88E5; --teal:#00897B;
+    --radius:14px; --shadow:0 10px 30px rgba(20,24,31,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0F1218; --panel:#171B23; --ink:#E7EAF0; --muted:#98A0AD; --line:#262C37;
+      --accent-soft:#2A1C10;
+      --map-land:#1C212B; --map-street:#2C3442; --map-street2:#252C38; --map-park:#1F3524;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box} html{scroll-behavior:smooth}
+  body{margin:0;font:16px/1.6 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 22px}
+  code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+  /* ─ nav ─ */
+  nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav-in{display:flex;align-items:center;gap:22px;height:58px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;color:var(--ink)}
+  .logo-dot{width:26px;height:26px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:15px}
+  .nav-links{display:flex;gap:18px;margin-left:auto;font-size:14.5px}
+  .nav-links a{color:var(--muted);font-weight:600} .nav-links a:hover{color:var(--accent);text-decoration:none}
+
+  /* ─ hero ─ */
+  .hero{padding:64px 0 40px;text-align:center}
+  .hero h1{font-size:clamp(30px,5vw,46px);line-height:1.12;margin:0 0 14px;letter-spacing:-.5px}
+  .hero h1 em{color:var(--accent);font-style:normal}
+  .hero p.tag{max-width:680px;margin:0 auto 22px;color:var(--muted);font-size:18px}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:26px}
+  .badge{font-size:12.5px;font-weight:700;padding:5px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
+  .badge.b-acc{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-block;padding:11px 22px;border-radius:11px;font-weight:700;font-size:15px}
+  .btn-p{background:var(--accent);color:#fff!important;box-shadow:0 6px 18px rgba(254,109,0,.35)} .btn-p:hover{text-decoration:none;filter:brightness(1.06)}
+  .btn-s{background:var(--panel);border:1px solid var(--line);color:var(--ink)!important} .btn-s:hover{text-decoration:none;border-color:var(--accent)}
+  .stats{display:flex;gap:34px;justify-content:center;margin-top:34px;flex-wrap:wrap}
+  .stat b{display:block;font-size:24px;color:var(--accent)} .stat span{font-size:13px;color:var(--muted)}
+
+  /* ─ sections ─ */
+  section{padding:54px 0}
+  h2{font-size:27px;margin:0 0 6px;letter-spacing:-.3px}
+  .sub{color:var(--muted);margin:0 0 26px;max-width:720px}
+  .kicker{display:inline-block;font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+
+  /* ─ demo ─ */
+  .demo{display:grid;grid-template-columns:1.35fr .9fr;gap:20px;align-items:stretch}
+  @media(max-width:880px){.demo{grid-template-columns:1fr}}
+  .map-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .map-card svg{display:block;width:100%;height:auto}
+  .demo-side{display:flex;flex-direction:column;gap:14px}
+  .toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tg{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font:600 13.5px/1.2 inherit;color:var(--ink);text-align:left;transition:.15s}
+  .tg:hover{border-color:var(--accent)}
+  .tg .sw{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none;transition:.15s}
+  .tg.on{border-color:var(--accent);background:var(--accent-soft)}
+  .tg.on .sw{background:var(--accent);box-shadow:0 0 0 3px rgba(254,109,0,.2)}
+  .tg.reset{grid-column:1/-1;justify-content:center;color:var(--muted)}
+  .api-box{flex:1;background:var(--code-bg);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);min-height:120px}
+  .api-box .lbl{font-size:11px;font-weight:800;letter-spacing:1.2px;color:#8A93A2;text-transform:uppercase;margin-bottom:8px}
+  .api-box pre{margin:0;white-space:pre-wrap;word-break:break-word;color:var(--code-ink);font-size:13.2px;line-height:1.55}
+  .api-box .fn{color:var(--kw)}
+
+  /* map svg */
+  .st1{stroke:var(--map-street);stroke-width:11;stroke-linecap:round;fill:none}
+  .st2{stroke:var(--map-street2);stroke-width:5;stroke-linecap:round;fill:none}
+  .lyr{transition:opacity .25s} .lyr.off{opacity:0;pointer-events:none}
+  .pulse{animation:pulse 2.2s ease-out infinite;transform-origin:center}
+  @keyframes pulse{0%{opacity:.55}70%{opacity:0}100%{opacity:0}}
+
+  /* ─ quick start ─ */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:880px){.steps{grid-template-columns:1fr}}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .step .n{width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center;margin-bottom:10px}
+  .step h3{margin:0 0 10px;font-size:16px}
+  pre.code{background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:13px 14px;font-size:12.6px;line-height:1.55;overflow-x:auto;margin:0}
+  .kw{color:var(--kw)} .str{color:var(--str)} .cm{color:var(--cm)}
+
+  /* ─ feature grid ─ */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:.15s}
+  .card:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .card .ic{font-size:24px;margin-bottom:8px}
+  .card h3{margin:0 0 8px;font-size:15.5px}
+  .card ul{margin:0 0 12px;padding:0;list-style:none;color:var(--muted);font-size:12.6px}
+  .card li{padding:2px 0} .card li code{color:var(--ink);font-size:11.8px}
+  .card a.more{margin-top:auto;font-size:13px;font-weight:700}
+
+  /* ─ architecture ─ */
+  .arch{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px;box-shadow:var(--shadow)}
+  .arch svg{display:block;width:100%;height:auto}
+  .abox{fill:var(--bg);stroke:var(--line)} .abox-acc{fill:var(--accent-soft);stroke:var(--accent)}
+  .atxt{fill:var(--ink);font:700 13px -apple-system,"Segoe UI",Roboto,sans-serif}
+  .atxt2{fill:var(--muted);font:600 10.5px ui-monospace,Menlo,Consolas,monospace}
+  .aline{stroke:var(--muted);stroke-width:1.6;fill:none;marker-end:url(#arr)}
+  .aline-d{stroke-dasharray:5 4}
+
+  /* ─ dispatch chain ─ */
+  .chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:12.8px;font-weight:700}
+  .chip.hot{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+  .chain .ar{color:var(--muted);font-weight:800}
+  .evts{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+  .evt{font-size:12px;padding:5px 11px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
+
+  /* ─ docs table ─ */
+  .doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+  .doc{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 15px;color:var(--ink)!important}
+  .doc:hover{border-color:var(--accent);text-decoration:none}
+  .doc .di{font-size:19px} .doc b{display:block;font-size:14.5px} .doc span{font-size:12.5px;color:var(--muted)}
+
+  footer{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--muted);font-size:13.5px}
+  footer .cols{display:flex;gap:40px;flex-wrap:wrap;justify-content:space-between}
+  .note{background:var(--accent-soft);border-radius:12px;padding:14px 18px;font-size:13.5px;color:var(--ink);margin-top:26px}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap nav-in">
+  <div class="logo"><div class="logo-dot">Y</div>YarrowMapSDK <span style="color:var(--muted);font-weight:600">· Android</span></div>
+  <div class="nav-links">
+    <a href="#demo">Demo</a><a href="#quickstart">Quick start</a><a href="#features">Features</a>
+    <a href="#architecture">Architecture</a><a href="#docs">Guides</a>
+  </div>
+</div></nav>
+
+<header class="hero wrap">
+  <h1>The map SDK for <em>Uzbekistan-first</em> apps</h1>
+  <p class="tag">A MapLibre-based Android SDK with a token-initialized, manager-based API in the style of
+  MapBox and Yandex MapKit. One token — maps, search, routing, geofencing, offline. No MapLibre types ever leak into your code.</p>
+  <div class="badges">
+    <span class="badge b-acc">v2.0.0</span><span class="badge">Android 8.0+ · API 26</span>
+    <span class="badge">Kotlin 2.0</span><span class="badge">Jetpack Compose</span>
+    <span class="badge">MapLibre 11</span><span class="badge">suspend-first + callbacks</span>
+  </div>
+  <div class="cta">
+    <a class="btn btn-p" href="getting-started.md">Get started →</a>
+    <a class="btn btn-s" href="../FEATURES.md">Feature → API map</a>
+    <a class="btn btn-s" href="migration-guide.md">Migrate from 1.x</a>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>60+</b><span>public APIs</span></div>
+    <div class="stat"><b>12</b><span>written guides</span></div>
+    <div class="stat"><b>17</b><span>tap &amp; drag events</span></div>
+    <div class="stat"><b>28</b><span>sample-app demos</span></div>
+  </div>
+</header>
+
+<!-- ══════════ INTERACTIVE DEMO ══════════ -->
+<section id="demo"><div class="wrap">
+  <span class="kicker">Interactive</span>
+  <h2>Everything the map can show</h2>
+  <p class="sub">Toggle a capability to see it on the map — and the exact API call that produces it in your app.</p>
+
+  <div class="demo">
+    <div class="map-card">
+      <svg viewBox="0 0 820 520" role="img" aria-label="Stylized map demo">
+        <defs>
+          <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="9" stroke="#E53935" stroke-width="3"/>
+          </pattern>
+          <filter id="heatblur" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
+          <marker id="rarr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M0 0L10 5L0 10z" fill="#fff"/>
+          </marker>
+          <path id="routePath" d="M110 445 C 220 400, 250 320, 360 270 S 570 190, 705 115"/>
+        </defs>
+
+        <!-- base map -->
+        <rect width="820" height="520" fill="var(--map-land)"/>
+        <polygon points="30,330 185,305 210,445 55,470" fill="var(--map-park)"/>
+        <path class="st2" d="M0 70 H820 M0 155 H820 M0 240 H820 M0 325 H820 M0 410 H820"/>
+        <path class="st2" d="M90 0 V520 M195 0 V520 M300 0 V520 M405 0 V520 M510 0 V520 M615 0 V520 M720 0 V520"/>
+        <path class="st1" d="M0 240 H820"/><path class="st1" d="M405 0 V520"/>
+        <path class="st1" d="M60 520 L 760 40"/>
+
+        <!-- ground overlay -->
+        <g id="lyr-overlay" class="lyr off">
+          <rect x="95" y="78" width="185" height="112" rx="8" fill="#37474F" opacity=".85"/>
+          <g stroke="#fff" stroke-width="2.4" opacity=".9">
+            <line x1="95" y1="112" x2="280" y2="112"/><line x1="95" y1="156" x2="280" y2="156"/>
+            <line x1="118" y1="78" x2="118" y2="112"/><line x1="141" y1="78" x2="141" y2="112"/><line x1="164" y1="78" x2="164" y2="112"/>
+            <line x1="187" y1="78" x2="187" y2="112"/><line x1="210" y1="78" x2="210" y2="112"/><line x1="233" y1="78" x2="233" y2="112"/><line x1="256" y1="78" x2="256" y2="112"/>
+            <line x1="118" y1="156" x2="118" y2="190"/><line x1="141" y1="156" x2="141" y2="190"/><line x1="164" y1="156" x2="164" y2="190"/>
+            <line x1="187" y1="156" x2="187" y2="190"/><line x1="210" y1="156" x2="210" y2="190"/><line x1="233" y1="156" x2="233" y2="190"/><line x1="256" y1="156" x2="256" y2="190"/>
+          </g>
+          <text x="187" y="205" text-anchor="middle" font-size="11" font-weight="700" fill="#546E7A">P — lot scheme</text>
+        </g>
+
+        <!-- heatmap -->
+        <g id="lyr-heatmap" class="lyr off" filter="url(#heatblur)" opacity=".8">
+          <circle cx="355" cy="265" r="66" fill="#FF3D00" opacity=".55"/>
+          <circle cx="300" cy="305" r="44" fill="#FF9100" opacity=".6"/>
+          <circle cx="425" cy="225" r="40" fill="#FF9100" opacity=".55"/>
+          <circle cx="395" cy="310" r="34" fill="#FFC400" opacity=".6"/>
+        </g>
+
+        <!-- zone -->
+        <g id="lyr-zone" class="lyr off">
+          <polygon points="565,300 745,282 765,420 585,442" fill="url(#hatch)" opacity=".5"/>
+          <polygon points="565,300 745,282 765,420 585,442" fill="none" stroke="#E53935" stroke-width="2.6" stroke-dasharray="8 5"/>
+          <rect x="608" y="348" width="112" height="24" rx="12" fill="#E53935"/>
+          <text x="664" y="364" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">No-go area</text>
+        </g>
+
+        <!-- metric circle -->
+        <g id="lyr-circle" class="lyr off">
+          <circle cx="240" cy="120" r="74" fill="#FE6D00" opacity=".14"/>
+          <circle cx="240" cy="120" r="74" fill="none" stroke="#FE6D00" stroke-width="2.4"/>
+          <text x="240" y="42" text-anchor="middle" font-size="11.5" font-weight="800" fill="#FE6D00">r = 1 500 m</text>
+        </g>
+
+        <!-- geofence -->
+        <g id="lyr-geofence" class="lyr off">
+          <circle cx="520" cy="382" r="62" fill="#2E7D32" opacity=".12"/>
+          <circle cx="520" cy="382" r="62" fill="none" stroke="#2E7D32" stroke-width="2.6" stroke-dasharray="6 6"/>
+          <rect x="486" y="296" width="68" height="24" rx="12" fill="#2E7D32"/>
+          <text x="520" y="312" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">ENTER</text>
+        </g>
+
+        <!-- route -->
+        <g id="lyr-route" class="lyr">
+          <use href="#routePath" stroke="#fff" stroke-width="13" fill="none" stroke-linecap="round"/>
+          <use href="#routePath" stroke="#FE6D00" stroke-width="7.5" fill="none" stroke-linecap="round"/>
+          <circle cx="110" cy="445" r="10" fill="#2E7D32" stroke="#fff" stroke-width="3.5"/>
+          <circle cx="705" cy="115" r="10" fill="#E53935" stroke="#fff" stroke-width="3.5"/>
+          <text x="92" y="480" font-size="12.5" font-weight="800" fill="var(--ink)">A</text>
+          <text x="722" y="112" font-size="12.5" font-weight="800" fill="var(--ink)">B</text>
+        </g>
+
+        <!-- animated car -->
+        <g id="lyr-car" class="lyr off">
+          <g>
+            <path d="M13 0 L-9 8 L-4 0 L-9 -8 Z" fill="#00897B" stroke="#fff" stroke-width="2.4"/>
+            <animateMotion dur="7s" repeatCount="indefinite" rotate="auto"><mpath href="#routePath"/></animateMotion>
+          </g>
+        </g>
+
+        <!-- cluster -->
+        <g id="lyr-cluster" class="lyr off">
+          <circle cx="612" cy="215" r="9" fill="#FE6D00" stroke="#fff" stroke-width="2.6"/>
+          <circle cx="655" cy="252" r="9" fill="#FE6D00" stroke="#fff" stroke-width="2.6"/>
+          <circle cx="248" cy="238" r="19" fill="#FE6D00" stroke="#fff" stroke-width="3.5"/>
+          <text x="248" y="243" text-anchor="middle" font-size="13.5" font-weight="800" fill="#fff">12</text>
+          <circle cx="330" cy="150" r="19" fill="#FE6D00" stroke="#fff" stroke-width="3.5"/>
+          <text x="330" y="155" text-anchor="middle" font-size="13.5" font-weight="800" fill="#fff">7</text>
+        </g>
+
+        <!-- markers -->
+        <g id="lyr-markers" class="lyr">
+          <g transform="translate(465,325)">
+            <path d="M0 0 C -5 -12 -17 -14 -17 -27 A 17 17 0 1 1 17 -27 C 17 -14 5 -12 0 0 Z" fill="#FE6D00" stroke="#fff" stroke-width="2.6"/>
+            <circle cy="-27" r="6" fill="#fff"/>
+            <text y="16" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Chorsu Bazaar</text>
+          </g>
+          <g transform="translate(560,168)">
+            <path d="M0 0 C -5 -12 -17 -14 -17 -27 A 17 17 0 1 1 17 -27 C 17 -14 5 -12 0 0 Z" fill="#1E88E5" stroke="#fff" stroke-width="2.6"/>
+            <circle cy="-27" r="6" fill="#fff"/>
+          </g>
+        </g>
+
+        <!-- user puck -->
+        <g id="lyr-puck" class="lyr off">
+          <circle cx="520" cy="382" r="26" fill="#1E88E5" opacity=".5" class="pulse"/>
+          <path d="M520 356 L510 376 L530 376 Z" fill="#1E88E5" opacity=".85"/>
+          <circle cx="520" cy="382" r="9" fill="#1E88E5" stroke="#fff" stroke-width="3.5"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="demo-side">
+      <div class="toggles" id="toggles"></div>
+      <div class="api-box">
+        <div class="lbl">API call</div>
+        <pre id="api-code">controller.addMarker(
+  Marker("pin", bitmap, coordinate,
+    anchor = MarkerAnchor.BOTTOM,
+    label = MarkerLabel("Chorsu Bazaar"))
+)</pre>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ══════════ QUICK START ══════════ -->
+<section id="quickstart"><div class="wrap">
+  <span class="kicker">5 minutes</span>
+  <h2>Quick start</h2>
+  <p class="sub">Configure once with your project key, drop the composable in, drive everything through the controller.</p>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h3>Add the dependency</h3>
+<pre class="code"><span class="cm">// app/build.gradle.kts</span>
+dependencies {
+  implementation(
+    <span class="str">"uz.yarrow.map_sdk:android:2.0.0"</span>)
+}</pre></div>
+    <div class="step"><div class="n">2</div><h3>Configure the token</h3>
+<pre class="code"><span class="cm">// Application.onCreate()</span>
+YarrowMaps.configure(
+  accessToken = <span class="str">"yarrow_live_sk_…"</span>,
+  language = <span class="str">"ru"</span>,
+)</pre></div>
+    <div class="step"><div class="n">3</div><h3>Show the map</h3>
+<pre class="code">YarrowMapView { controller <span class="kw">-&gt;</span>
+  controller.showUserLocation()
+  controller.onTap { coord <span class="kw">-&gt;</span>
+    <span class="cm">// …</span>
+  }
+}</pre></div>
+  </div>
+  <div class="note">📱 The repo ships a runnable <b>sample app</b> (<code>:app</code>) with a button for every feature —
+  <code>./gradlew :app:installDebug</code>. Put your key in <code>local.properties</code> (<code>yarrow.accessToken=…</code>) first.</div>
+</div></section>
+
+<!-- ══════════ FEATURES ══════════ -->
+<section id="features"><div class="wrap">
+  <span class="kicker">Capabilities</span>
+  <h2>What's inside</h2>
+  <p class="sub">Ten domains, one token. Every annotation survives style &amp; theme switches automatically.</p>
+  <div class="grid">
+    <div class="card"><div class="ic">🗺️</div><h3>Map &amp; Camera</h3>
+      <ul><li><code>animateCamera · flyTo · setPitch</code></li><li><code>fitBounds / fitRoute + padding</code></li><li><code>setZoomLimits · setPanBounds</code></li><li><code>3 styles × light/dark themes</code></li></ul>
+      <a class="more" href="map-and-camera.md">Guide →</a></div>
+    <div class="card"><div class="ic">📍</div><h3>Markers &amp; Clustering</h3>
+      <ul><li><code>addMarker · labels · popIn</code></li><li><code>animateMarker (vehicle glide)</code></li><li><code>draggable pins + drag events</code></li><li><code>MarkerGroup + clustering · showPlaces</code></li></ul>
+      <a class="more" href="annotations.md">Guide →</a></div>
+    <div class="card"><div class="ic">⬠</div><h3>Shapes &amp; Zones</h3>
+      <ul><li><code>Polyline (dash/casing/arrows)</code></li><li><code>Polygon (holes) · metric Circle</code></li><li><code>Zone.contains / intersects(route)</code></li><li><code>restricted style (hatch + dash)</code></li></ul>
+      <a class="more" href="annotations.md">Guide →</a></div>
+    <div class="card"><div class="ic">🔥</div><h3>Overlays</h3>
+      <ul><li><code>GeoJSON + data-driven colors</code></li><li><code>Heatmap (weighted)</code></li><li><code>ImageOverlay (lot schemes)</code></li><li><code>addRasterTileLayer (own tiles)</code></li></ul>
+      <a class="more" href="annotations.md">Guide →</a></div>
+    <div class="card"><div class="ic">🔎</div><h3>Search &amp; Geocoding</h3>
+      <ul><li><code>search · suggest · placeDetail</code></li><li><code>searchInBounds · searchAlongRoute</code></li><li><code>reverse / forward geocoding</code></li><li><code>batchForward / batchReverse</code></li></ul>
+      <a class="more" href="search-and-geocoding.md">Guide →</a></div>
+    <div class="card"><div class="ic">🧭</div><h3>Routing &amp; Dispatch</h3>
+      <ul><li><code>car / foot / bicycle · waypoints</code></li><li><code>drawRoute + leg re-highlight</code></li><li><code>DistanceMatrix (many-to-many)</code></li><li><code>optimizeOrder — stop TSP</code></li></ul>
+      <a class="more" href="routing-and-navigation.md">Guide →</a></div>
+    <div class="card"><div class="ic">📡</div><h3>Location &amp; Tracking</h3>
+      <ul><li><code>puck · FOLLOW / heading modes</code></li><li><code>GeofenceTracker — enter/exit/dwell</code></li><li><code>RouteTracker — off-route + ETA</code></li><li><code>TrackRecorder + playTrack</code></li></ul>
+      <a class="more" href="location-and-tracking.md">Guide →</a></div>
+    <div class="card"><div class="ic">⬇️</div><h3>Offline Maps</h3>
+      <ul><li><code>download(bounds, zoomRange)</code></li><li><code>progress callbacks</code></li><li><code>regions() · delete(id)</code></li><li><code>auto-used by every map view</code></li></ul>
+      <a class="more" href="offline-maps.md">Guide →</a></div>
+    <div class="card"><div class="ic">🚧</div><h3>Map Editor</h3>
+      <ul><li><code>reportIncident (8 categories)</code></li><li><code>suggestions CRUD + moderation</code></li><li><code>acts as the signed-in user</code></li></ul>
+      <a class="more" href="map-editor.md">Guide →</a></div>
+    <div class="card"><div class="ic">🛡️</div><h3>Robustness</h3>
+      <ul><li><code>typed YarrowError (sealed)</code></li><li><code>YarrowResult callbacks</code></li><li><code>gateway ⇄ GIS auto-fallback</code></li><li><code>weather · snapshots</code></li></ul>
+      <a class="more" href="error-handling.md">Guide →</a></div>
+  </div>
+</div></section>
+
+<!-- ══════════ ARCHITECTURE ══════════ -->
+<section id="architecture"><div class="wrap">
+  <span class="kicker">How it works</span>
+  <h2>Architecture</h2>
+  <p class="sub">Value types in, value types out. The controller keeps an annotation registry and re-renders it into every
+  fresh style; services share one transport with automatic gateway → GIS fallback.</p>
+  <div class="arch">
+    <svg viewBox="0 0 1060 360">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+
+      <rect class="abox" x="20" y="30" width="200" height="300" rx="14"/>
+      <text class="atxt" x="120" y="58" text-anchor="middle">Your app</text>
+      <text class="atxt2" x="120" y="80" text-anchor="middle">Jetpack Compose</text>
+      <rect class="abox-acc" x="40" y="100" width="160" height="44" rx="9"/>
+      <text class="atxt" x="120" y="127" text-anchor="middle">YarrowMapView</text>
+      <rect class="abox-acc" x="40" y="160" width="160" height="44" rx="9"/>
+      <text class="atxt" x="120" y="187" text-anchor="middle">Service managers</text>
+      <rect class="abox" x="40" y="220" width="160" height="44" rx="9"/>
+      <text class="atxt" x="120" y="240" text-anchor="middle" font-size="12">YarrowMaps.configure</text>
+      <text class="atxt2" x="120" y="256" text-anchor="middle">one token, once</text>
+
+      <rect class="abox" x="300" y="30" width="240" height="300" rx="14"/>
+      <text class="atxt" x="420" y="58" text-anchor="middle">SDK core</text>
+      <rect class="abox-acc" x="320" y="76" width="200" height="52" rx="9"/>
+      <text class="atxt" x="420" y="98" text-anchor="middle">YarrowMapController</text>
+      <text class="atxt2" x="420" y="116" text-anchor="middle">camera · annotations · events</text>
+      <rect class="abox" x="320" y="140" width="200" height="46" rx="9"/>
+      <text class="atxt" x="420" y="159" text-anchor="middle" font-size="12">Annotation registry</text>
+      <text class="atxt2" x="420" y="176" text-anchor="middle">restored on style switch</text>
+      <rect class="abox" x="320" y="198" width="200" height="46" rx="9"/>
+      <text class="atxt" x="420" y="217" text-anchor="middle" font-size="12">Transport</text>
+      <text class="atxt2" x="420" y="234" text-anchor="middle">api_key · tolerant decode</text>
+      <rect class="abox" x="320" y="256" width="200" height="46" rx="9"/>
+      <text class="atxt" x="420" y="275" text-anchor="middle" font-size="12">Trackers (client-side)</text>
+      <text class="atxt2" x="420" y="292" text-anchor="middle">geofence · route · tracks</text>
+
+      <rect class="abox" x="620" y="30" width="180" height="300" rx="14"/>
+      <text class="atxt" x="710" y="58" text-anchor="middle">Rendering</text>
+      <rect class="abox" x="640" y="90" width="140" height="52" rx="9"/>
+      <text class="atxt" x="710" y="112" text-anchor="middle">MapLibre GL</text>
+      <text class="atxt2" x="710" y="130" text-anchor="middle">vector tiles · offline</text>
+
+      <rect class="abox" x="860" y="30" width="180" height="300" rx="14"/>
+      <text class="atxt" x="950" y="58" text-anchor="middle">Backend</text>
+      <rect class="abox-acc" x="880" y="90" width="140" height="52" rx="9"/>
+      <text class="atxt" x="950" y="112" text-anchor="middle">API Gateway</text>
+      <text class="atxt2" x="950" y="130" text-anchor="middle">api.yarrow.uz · metered</text>
+      <rect class="abox" x="880" y="170" width="140" height="52" rx="9"/>
+      <text class="atxt" x="950" y="192" text-anchor="middle">GIS host</text>
+      <text class="atxt2" x="950" y="210" text-anchor="middle">style · icons · weather</text>
+
+      <line class="aline" x1="200" y1="122" x2="318" y2="102"/>
+      <line class="aline" x1="200" y1="182" x2="318" y2="221"/>
+      <line class="aline" x1="520" y1="102" x2="638" y2="112"/>
+      <line class="aline" x1="520" y1="221" x2="878" y2="116"/>
+      <line class="aline aline-d" x1="950" y1="142" x2="950" y2="168"/>
+      <text class="atxt2" x="962" y="160">5xx → fallback</text>
+      <line class="aline aline-d" x1="710" y1="142" x2="878" y2="192"/>
+      <text class="atxt2" x="748" y="178">tiles &amp; style</text>
+    </svg>
+  </div>
+</div></section>
+
+<!-- ══════════ DISPATCH ══════════ -->
+<section id="dispatch"><div class="wrap">
+  <span class="kicker">Deterministic input</span>
+  <h2>One tap → exactly one handler</h2>
+  <p class="sub">Taps resolve most-specific-first, so a big zone never steals a tap meant for the pin on top of it.
+  Clusters auto-expand without involving your code.</p>
+  <div class="chain">
+    <span class="chip hot">Cluster ⤢</span><span class="ar">→</span><span class="chip">Group item</span><span class="ar">→</span>
+    <span class="chip">Marker</span><span class="ar">→</span><span class="chip">GeoJSON</span><span class="ar">→</span>
+    <span class="chip">Base POI</span><span class="ar">→</span><span class="chip">Route leg</span><span class="ar">→</span>
+    <span class="chip">Polyline</span><span class="ar">→</span><span class="chip">Zone</span><span class="ar">→</span>
+    <span class="chip">Circle</span><span class="ar">→</span><span class="chip">Polygon</span><span class="ar">→</span>
+    <span class="chip">Building</span><span class="ar">→</span><span class="chip">Bare map</span>
+  </div>
+  <div class="evts">
+    <span class="evt">onTap</span><span class="evt">onLongPress</span><span class="evt">onMarkerTap</span>
+    <span class="evt">onGroupItemTap</span><span class="evt">onPlaceTap</span><span class="evt">onRouteTap</span>
+    <span class="evt">onPolylineTap</span><span class="evt">onPolygonTap</span><span class="evt">onCircleTap</span>
+    <span class="evt">onZoneTap</span><span class="evt">onGeoJsonTap</span><span class="evt">onBuildingTap</span>
+    <span class="evt">onMarkerDragStart / Drag / DragEnd</span><span class="evt">onCameraChange</span>
+    <span class="evt">onMapIdle</span><span class="evt">onStyleLoaded</span>
+  </div>
+</div></section>
+
+<!-- ══════════ DOCS ══════════ -->
+<section id="docs"><div class="wrap">
+  <span class="kicker">Read more</span>
+  <h2>Guides</h2>
+  <div class="doclist">
+    <a class="doc" href="getting-started.md"><span class="di">🚀</span><span><b>Getting Started</b><span>Install, permissions, token, first map</span></span></a>
+    <a class="doc" href="configuration.md"><span class="di">⚙️</span><span><b>Configuration</b><span>Tokens, hosts, fallback policy</span></span></a>
+    <a class="doc" href="map-and-camera.md"><span class="di">🗺️</span><span><b>Map &amp; Camera</b><span>Camera, fitting, gestures, events, snapshots</span></span></a>
+    <a class="doc" href="annotations.md"><span class="di">📍</span><span><b>Annotations &amp; Overlays</b><span>Markers, shapes, zones, heatmaps, overlays</span></span></a>
+    <a class="doc" href="search-and-geocoding.md"><span class="di">🔎</span><span><b>Search &amp; Geocoding</b><span>POI search, suggest, batch geocoding</span></span></a>
+    <a class="doc" href="routing-and-navigation.md"><span class="di">🧭</span><span><b>Routing &amp; Navigation</b><span>Routes, progress, matrix, stop TSP</span></span></a>
+    <a class="doc" href="location-and-tracking.md"><span class="di">📡</span><span><b>Location &amp; Tracking</b><span>Puck, geofencing, tracks</span></span></a>
+    <a class="doc" href="offline-maps.md"><span class="di">⬇️</span><span><b>Offline Maps</b><span>Region download &amp; management</span></span></a>
+    <a class="doc" href="map-editor.md"><span class="di">🚧</span><span><b>Map Editor</b><span>Incidents &amp; suggestions</span></span></a>
+    <a class="doc" href="error-handling.md"><span class="di">🛡️</span><span><b>Error Handling</b><span>YarrowError, YarrowResult, threading</span></span></a>
+    <a class="doc" href="migration-guide.md"><span class="di">🔁</span><span><b>Migration 1.x → 2.0</b><span>Complete old → new API mapping</span></span></a>
+    <a class="doc" href="../FEATURES.md"><span class="di">📖</span><span><b>Feature → API map</b><span>Every capability, one line each</span></span></a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="cols">
+    <div><b style="color:var(--ink)">YarrowMapSDK for Android</b> · v2.0.0<br>Kotlin port of the iOS YarrowMapSDK — same architecture, same behavior.</div>
+    <div>Backend-dependent (not in the SDK): traffic/transit layers,<br>truck &amp; transit profiles, isochrones, voice navigation, indoor, street view.</div>
+  </div>
+</div></footer>
+
+<script>
+(function(){
+  var DEMOS = [
+    { id:"markers",  label:"Markers",       on:true,  off:'controller.removeMarker("pin")', code:'controller.addMarker(\n  Marker("pin", bitmap, coordinate,\n    anchor = MarkerAnchor.BOTTOM,\n    label = MarkerLabel("Chorsu Bazaar"))\n)' },
+    { id:"cluster",  label:"Clustering",    on:false, off:'controller.removeMarkerGroup("pois")', code:'controller.addMarkerGroup(MarkerGroup(\n  id = "pois", items = items, icon = pin,\n  clustering = MarkerGroup.Clustering.STANDARD,\n))\ncontroller.onGroupItemTap { id, item -> … }' },
+    { id:"route",    label:"Route",         on:true,  off:'controller.clearRoutes()', code:'controller.addRoute(\n  from = a, to = b,\n  profile = RouteProfile.CAR,\n) { result -> result.onSuccess {\n  controller.fitRoute(it) } }' },
+    { id:"car",      label:"Animate car",   on:false, off:'controller.removeMarker("car")', code:'controller.animateMarker(\n  "car", to = next,\n  durationMs = 1_000,\n  rotateAlongPath = true,\n)  // feed live driver positions' },
+    { id:"zone",     label:"Zone",          on:false, off:'controller.removeZone("airport")', code:'Zone("airport", ring, "No-go area",\n     Zone.Style.RESTRICTED)\n  ?.let { controller.addZone(it) }\n\ncontroller.zones(crossing = route)' },
+    { id:"heatmap",  label:"Heatmap",       on:false, off:'controller.removeHeatmap("demand")', code:'controller.addHeatmap(Heatmap(\n  id = "demand",\n  points = samples,   // weighted\n  radius = 40.0,\n))' },
+    { id:"circle",   label:"Circle",        on:false, off:'controller.removeCircle("delivery")', code:'controller.addCircle(Circle(\n  id = "delivery",\n  center = store,\n  radius = 1_500.0,  // meters\n))' },
+    { id:"overlay",  label:"Ground overlay",on:false, off:'controller.removeImageOverlay("lot")', code:'controller.addImageOverlay(\n  ImageOverlay.fromBounds(\n    "lot", schemeBitmap, lotBounds,\n    opacity = 0.75)\n)' },
+    { id:"puck",     label:"My location",   on:false, off:'controller.stopUserTracking()', code:'controller.showUserLocation()\ncontroller.setUserTracking(\n  UserTrackingMode.FOLLOW)\nval here = controller.userLocation' },
+    { id:"geofence", label:"Geofence",      on:false, off:'fences.remove("pickup")', code:'val fences = GeofenceTracker()\nfences.addCircular("pickup",\n  center, radius = 150.0)\nfences.onEvent = { e -> /* ENTER */ }\nfences.update(location)' }
+  ];
+  var box = document.getElementById("api-code");
+  var host = document.getElementById("toggles");
+
+  function layer(id){ return document.getElementById("lyr-" + id); }
+  function setLayer(id, on){ var l = layer(id); if (l) l.classList.toggle("off", !on); }
+
+  DEMOS.forEach(function(d){
+    var b = document.createElement("button");
+    b.className = "tg" + (d.on ? " on" : "");
+    b.innerHTML = '<span class="sw"></span>' + d.label;
+    b.onclick = function(){
+      d.on = !d.on;
+      b.classList.toggle("on", d.on);
+      setLayer(d.id, d.on);
+      if (d.id === "car" && d.on) setLayer("route", true);
+      box.textContent = d.on ? d.code : d.off;
+    };
+    host.appendChild(b);
+    setLayer(d.id, d.on);
+  });
+
+  var reset = document.createElement("button");
+  reset.className = "tg reset";
+  reset.innerHTML = '<span class="sw"></span>Clear all';
+  reset.onclick = function(){
+    DEMOS.forEach(function(d){ d.on = false; setLayer(d.id, false); });
+    host.querySelectorAll(".tg").forEach(function(b){ b.classList.remove("on"); });
+    box.textContent = "controller.clearAll()";
+  };
+  host.appendChild(reset);
+})();
+</script>
+</body>
+</html>

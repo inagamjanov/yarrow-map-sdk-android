@@ -1,0 +1,167 @@
+//
+//  Endpoint.kt
+//  YarrowMapSDK
+//
+//  Typed catalogue of API endpoints. Centralizes paths, host selection (gateway vs. GIS), request
+//  shapes, response unwrapping, and legacy fallbacks.
+//
+
+package uz.yarrow.map_sdk.core
+
+internal object Endpoint {
+
+    // MARK: - Search (gateway)
+
+    /** `GET /api/search/` — POI search, suggestions, and forward geocoding. Raw response body. */
+    fun search(query: Map<String, String?>): ApiRequest =
+        ApiRequest(host = TransportHost.GATEWAY, path = "search/", query = query, unwrap = Unwrap.Raw)
+
+    /** `GET /api/search/{id}` — place detail; payload is nested under `search.data`. */
+    fun placeDetail(id: Int, isBusStop: Boolean): ApiRequest =
+        ApiRequest(
+            host = TransportHost.GATEWAY,
+            path = "search/$id",
+            query = mapOf("is_bus_stop" to if (isBusStop) "true" else "false"),
+            unwrap = Unwrap.KeyPath(listOf("search", "data")),
+        )
+
+    /** `GET /api/search/boundary/{id}` — polygon boundary for a place (may be approximate). */
+    fun boundary(id: Int): ApiRequest =
+        ApiRequest(host = TransportHost.GATEWAY, path = "search/boundary/$id", unwrap = Unwrap.Raw)
+
+    // MARK: - Reverse geocoding (gateway 500s; GIS used directly)
+
+    /**
+     * Reverse-geocodes a coordinate. The gateway `GET /api/geocoding/address` endpoint currently
+     * returns 500, so by default the request goes directly to the legacy
+     * `POST gis.yarrow.uz/api/geocoding/` (`{lat,lng}` body). Under GATEWAY_ONLY the gateway is tried
+     * first with the GIS request as fallback. `GeocodeDTO` decodes both hosts' response shapes.
+     */
+    fun reverseGeocode(lat: Double, lng: Double): ApiRequest {
+        val gis = ApiRequest(
+            host = TransportHost.GIS,
+            path = "api/geocoding/",
+            method = HttpMethod.POST,
+            bodyData = ApiRequest.jsonBody(mapOf("lat" to lat.toString(), "lng" to lng.toString())),
+            includeApiKey = false,
+            unwrap = Unwrap.Envelope,
+        )
+        if (YarrowMaps.fallbackPolicy != YarrowMaps.FallbackPolicy.GATEWAY_ONLY) return gis
+        return ApiRequest(
+            host = TransportHost.GATEWAY,
+            path = "geocoding/address",
+            query = mapOf("latitude" to lat.toString(), "longitude" to lng.toString()),
+            unwrap = Unwrap.Raw,
+            fallback = listOf(gis),
+        )
+    }
+
+    // MARK: - Routing (gateway primary; GIS fallback)
+
+    /**
+     * `POST /api/routing/route` with body `{profile, coordinates:[{lat,lng}]}`, falling back to the
+     * legacy `POST gis.yarrow.uz/route/` with body `{profile, coordinates:[[lat,lng]]}`. Both return
+     * the `{success,message,data:{path,directions}}` envelope; `RouteDTO` normalizes the geometry.
+     *
+     * @param coordinates ordered waypoints as (latitude, longitude) pairs.
+     */
+    fun route(profile: String, coordinates: List<Pair<Double, Double>>): ApiRequest {
+        val gatewayBody = ApiRequest.jsonBody(
+            mapOf(
+                "profile" to profile,
+                "coordinates" to coordinates.map { mapOf("lat" to it.first, "lng" to it.second) },
+            )
+        )
+        // The legacy GIS endpoint expects a lowercase profile and [lat,lng] arrays.
+        val gisBody = ApiRequest.jsonBody(
+            mapOf(
+                "profile" to profile.lowercase(),
+                "coordinates" to coordinates.map { listOf(it.first, it.second) },
+            )
+        )
+        val gis = ApiRequest(
+            host = TransportHost.GIS, path = "route/", method = HttpMethod.POST,
+            bodyData = gisBody, includeApiKey = true, unwrap = Unwrap.Envelope,
+        )
+        return ApiRequest(
+            host = TransportHost.GATEWAY, path = "routing/route", method = HttpMethod.POST,
+            bodyData = gatewayBody, unwrap = Unwrap.Envelope, fallback = listOf(gis),
+        )
+    }
+
+    // MARK: - Weather (GIS host)
+
+    /** `GET gis.yarrow.uz/api/weather/?lat=&lng=&lang=` — `{success,message,data:Forecast}`. */
+    fun weather(lat: Double?, lng: Double?, lang: String): ApiRequest {
+        val query = mutableMapOf<String, String?>("lang" to lang)
+        if (lat != null && lng != null) {
+            query["lat"] = lat.toString()
+            query["lng"] = lng.toString()
+        }
+        return ApiRequest(
+            host = TransportHost.GIS, path = "api/weather/", query = query,
+            includeApiKey = false, unwrap = Unwrap.Envelope,
+        )
+    }
+
+    // MARK: - Icon images (GIS host)
+
+    /** `GET gis.yarrow.uz/icons-image/` — the POI icon manifest (raw array). */
+    fun iconImages(): ApiRequest =
+        ApiRequest(host = TransportHost.GIS, path = "icons-image/", includeApiKey = false, unwrap = Unwrap.Raw)
+
+    // MARK: - Map editor (gateway; user-authorized)
+    // Suggestion endpoints act on behalf of a signed-in user, so every request carries the user's
+    // bearer token in addition to the project api_key.
+
+    /** `POST /api/map-editor/` — create a suggestion (incident report, map correction). */
+    fun createSuggestion(body: ByteArray?, token: String?): ApiRequest =
+        ApiRequest(
+            host = TransportHost.GATEWAY, path = "map-editor/", method = HttpMethod.POST,
+            bodyData = body, bearerToken = token, unwrap = Unwrap.Raw,
+        )
+
+    /** `GET /api/map-editor/` — all suggestions visible to the caller. */
+    fun suggestions(token: String?): ApiRequest =
+        ApiRequest(host = TransportHost.GATEWAY, path = "map-editor/", bearerToken = token, unwrap = Unwrap.Raw)
+
+    /** `GET /api/map-editor/user` — the signed-in user's own suggestions. */
+    fun userSuggestions(token: String?): ApiRequest =
+        ApiRequest(host = TransportHost.GATEWAY, path = "map-editor/user", bearerToken = token, unwrap = Unwrap.Raw)
+
+    /** `GET /api/map-editor/status/{status}` — suggestions filtered by moderation status. */
+    fun suggestions(status: String, token: String?): ApiRequest =
+        ApiRequest(
+            host = TransportHost.GATEWAY, path = "map-editor/status/$status",
+            bearerToken = token, unwrap = Unwrap.Raw,
+        )
+
+    /** `GET /api/map-editor/count` — how many suggestions the user has filed. */
+    fun suggestionCount(token: String?): ApiRequest =
+        ApiRequest(host = TransportHost.GATEWAY, path = "map-editor/count", bearerToken = token, unwrap = Unwrap.Raw)
+
+    /** `GET /api/map-editor/count-by-status` — the user's suggestion counts per status. */
+    fun suggestionCountByStatus(token: String?): ApiRequest =
+        ApiRequest(
+            host = TransportHost.GATEWAY, path = "map-editor/count-by-status",
+            bearerToken = token, unwrap = Unwrap.Raw,
+        )
+
+    /** `GET /api/map-editor/{id}` — one suggestion. */
+    fun suggestion(id: Int, token: String?): ApiRequest =
+        ApiRequest(host = TransportHost.GATEWAY, path = "map-editor/$id", bearerToken = token, unwrap = Unwrap.Raw)
+
+    /** `PUT /api/map-editor/{id}` — edit a suggestion (fields + moderation status). */
+    fun editSuggestion(id: Int, body: ByteArray?, token: String?): ApiRequest =
+        ApiRequest(
+            host = TransportHost.GATEWAY, path = "map-editor/$id", method = HttpMethod.PUT,
+            bodyData = body, bearerToken = token, unwrap = Unwrap.Raw,
+        )
+
+    /** `DELETE /api/map-editor/{id}` — delete a suggestion. */
+    fun deleteSuggestion(id: Int, token: String?): ApiRequest =
+        ApiRequest(
+            host = TransportHost.GATEWAY, path = "map-editor/$id", method = HttpMethod.DELETE,
+            bearerToken = token, unwrap = Unwrap.Raw,
+        )
+}
