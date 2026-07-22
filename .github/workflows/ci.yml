@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - master
+    tags:
+      - 'v*'
 
 jobs:
   build-and-publish:
@@ -31,10 +33,15 @@ jobs:
       - name: Grant execute permission for Gradle
         run: chmod +x gradlew
 
-      # Publish only to GitHub Packages here. Maven Central releases are done manually
-      # (they need the signing key and portal token) - see PUBLISHING.md.
-      - name: Build and publish to GitHub Packages
+      - name: Build
+        run: ./gradlew build
+
+      # Publish to GitHub Packages only on version tags (v2.0.0, v2.1.0, ...), so ordinary
+      # pushes can't hit a 409 for an already-published version. Maven Central releases are
+      # done manually (they need the signing key and portal token) - see PUBLISHING.md.
+      - name: Publish to GitHub Packages
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GITHUB_USERNAME: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew build publishAllPublicationsToGitHubPackagesRepository
+        run: ./gradlew publishAllPublicationsToGitHubPackagesRepository

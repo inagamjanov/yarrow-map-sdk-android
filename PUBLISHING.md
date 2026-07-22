@@ -32,10 +32,16 @@ git remote add origin https://github.com/inagamjanov/yarrow-map-sdk-android.git
 git push -u origin master
 ```
 
-### 3. Watch it publish
+### 3. Tag and watch it publish
 
-Repo → **Actions** → the `CI` run builds everything and runs `publish`. When it's green, the
-package appears under the repo's **Packages** section (right sidebar) as
+CI publishes on version tags:
+
+```bash
+git tag v2.0.0 && git push origin v2.0.0
+```
+
+Repo → **Actions** → the `CI` run builds everything and runs the publish step. When it's green,
+the package appears under the repo's **Packages** section (right sidebar) as
 `io.github.inagamjanov.yarrow-map-sdk`.
 
 ### 4. Verify from a consumer project
@@ -58,11 +64,16 @@ Gradle sync should resolve the AAR. That's the whole loop.
    version = "2.1.0"
    ```
 2. Update the version in the README / `docs/getting-started.md` install snippets.
-3. Commit and push to `master`; CI publishes the new version automatically.
-4. (Recommended) Tag it so releases are findable:
+3. Commit and push to `master` (CI builds but does not publish).
+4. Tag the release; the tag push is what makes CI publish to GitHub Packages:
    ```bash
    git tag v2.1.0 && git push origin v2.1.0
    ```
+5. Release to Maven Central manually:
+   ```bash
+   ./gradlew publishToMavenCentral
+   ```
+   then portal -> **Deployments -> Release** (or `publishAndReleaseToMavenCentral` in one step).
    Optionally create a GitHub **Release** from the tag with changelog notes.
 
 > GitHub Packages **rejects re-publishing an existing version** (`409 Conflict`). Every publish
@@ -172,6 +183,16 @@ implementation("io.github.inagamjanov:yarrow-map-sdk:2.0.0")
 > Central releases are **permanent**: a published version can never be deleted or replaced, so
 > double-check the version number before releasing. CI intentionally publishes only to GitHub
 > Packages; Central releases stay a manual, deliberate step.
+
+## Documentation website (GitHub Pages)
+
+The site in `docs/index.html` is served by GitHub Pages. Enable it once: repo **Settings ->
+Pages -> Source: Deploy from a branch -> Branch: `master`, folder: `/docs` -> Save**. The site
+then lives at `https://inagamjanov.github.io/yarrow-map-sdk-android/` and redeploys on every push
+that touches `docs/`.
+
+> Pages on a free plan requires the repository to be **public**. The site, the guides, and the
+> README all link to it.
 
 ## Troubleshooting
 

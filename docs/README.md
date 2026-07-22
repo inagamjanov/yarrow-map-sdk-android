@@ -1,31 +1,26 @@
 # YarrowMapSDK for Android Documentation
 
 A MapLibre-based Android map SDK with a token-initialized, manager-based API in the style of
-MapBox / Yandex MapKit. Version **2.0.0** · `minSdk 26` · Kotlin 2.0 · Jetpack Compose.
+MapBox / Yandex MapKit. The Android SDK mirrors the iOS YarrowMapSDK one-to-one: same
+architecture, same behavior, adapted to Android idioms (`Bitmap` for `UIImage`, `suspend` for
+`async`, `YarrowResult` for `Result`).
 
-The Android SDK mirrors the iOS YarrowMapSDK one-to-one: same architecture, same behavior,
-adapted to Android idioms (`Bitmap` for `UIImage`, `suspend` for `async`, `YarrowResult` for
-`Result`).
+Version 2.0.0. Requires Android 8.0+ (API 26), compileSdk 35, Kotlin 2.0, Jetpack Compose.
+Source: [github.com/inagamjanov/yarrow-map-sdk-android](https://github.com/inagamjanov/yarrow-map-sdk-android).
 
-## Guides
+## Install
 
-| Page | Covers |
-|---|---|
-| [Getting Started](getting-started.md) | Installation, permissions, token setup, your first map, the sample app |
-| [Configuration](configuration.md) | `YarrowMaps`, tokens, language, hosts, gateway/GIS fallback |
-| [Map & Camera](map-and-camera.md) | `YarrowMapView`, `YarrowMapController`, camera moves, fitting, constraints, gestures, styles & themes, events, snapshots |
-| [Annotations & Overlays](annotations.md) | Markers (labels, animation, dragging, callouts), clustering, polylines, polygons, circles, zones, GeoJSON, heatmaps, ground overlays, custom tiles |
-| [Search & Geocoding](search-and-geocoding.md) | POI search, autosuggest, place details, forward/reverse/batch geocoding, bounds & corridor search |
-| [Routing & Navigation](routing-and-navigation.md) | Routes, drawing, route progress & off-route detection, distance matrix, stop-order optimization |
-| [Location & Tracking](location-and-tracking.md) | User-location puck, follow modes, geofencing, track recording & playback |
-| [Offline Maps](offline-maps.md) | Downloading, listing and deleting offline regions |
-| [Map Editor](map-editor.md) | Incident reports and map-edit suggestions |
-| [Error Handling](error-handling.md) | `YarrowError`, `YarrowResult`, threading & coroutine conventions |
-| [Migration Guide](migration-guide.md) | Moving from SDK 1.x (`YarrowInstance`) to 2.0 |
+The SDK is published on Maven Central. With `mavenCentral()` in your repositories, one line is
+enough; no token or extra repository setup is needed:
 
-## Quick reference
+```kotlin
+dependencies {
+    implementation("io.github.inagamjanov:yarrow-map-sdk:2.0.0")
+}
+```
 
-The one-line feature-to-API catalog lives in [FEATURES.md](FEATURES.md).
+[Getting Started](getting-started.md) covers the GitHub Packages alternative (token required),
+permissions, and the rest of setup.
 
 ## At a glance
 
@@ -39,18 +34,41 @@ YarrowMapView { controller ->
     controller.onTap { coord -> /* ... */ }
 }
 
-// 3. Use services anywhere
+// 3. Use services anywhere (suspend functions; call from a coroutine)
 val page = SearchManager().search("кофе", SearchOptions(near = center))
 val route = RoutingManager().route(from = a, to = b)
 ```
+
+## Guides
+
+Read them in this order the first time; after that each guide stands alone.
+
+| # | Guide | Covers |
+|---|---|---|
+| 1 | [Getting Started](getting-started.md) | Installation, permissions, token setup, your first map, the sample app |
+| 2 | [Configuration](configuration.md) | `YarrowMaps`, tokens, language, hosts, gateway/GIS fallback |
+| 3 | [Map & Camera](map-and-camera.md) | `YarrowMapView`, `YarrowMapController`, camera moves, fitting, constraints, gestures, styles & themes, events, snapshots |
+| 4 | [Annotations & Overlays](annotations.md) | Markers (labels, animation, dragging, callouts), clustering, polylines, polygons, circles, zones, GeoJSON, heatmaps, ground overlays, custom tiles |
+| 5 | [Search & Geocoding](search-and-geocoding.md) | POI search, autosuggest, place details, forward/reverse/batch geocoding, bounds & corridor search, bus arrivals |
+| 6 | [Routing & Navigation](routing-and-navigation.md) | Routes, drawing, route progress & off-route detection, distance matrix, stop-order optimization |
+| 7 | [Location & Tracking](location-and-tracking.md) | User-location puck, follow modes, geofencing, track recording & playback |
+| 8 | [Offline Maps](offline-maps.md) | Downloading, listing and deleting offline regions |
+| 9 | [Map Editor](map-editor.md) | Incident reports and map-edit suggestions |
+| 10 | [Error Handling](error-handling.md) | `YarrowError`, `YarrowResult`, threading & coroutine conventions |
+| 11 | [Migration Guide](migration-guide.md) | Moving from SDK 1.x (`YarrowInstance`) to 2.0 |
+
+## Quick reference
+
+[FEATURES.md](FEATURES.md) is the one-line feature-to-API catalog: every capability in the SDK
+and the exact call for it.
 
 ## Package map
 
 | Package | Contents |
 |---|---|
 | `uz.yarrow.map_sdk.core` | `YarrowMaps` (configuration), `YarrowError` |
-| `uz.yarrow.map_sdk.map` | `YarrowMapView`, `YarrowMapController`, camera types, `StyleMode`, `MapTheme` |
+| `uz.yarrow.map_sdk.map` | `YarrowMapView`, `YarrowMapController`, `CameraPosition`, `MapPadding`, `GestureOptions`, `StyleMode`, `MapTheme` |
 | `uz.yarrow.map_sdk.map.annotations` | `Marker`, `MarkerGroup`, `Polyline`, `Polygon`, `Circle`, `Zone`, `GeoJsonOverlay`, `Heatmap`, `ImageOverlay` |
-| `uz.yarrow.map_sdk.model` | `Coordinate`, `BBox`, `YPlace`, `YAddress`, `Route`, `YForecast`, ... |
-| `uz.yarrow.map_sdk.service` | `SearchManager`, `GeocodingManager`, `RoutingManager`, `DistanceMatrixManager`, `WeatherManager`, `MapEditorManager`, `OfflineMapManager`, `GeofenceTracker`, `RouteTracker`, `TrackRecorder` |
+| `uz.yarrow.map_sdk.model` | `Coordinate`, `BBox`, `YPlace`, `YAddress`, `Route`, `RouteProfile`, `YForecast`, ... |
+| `uz.yarrow.map_sdk.service` | `SearchManager`, `GeocodingManager`, `RoutingManager`, `DistanceMatrixManager`, `WeatherManager`, `TransitManager`, `MapEditorManager`, `OfflineMapManager`, `GeofenceTracker`, `RouteTracker`, `TrackRecorder` |
 | `uz.yarrow.map_sdk.support` | `YarrowResult`, `JsonValue` |

@@ -1,5 +1,15 @@
 # YarrowMapSDK (Android)
 
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.inagamjanov/yarrow-map-sdk?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.inagamjanov/yarrow-map-sdk)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![minSdk](https://img.shields.io/badge/minSdk-26-brightgreen)](#)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF)](#)
+
+**[Documentation website](https://inagamjanov.github.io/yarrow-map-sdk-android/)** ·
+[GitHub](https://github.com/inagamjanov/yarrow-map-sdk-android) ·
+[Guides](docs/README.md) ·
+[Publishing](PUBLISHING.md)
+
 A MapLibre-based Android map SDK with a token-initialized, manager-based API in the style of
 MapBox / Yandex MapKit. Configure once with your project key, then use a Jetpack Compose map view and
 a set of service managers for search, geocoding, routing, distance matrices and weather.
@@ -23,7 +33,7 @@ Requires **Android 8.0+ (API 26)**, Kotlin 2.0, Jetpack Compose.
 > [Error Handling](docs/error-handling.md) · [Migration 1.x → 2.0](docs/migration-guide.md) ·
 > [Feature → API map](docs/FEATURES.md)
 
-This is a Kotlin port of the [YarrowMapSDK for iOS](../yarrow-map-ios-sdk-main); the public API mirrors
+This is a Kotlin port of the YarrowMapSDK for iOS; the public API mirrors
 it one-to-one, adapted to Android idioms (`Bitmap` instead of `UIImage`, `suspend` instead of
 `async`, `YarrowResult` instead of `Result`).
 
@@ -45,10 +55,10 @@ it one-to-one, adapted to Android idioms (`Bitmap` instead of `UIImage`, `suspen
 
 ## Installation
 
-### Option A: Maven Central (no token)
+### Option A: Maven Central (recommended, no token)
 
-Once a version is on Maven Central (see [PUBLISHING.md](PUBLISHING.md#maven-central)), installing
-needs nothing but the dependency; `mavenCentral()` is already in every Android project:
+The SDK is published to Maven Central as `io.github.inagamjanov:yarrow-map-sdk`. Installing needs
+nothing but the dependency; `mavenCentral()` is already in every Android project:
 
 ```kotlin
 // app/build.gradle.kts
@@ -635,7 +645,13 @@ derived from routing.
 
 - The map renders with MapLibre Android (`org.maplibre.gl:android-sdk:11.8.0`). JSON is handled with
   Gson; networking with OkHttp; concurrency with Kotlin coroutines.
-- The library targets `minSdk 26`, `compileSdk 35`, and is published to GitHub Packages via the
-  `publish` Gradle task.
+- The library targets `minSdk 26`, `compileSdk 35`, and is published to Maven Central and GitHub
+  Packages (see [PUBLISHING.md](PUBLISHING.md)).
 - The user-location puck uses MapLibre's `LocationComponent` with the default location engine
   (backed by `play-services-location`). The SDK never triggers the system permission prompt itself.
+
+---
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE).

@@ -17,10 +17,23 @@ token-initialized, value-type API that mirrors the iOS SDK. There is no compatib
 | MapLibre types in API | leaked (`LatLng`, `Feature`, `Style`) | none |
 | Package layout | `Model` / `Helper` / `Location` | `core` / `map` / `map.annotations` / `model` / `service` / `support` |
 
-## Step 0: configure
+## Step 0: update the dependency
+
+2.0 ships on Maven Central:
 
 ```kotlin
-// required once, before any map or service:
+dependencies {
+    implementation("io.github.inagamjanov:yarrow-map-sdk:2.0.0")
+}
+```
+
+`mavenCentral()` in your repositories is enough; no token is needed. The Kotlin package stays
+`uz.yarrow.map_sdk`, so imports change only where a type was renamed (see the mapping below).
+
+## Step 1: configure
+
+```kotlin
+// required once, before any map or service (Application.onCreate):
 YarrowMaps.configure(accessToken = "yarrow_live_sk_...")
 ```
 
@@ -90,9 +103,11 @@ instance.removeRoute()
 
 // 2.0
 controller.addRoute(from = from, to = to, profile = RouteProfile.CAR) { result ->
-    result.onSuccess { route -> controller.fitRoute(route) }
+    result.onSuccess { route ->
+        controller.fitRoute(route)
+        controller.onRouteTap { _, leg -> controller.drawRoute(route, highlighted = leg) }
+    }
 }
-controller.onRouteTap { _, leg -> controller.drawRoute(route, highlighted = leg) }
 controller.clearRoutes()
 ```
 
@@ -145,10 +160,12 @@ manager.call { result -> result.onSuccess { ... }.onFailure { e -> ... } }
 ## Removed with no direct replacement
 
 - `HelperVM` / view-model plumbing: the SDK no longer exposes ViewModels.
-- `logLayers()` still exists (`controller.logLayers()`).
 - Automatic runtime-permission requests: now the host's responsibility.
+
+Still present: `logLayers()` survives as `controller.logLayers()` for layer debugging.
 
 ## See also
 
-- [Getting Started](getting-started.md)
+- [Getting Started](getting-started.md) - installation and first map
+- [Configuration](configuration.md) - tokens, language, hosts, fallback
 - [FEATURES.md](FEATURES.md) - the full feature-to-API map

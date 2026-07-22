@@ -12,14 +12,14 @@ you receive from `YarrowMapView { controller -> ... }`.
 | Configure SDK (once, at launch) | `YarrowMaps.configure(accessToken = "...", language = "ru", fallback = FallbackPolicy.AUTOMATIC)` |
 | Rotate token at runtime | `YarrowMaps.accessToken = "..."` |
 | Switch API language | `YarrowMaps.language = "uz"` |
-| Gateway/GIS fallback policy | `YarrowMaps.fallbackPolicy = FallbackPolicy.GATEWAY_ONLY` |
+| Gateway/GIS fallback policy | `YarrowMaps.fallbackPolicy = FallbackPolicy.AUTOMATIC / GATEWAY_ONLY / GIS_ONLY` |
 | Check configured | `YarrowMaps.isConfigured` |
 
 ## Show a map
 
 | Feature | API |
 |---|---|
-| Show map (Compose) | `YarrowMapView(styleMode, theme, initialCamera, gestures) { controller -> ... }` |
+| Show map (Compose) | `YarrowMapView(styleMode = ..., theme = ..., initialCamera = ..., gestures = ...) { controller -> ... }` |
 | Base style | `styleMode = StyleMode.STANDARD / SATELLITE / HYBRID` |
 | Light / dark theme | `theme = MapTheme.LIGHT / DARK` |
 | Initial camera | `initialCamera = CameraPosition(center, zoom, pitch, heading)` (default `CameraPosition.TASHKENT`) |
@@ -58,7 +58,7 @@ you receive from `YarrowMapView { controller -> ... }`.
 
 | Feature | API |
 |---|---|
-| Add marker | `controller.addMarker(Marker(id, bitmap, coordinate, anchor = MarkerAnchor.BOTTOM))` |
+| Add marker | `controller.addMarker(Marker(id, image, coordinate, anchor = MarkerAnchor.BOTTOM))` |
 | Add many | `controller.addMarkers(list)` |
 | Move marker (same id) | `controller.addMarker(Marker(id = "same-id", ...))` |
 | Text label under pin | `Marker(..., label = MarkerLabel("Chorsu Bazaar"))` |
@@ -76,6 +76,7 @@ you receive from `YarrowMapView { controller -> ... }`.
 | Feature | API |
 |---|---|
 | Batched pins + per-item icons | `controller.addMarkerGroup(MarkerGroup(id, items, icon, icons))` |
+| Item titles under icons | `MarkerGroup(..., titleStyle = MarkerLabel(""))`; `null` hides titles |
 | Clustering | `MarkerGroup(..., clustering = MarkerGroup.Clustering(radius, maxZoom, color, textColor))`; `.STANDARD` preset, `null` off |
 | Item tap (userInfo echoed) | `controller.onGroupItemTap { groupId, item -> item.userInfo["..."] }` |
 | Remove group | `controller.removeMarkerGroup(id)` / `removeAllMarkerGroups()` |
@@ -87,7 +88,7 @@ you receive from `YarrowMapView { controller -> ... }`.
 |---|---|
 | Polyline (dash, casing, opacity) | `controller.addPolyline(Polyline(id, coords, color, width, dashPattern = listOf(2.0, 1.0), casing = Polyline.Casing()))` |
 | Direction arrows on a line | `Polyline(..., directionArrows = true)` |
-| Polygon (with holes) | `controller.addPolygon(Polygon(id, ring, fillColor, strokeColor, opacity, interiorRings = listOf(hole)))` |
+| Polygon (with holes) | `controller.addPolygon(Polygon(id, ring, fillColor, strokeColor, strokeWidth, opacity, interiorRings = listOf(hole)))` |
 | Metric-radius circle | `controller.addCircle(Circle(id, center, radius = 1_500.0))` |
 | Remove | `removePolyline / removePolygon / removeCircle (id)` + `removeAll...()` |
 | Shape taps | `controller.onPolylineTap / onPolygonTap / onCircleTap { }` |
@@ -98,6 +99,7 @@ you receive from `YarrowMapView { controller -> ... }`.
 |---|---|
 | Polygon zone | `Zone(id, coordinates, name = "Park zone", style = Zone.Style(...))?.let { controller.addZone(it) }` |
 | Circular zone | `Zone(id, center, radius = 1_500.0, name = "Delivery")` |
+| Zone with holes | `Zone(id, coordinates, holes = listOf(innerRing))` |
 | Restricted look (red hatch) | `style = Zone.Style.RESTRICTED` |
 | Point-inside test | `zone.contains(coord)` / `controller.zone(containing = coord)` |
 | Route-crossing test | `zone.intersects(route)` / `controller.zones(crossing = route)` |
@@ -125,7 +127,7 @@ you receive from `YarrowMapView { controller -> ... }`.
 | Switch style | `controller.setStyleMode(StyleMode.SATELLITE)`; annotations auto-restore |
 | Switch theme | `controller.setTheme(MapTheme.DARK)` |
 | Reload | `controller.reloadStyle()` |
-| Read a style icon | `controller.styleImage(named = place.nodeType)` |
+| Read a style icon | `place.nodeType?.let { controller.styleImage(named = it) }` |
 | Style-loaded event | `controller.onStyleLoaded { }` |
 
 ## Routes on the map
@@ -153,8 +155,9 @@ you receive from `YarrowMapView { controller -> ... }`.
 | Feature | API |
 |---|---|
 | Geofencing (enter/exit/dwell) | `GeofenceTracker(dwellMillis).addCircular(id, center, radius)` / `.add(zone)`; `onEvent = { }`; feed `update(coord)` |
-| Route progress / off-route | `RouteTracker(route, offRouteToleranceMeters).update(location)` returns `distanceRemainingMeters`, `durationRemainingSeconds`, `currentStep`, `isOffRoute` |
-| Record a track | `TrackRecorder().record(coord)`; `coordinates()`, `distanceMeters`, `durationMs`, `toGeoJson()` |
+| Manage fences | `tracker.remove(id)` / `tracker.clear()` / `tracker.fences` |
+| Route progress / off-route | `RouteTracker(route, offRouteToleranceMeters).update(location)` returns `Progress`: `distanceRemainingMeters`, `durationRemainingSeconds`, `fraction`, `nearestPoint`, `currentStep`, `isOffRoute` |
+| Record a track | `TrackRecorder().record(coord)`; `samples`, `coordinates()`, `distanceMeters`, `durationMs`, `toGeoJson()`, `clear()` |
 | Play a track back | `controller.playTrack(track, durationMs, onProgress = { }) { }` / `controller.stopTrackPlayback()` |
 
 ## Map events
@@ -222,15 +225,15 @@ you receive from `YarrowMapView { controller -> ... }`.
 | Generic suggestion | `editor.createSuggestion(SuggestionDraft(action = SuggestionAction.UPDATE, ...))` |
 | Read | `editor.suggestions()` / `mySuggestions()` / `suggestions(withStatus = "pending")` / `suggestion(id)` |
 | Counts | `editor.suggestionCount()` / `suggestionCounts()` |
-| Update / delete | `editor.updateSuggestion(id, draft, status)` / `editor.deleteSuggestion(id)` |
+| Update / delete | `editor.updateSuggestion(id, draft, status, rejectReason)` / `editor.deleteSuggestion(id)` |
 
 ## Offline maps: `OfflineMapManager(context)`
 
 | Feature | API |
 |---|---|
-| Download a region | `offline.download(name, bounds, minZoom, maxZoom, onProgress = { f -> }) { result -> }` |
-| List stored regions | `offline.regions { result -> }` |
-| Delete a region | `offline.delete(regionId) { result -> }` |
+| Download a region | `offline.download(name, bounds, minZoom, maxZoom, styleMode, theme, onProgress = { f -> }) { result -> }` |
+| List stored regions | `offline.regions { result -> }` -> `List<OfflineRegionInfo>` (`id`, `name`) |
+| Delete a region | `offline.delete(regionId) { result -> }` (the `Long` id from `regions`) |
 
 ## Errors
 
@@ -244,3 +247,10 @@ you receive from `YarrowMapView { controller -> ... }`.
 **Not in the SDK (needs backend/vendor work):** live traffic & transit layers, transit/truck routing
 profiles, isochrones, server map-matching, voice turn-by-turn / Android Auto, indoor floor plans,
 street view.
+
+## See also
+
+- [README](README.md) - documentation index and reading order
+- [Getting Started](getting-started.md) - installation and first map
+- [Map & Camera](map-and-camera.md), [Annotations & Overlays](annotations.md) - the controller API in depth
+- [Error Handling](error-handling.md) - `YarrowError`, `YarrowResult`, threading

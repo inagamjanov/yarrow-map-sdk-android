@@ -81,6 +81,19 @@
   .pulse{animation:pulse 2.2s ease-out infinite;transform-origin:center}
   @keyframes pulse{0%{opacity:.55}70%{opacity:0}100%{opacity:0}}
 
+  /* installation */
+  .install-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .install-card h3{margin:0 0 12px;font-size:16px}
+  .install-card p,.install-alt p{margin:12px 0;font-size:13.5px;color:var(--muted)}
+  .install-card p:last-child{margin-bottom:0}
+  .install-card p code,.install-alt p code{color:var(--ink);font-size:12.4px}
+  .install-alt{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .install-alt summary{cursor:pointer;padding:15px 18px;font-weight:700;font-size:15px;list-style:none;color:var(--ink)}
+  .install-alt summary::-webkit-details-marker{display:none}
+  .install-alt summary::after{content:"+";float:right;color:var(--muted);font-weight:800}
+  .install-alt[open] summary::after{content:"-"}
+  .install-alt .body{padding:0 18px 18px}
+
   /* quick start */
   .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
   @media(max-width:880px){.steps{grid-template-columns:1fr}}
@@ -132,7 +145,7 @@
 <nav><div class="wrap nav-in">
   <div class="logo"><div class="logo-dot">Y</div>YarrowMapSDK <span style="color:var(--muted);font-weight:600">· Android</span></div>
   <div class="nav-links">
-    <a href="#demo">Demo</a><a href="#quickstart">Quick start</a><a href="#features">Features</a>
+    <a href="#demo">Demo</a><a href="#install">Install</a><a href="#quickstart">Quick start</a><a href="#features">Features</a>
     <a href="#architecture">Architecture</a><a href="#docs">Guides</a>
   </div>
 </div></nav>
@@ -154,7 +167,7 @@
   <div class="stats">
     <div class="stat"><b>60+</b><span>public APIs</span></div>
     <div class="stat"><b>12</b><span>written guides</span></div>
-    <div class="stat"><b>17</b><span>tap &amp; drag events</span></div>
+    <div class="stat"><b>18</b><span>event callbacks</span></div>
     <div class="stat"><b>28</b><span>sample-app demos</span></div>
   </div>
 </header>
@@ -295,6 +308,53 @@
   </div>
 </div></section>
 
+<!-- installation -->
+<section id="install"><div class="wrap">
+  <span class="kicker">Setup</span>
+  <h2>Installation</h2>
+  <p class="sub">Requires Android 8.0+ (API 26), compileSdk 35, Kotlin 2.0, and Jetpack Compose.
+  The Kotlin package is <code>uz.yarrow.map_sdk</code> regardless of where the artifact comes from,
+  so imports are the same either way.</p>
+
+  <div class="install-card">
+    <h3>Option A: Maven Central</h3>
+<pre class="code"><span class="cm">// app/build.gradle.kts</span>
+dependencies {
+  implementation(<span class="str">"io.github.inagamjanov:yarrow-map-sdk:2.0.0"</span>)
+}</pre>
+    <p><code>mavenCentral()</code> is already in the repositories block of every Android project,
+    so this one line is the whole install. No token, no extra repository.</p>
+  </div>
+
+  <details class="install-alt">
+    <summary>Option B: GitHub Packages (token required)</summary>
+    <div class="body">
+      <p>GitHub Packages requires authentication to download, even from public repositories.
+      Create a personal access token (classic) with the single scope <code>read:packages</code>
+      and store it in <code>~/.gradle/gradle.properties</code> (your global Gradle home, never
+      committed):</p>
+<pre class="code"><span class="cm"># ~/.gradle/gradle.properties</span>
+gpr.user=YOUR_GITHUB_USERNAME
+gpr.key=ghp_yourTokenHere</pre>
+      <p>Then add the repository; the dependency line is the same as Option A:</p>
+<pre class="code"><span class="cm">// settings.gradle.kts</span>
+dependencyResolutionManagement {
+  repositories {
+    google()
+    mavenCentral()
+    maven {
+      url = uri(<span class="str">"https://maven.pkg.github.com/inagamjanov/yarrow-map-sdk-android"</span>)
+      credentials {
+        username = providers.gradleProperty(<span class="str">"gpr.user"</span>).orNull
+        password = providers.gradleProperty(<span class="str">"gpr.key"</span>).orNull
+      }
+    }
+  }
+}</pre>
+    </div>
+  </details>
+</div></section>
+
 <!-- quick start -->
 <section id="quickstart"><div class="wrap">
   <span class="kicker">5 minutes</span>
@@ -353,7 +413,7 @@ YarrowMaps.configure(
       <ul><li><code>puck · FOLLOW / heading modes</code></li><li><code>GeofenceTracker - enter/exit/dwell</code></li><li><code>RouteTracker - off-route + ETA</code></li><li><code>TrackRecorder + playTrack</code></li></ul>
       <a class="more" href="location-and-tracking.md">Guide</a></div>
     <div class="card"><h3>Offline Maps</h3>
-      <ul><li><code>download(bounds, zoomRange)</code></li><li><code>progress callbacks</code></li><li><code>regions() · delete(id)</code></li><li><code>auto-used by every map view</code></li></ul>
+      <ul><li><code>download(name, bounds, minZoom, maxZoom)</code></li><li><code>progress callbacks</code></li><li><code>regions() · delete(id)</code></li><li><code>auto-used by every map view</code></li></ul>
       <a class="more" href="offline-maps.md">Guide</a></div>
     <div class="card"><h3>Map Editor</h3>
       <ul><li><code>reportIncident (8 categories)</code></li><li><code>suggestions CRUD + moderation</code></li><li><code>acts as the signed-in user</code></li></ul>
