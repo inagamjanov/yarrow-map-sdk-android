@@ -31,8 +31,10 @@ jobs:
       - name: Grant execute permission for Gradle
         run: chmod +x gradlew
 
+      # Publish only to GitHub Packages here. Maven Central releases are done manually
+      # (they need the signing key and portal token) - see PUBLISHING.md.
       - name: Build and publish to GitHub Packages
         env:
           GITHUB_USERNAME: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew build publish
+        run: ./gradlew build publishAllPublicationsToGitHubPackagesRepository

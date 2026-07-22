@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    `maven-publish`
+    id("com.vanniktech.maven.publish") version "0.34.0"
 }
 
 version = "2.0.0"
@@ -13,14 +13,6 @@ android {
 
     defaultConfig {
         minSdk = 26
-    }
-
-    // AGP 8 no longer creates software components automatically; this makes the "release"
-    // component (used by maven-publish below) exist, with a sources jar for consumers.
-    publishing {
-        singleVariant("release") {
-            withSourcesJar()
-        }
     }
 
     buildFeatures {
@@ -58,17 +50,50 @@ dependencies {
     implementation("com.google.android.gms:play-services-location:21.3.0")
 }
 
-publishing {
-    publications {
-        create<MavenPublication>("release") {
-            afterEvaluate {
-                from(components["release"])
+// The vanniktech plugin builds the release AAR + sources jar + javadoc jar publication
+// ("maven") and wires the Central Portal upload tasks. See PUBLISHING.md for the
+// credentials each destination needs.
+mavenPublishing {
+    coordinates("uz.yarrow.map_sdk", "android", version.toString())
+
+    publishToMavenCentral()
+
+    // Sign only when a key is configured (~/.gradle/gradle.properties), so the
+    // GitHub Packages publish on CI keeps working without one.
+    if (providers.gradleProperty("signing.keyId").isPresent ||
+        providers.gradleProperty("signingInMemoryKey").isPresent
+    ) {
+        signAllPublications()
+    }
+
+    pom {
+        name.set("YarrowMapSDK")
+        description.set(
+            "Android SDK for the Yarrow map platform: map rendering, annotations, search, " +
+                "geocoding, routing, navigation, and offline maps for Uzbekistan."
+        )
+        url.set("https://github.com/inagamjanov/yarrow-map-sdk-android")
+        licenses {
+            license {
+                name.set("The Apache License, Version 2.0")
+                url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
             }
-            groupId = "uz.yarrow.map_sdk"
-            artifactId = "android"
-            version = project.version.toString()
+        }
+        developers {
+            developer {
+                id.set("inagamjanov")
+                name.set("Umar Inagamjanov")
+            }
+        }
+        scm {
+            url.set("https://github.com/inagamjanov/yarrow-map-sdk-android")
+            connection.set("scm:git:git://github.com/inagamjanov/yarrow-map-sdk-android.git")
+            developerConnection.set("scm:git:ssh://git@github.com/inagamjanov/yarrow-map-sdk-android.git")
         }
     }
+}
+
+publishing {
     repositories {
         maven {
             name = "GitHubPackages"

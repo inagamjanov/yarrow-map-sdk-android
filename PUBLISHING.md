@@ -7,9 +7,9 @@ GitHub token. The repo is already wired up; publishing is a push.
 
 | | |
 |---|---|
-| Artifact | `uz.yarrow.map_sdk:android:2.0.0` (AAR + sources jar + POM with dependencies) |
-| From | the `:YarrowMapSDK` module (`maven-publish` + AGP `singleVariant("release")`) |
-| To | `https://maven.pkg.github.com/inagamjanov/yarrow-map-sdk-android` |
+| Artifact | `uz.yarrow.map_sdk:android:2.0.0` (AAR + sources jar + javadoc jar + POM with dependencies) |
+| From | the `:YarrowMapSDK` module (`com.vanniktech.maven.publish` plugin) |
+| To | GitHub Packages (`maven.pkg.github.com/inagamjanov/yarrow-map-sdk-android`, via CI) and [Maven Central](#maven-central) (manual) |
 | By | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on every push to `master`, using the workflow's built-in `GITHUB_TOKEN` (no secrets to configure) |
 
 ---
@@ -88,6 +88,87 @@ $env:GITHUB_USERNAME="your-username"; $env:GITHUB_TOKEN="ghp_..."; ./gradlew pub
   Packages rule, not ours).
 - For an organization: members inherit access from the repo; outside collaborators need repo read
   access. Fine-grained tokens work too if granted the repository + Packages read permission.
+
+## Maven Central
+
+Publishing to Maven Central is free and removes the token requirement for consumers: anyone can
+install with plain `mavenCentral()`. The build is already wired (the `com.vanniktech.maven.publish`
+plugin in `YarrowMapSDK/build.gradle.kts` handles the AAR, sources jar, javadoc jar, signing, and
+the Central Portal upload). What remains is one-time account setup:
+
+### 1. Create a Central Portal account
+
+Sign up at [central.sonatype.com](https://central.sonatype.com) (signing in with GitHub is fine).
+
+### 2. Verify the `uz.yarrow` namespace
+
+Portal -> **Namespaces -> Add Namespace** -> enter `uz.yarrow`. The portal shows a verification
+key; add it as a **DNS TXT record** on `yarrow.uz` at your DNS provider, then press **Verify**.
+This proves domain ownership and permanently reserves every `uz.yarrow.*` group id for you.
+
+### 3. Generate a portal token
+
+Portal -> account menu -> **View Account -> Generate User Token**. Put the pair in
+**`~/.gradle/gradle.properties`** (never in the repo):
+
+```properties
+mavenCentralUsername=TOKEN_USERNAME
+mavenCentralPassword=TOKEN_PASSWORD
+```
+
+### 4. Create a GPG signing key (one-time)
+
+Central requires signed artifacts. With [Gpg4win](https://gpg4win.org) or plain `gpg`:
+
+```bash
+gpg --full-generate-key
+```
+
+Pick RSA and RSA, 4096 bits, your real name and email, and a passphrase you'll remember. Then:
+
+```bash
+gpg --list-keys --keyid-format short
+```
+
+```bash
+gpg --keyserver keyserver.ubuntu.com --send-keys YOUR_KEY_ID
+```
+
+```bash
+gpg --export-secret-keys -o "%USERPROFILE%\.gnupg\secring.gpg"
+```
+
+And add to `~/.gradle/gradle.properties` (the key id is the 8-hex-char short id):
+
+```properties
+signing.keyId=YOUR_KEY_ID
+signing.password=YOUR_PASSPHRASE
+signing.secretKeyRingFile=C:/Users/YOU/.gnupg/secring.gpg
+```
+
+### 5. Publish
+
+```bash
+./gradlew publishToMavenCentral
+```
+
+This uploads and validates the bundle; release it from the portal's **Deployments** page. Or do
+both in one step:
+
+```bash
+./gradlew publishAndReleaseToMavenCentral
+```
+
+Propagation to `mavenCentral()` takes up to a couple of hours (search indexing longer). Consumers
+then need only:
+
+```kotlin
+implementation("uz.yarrow.map_sdk:android:2.0.0")
+```
+
+> Central releases are **permanent**: a published version can never be deleted or replaced, so
+> double-check the version number before releasing. CI intentionally publishes only to GitHub
+> Packages; Central releases stay a manual, deliberate step.
 
 ## Troubleshooting
 

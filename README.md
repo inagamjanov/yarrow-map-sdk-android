@@ -45,7 +45,21 @@ it one-to-one, adapted to Android idioms (`Bitmap` instead of `UIImage`, `suspen
 
 ## Installation
 
-The SDK is published to **GitHub Packages** as `uz.yarrow.map_sdk:android`. GitHub Packages
+### Option A: Maven Central (no token)
+
+Once a version is on Maven Central (see [PUBLISHING.md](PUBLISHING.md#maven-central)), installing
+needs nothing but the dependency; `mavenCentral()` is already in every Android project:
+
+```kotlin
+// app/build.gradle.kts
+dependencies {
+    implementation("uz.yarrow.map_sdk:android:2.0.0")
+}
+```
+
+### Option B: GitHub Packages (token required)
+
+The SDK is also published to **GitHub Packages** as `uz.yarrow.map_sdk:android`. GitHub Packages
 requires authentication to download, even from public repositories, so consumers install it with
 a GitHub personal access token.
 
