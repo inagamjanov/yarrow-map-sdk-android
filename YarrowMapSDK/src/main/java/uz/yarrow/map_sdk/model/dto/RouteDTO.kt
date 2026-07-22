@@ -33,7 +33,10 @@ internal class RouteResponseDTO(
                 id = feature.properties?.id ?: index,
                 coordinates = feature.geometry.coordinates.map { it.coordinate },
                 distance = feature.properties?.distance ?: 0.0,
-                duration = feature.properties?.duration ?: 0.0,
+                // The backend reports LEG duration in MINUTES while step durations are in seconds
+                // (verified: leg 3.1617 min == Σ steps 189.7 s in a production response). Normalize
+                // to seconds so Route.Leg.duration matches its documented unit.
+                duration = (feature.properties?.duration ?: 0.0) * 60.0,
                 summary = feature.properties?.description,
             )
         }
@@ -57,9 +60,10 @@ internal class RouteResponseDTO(
 }
 
 /**
- * Decodes the route envelope. The live gateway returns `directions` as an object, not the legacy
- * array; decoding it as a list would throw and wrongly trigger the GIS fallback, so any non-array
- * shape is tolerated as an empty list — the renderer only needs the leg geometry.
+ * Decodes the route envelope. `directions` arrives as a bare array from the legacy GIS host, but
+ * the live gateway wraps it in an object — `{"directions": {"routes": [{identifier, properties:
+ * [...]}]}}` (verified against a production response). Both shapes are handled; anything else
+ * degrades to an empty list rather than failing the route.
  */
 internal class RouteResponseDeserializer : JsonDeserializer<RouteResponseDTO> {
     override fun deserialize(
@@ -69,13 +73,21 @@ internal class RouteResponseDeserializer : JsonDeserializer<RouteResponseDTO> {
     ): RouteResponseDTO {
         val obj = json.asJsonObject
         val path = context.deserialize<PathDTO>(obj.get("path"), PathDTO::class.java)
-        val directions = obj.get("directions")?.takeIf { it.isJsonArray }?.let { arr ->
-            runCatching {
-                arr.asJsonArray.mapNotNull {
-                    runCatching { context.deserialize<DirectionDTO>(it, DirectionDTO::class.java) }.getOrNull()
-                }
-            }.getOrDefault(emptyList())
+
+        val directionsEl = obj.get("directions")
+        val directionsArray = when {
+            directionsEl == null -> null
+            directionsEl.isJsonArray -> directionsEl.asJsonArray
+            // Gateway shape: the array sits under "routes" (matched by value so a key rename
+            // doesn't silently drop the instructions).
+            directionsEl.isJsonObject ->
+                directionsEl.asJsonObject.entrySet().firstOrNull { it.value.isJsonArray }?.value?.asJsonArray
+            else -> null
+        }
+        val directions = directionsArray?.mapNotNull {
+            runCatching { context.deserialize<DirectionDTO>(it, DirectionDTO::class.java) }.getOrNull()
         } ?: emptyList()
+
         return RouteResponseDTO(path, directions)
     }
 }

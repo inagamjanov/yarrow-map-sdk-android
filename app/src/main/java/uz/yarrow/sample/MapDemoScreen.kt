@@ -226,7 +226,9 @@ fun MapDemoScreen() {
                         .onSuccess { route ->
                             c.fitRoute(route)
                             val km = (route.primary?.distance ?: 0.0) / 1000.0
-                            status = "Route: %.1f km, %d leg(s)".format(km, route.legs.size)
+                            val minutes = (route.primary?.duration ?: 0.0) / 60.0
+                            val steps = route.directions.firstOrNull()?.steps?.size ?: 0
+                            status = "Route: %.1f km · %.0f min · %d turn steps".format(km, minutes, steps)
                         }
                         .onFailure { status = "Route failed: ${it.message}" }
                 }
