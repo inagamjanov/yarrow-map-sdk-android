@@ -89,6 +89,12 @@ internal object Endpoint {
         )
     }
 
+    // MARK: - Bus arrivals (gateway)
+
+    /** `GET /api/bus/{bus_id}` — live arrival estimates for a bus stop. Raw response body. */
+    fun busArrivals(busStopId: Int): ApiRequest =
+        ApiRequest(host = TransportHost.GATEWAY, path = "bus/$busStopId", unwrap = Unwrap.Raw)
+
     // MARK: - Weather (GIS host)
 
     /** `GET gis.yarrow.uz/api/weather/?lat=&lng=&lang=` — `{success,message,data:Forecast}`. */

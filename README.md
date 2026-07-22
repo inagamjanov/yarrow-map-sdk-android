@@ -525,7 +525,7 @@ address.formatted
 val matches = geocoder.forward("Amir Temur 1", near = coord)            // List<YAddress>
 ```
 
-### RoutingManager / DistanceMatrixManager / WeatherManager
+### RoutingManager / DistanceMatrixManager / WeatherManager / TransitManager
 
 ```kotlin
 val route = RoutingManager().route(from = a, to = b, profile = RouteProfile.CAR)
@@ -536,6 +536,8 @@ matrix.distances[0][1]                                                  // Doubl
 
 val forecast = WeatherManager().forecast(at = coord)                    // YForecast
 forecast.current?.main?.temp
+
+val arrivals = TransitManager().busArrivals(busStopId)                  // List<BusArrival>
 ```
 
 `RouteProfile.fromString("driving")` maps legacy strings onto the enum.

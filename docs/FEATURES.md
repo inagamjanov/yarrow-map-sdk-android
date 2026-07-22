@@ -207,6 +207,13 @@ you receive from `YarrowMapView { controller -> … }`.
 |---|---|
 | Forecast at a point | `WeatherManager().forecast(at = coord)` → `forecast.current?.main?.temp` |
 
+## Transit — `TransitManager()`
+
+| Feature | API |
+|---|---|
+| Live bus arrivals at a stop | `TransitManager().busArrivals(busStopId)` → `List<BusArrival>` (`route`, `minutesToArrival`, `raw`) |
+| Bus-stop details | `SearchManager().placeDetail(id, isBusStop = true)` |
+
 ## Map editor / incidents — `MapEditorManager { userToken }`
 
 | Feature | API |

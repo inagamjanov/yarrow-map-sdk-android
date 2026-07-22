@@ -106,6 +106,22 @@ val places: List<YPlace?> = geocoder.batchForward(addressStrings, maxConcurrent 
 val addresses: List<YAddress?> = geocoder.batchReverse(coordinates, maxConcurrent = 4)
 ```
 
+## Bus arrivals — `TransitManager`
+
+Live arrival estimates for a bus stop (`GET /api/bus/{bus_id}`). Bus stops are places — find them
+via search, read details with `placeDetail(id, isBusStop = true)`; the place id is the stop id.
+
+```kotlin
+val arrivals: List<BusArrival> = TransitManager().busArrivals(busStopId = 1234)
+arrivals.forEach { show("${it.route}: ${it.minutesToArrival} min") }
+
+TransitManager().busArrivals(1234) { result -> … }   // callback-style
+```
+
+> The backend publishes no response schema for this endpoint yet, so `BusArrival` decodes
+> tolerantly: `route` and `minutesToArrival` are best-effort extractions, and `raw`
+> (`Map<String, JsonValue>`) always carries the full record.
+
 ## Models
 
 | Type | Key fields |
