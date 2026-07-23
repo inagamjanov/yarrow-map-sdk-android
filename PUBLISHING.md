@@ -10,7 +10,7 @@ How to publish `io.github.inagamjanov:yarrow-map-sdk`. Consumers install from **
 | Artifact | `io.github.inagamjanov:yarrow-map-sdk:2.0.0` (AAR + sources jar + javadoc jar + POM with dependencies) |
 | From | the `:YarrowMapSDK` module (`com.vanniktech.maven.publish` plugin) |
 | To | GitHub Packages (`maven.pkg.github.com/inagamjanov/yarrow-map-sdk-android`, via CI) and [Maven Central](#maven-central) (manual) |
-| By | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on every `v*` tag push, using the workflow's built-in `GITHUB_TOKEN` (no secrets to configure); Maven Central manually |
+| By | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on every `v*` tag push: Maven Central (signed in CI, released automatically) plus the GitHub Packages mirror. See [CI secrets](#ci-secrets-one-time-setup-for-automated-central-releases) |
 
 ---
 
@@ -34,15 +34,19 @@ git push -u origin master
 
 ### 3. Tag and watch it publish
 
-CI publishes on version tags:
+CI publishes on version tags (after the [CI secrets](#ci-secrets-one-time-setup-for-automated-central-releases)
+are configured):
 
 ```bash
-git tag v2.0.0 && git push origin v2.0.0
+git tag v2.0.0
 ```
 
-Repo → **Actions** → the `CI` run builds everything and runs the publish step. When it's green,
-the package appears under the repo's **Packages** section (right sidebar) as
-`io.github.inagamjanov.yarrow-map-sdk`.
+```bash
+git push origin v2.0.0
+```
+
+Repo → **Actions** → the `CI` run builds, releases the version to Maven Central, and mirrors it
+to GitHub Packages (the repo's **Packages** section shows `io.github.inagamjanov.yarrow-map-sdk`).
 
 ### 4. Verify from a consumer project
 
@@ -67,16 +71,47 @@ block, which consumer docs intentionally no longer show.)
    ```
 2. Update the version in the README / `docs/getting-started.md` install snippets.
 3. Commit and push to `master` (CI builds but does not publish).
-4. Tag the release; the tag push is what makes CI publish to GitHub Packages:
+4. Tag the release. **The tag push is the release**: CI signs, uploads, and releases the
+   version to Maven Central, then mirrors it to GitHub Packages:
    ```bash
-   git tag v2.1.0 && git push origin v2.1.0
+   git tag v2.1.0
    ```
-5. Release to Maven Central manually:
    ```bash
-   ./gradlew publishToMavenCentral
+   git push origin v2.1.0
    ```
-   then portal -> **Deployments -> Release** (or `publishAndReleaseToMavenCentral` in one step).
    Optionally create a GitHub **Release** from the tag with changelog notes.
+
+CI refuses to publish when the tag does not match the `version` in
+`YarrowMapSDK/build.gradle.kts`, so a stray tag cannot release the wrong version.
+
+### CI secrets (one-time setup for automated Central releases)
+
+The Central publish step needs four repository secrets: repo **Settings -> Secrets and
+variables -> Actions -> New repository secret**.
+
+| Secret | Value |
+|---|---|
+| `MAVEN_CENTRAL_USERNAME` | Central portal user-token username |
+| `MAVEN_CENTRAL_PASSWORD` | Central portal user-token password |
+| `SIGNING_KEY` | The ASCII-armored GPG private key: whole output of the export below, including the `BEGIN`/`END` lines |
+| `SIGNING_KEY_PASSWORD` | The GPG key's passphrase |
+
+Export the armored key (then delete the file after pasting it into the secret):
+
+```bash
+gpg --export-secret-keys --armor YOUR_KEY_ID > signing-key.asc
+```
+
+### Releasing manually (fallback)
+
+The local path still works when CI is unavailable, using the credentials in
+`~/.gradle/gradle.properties`:
+
+```bash
+./gradlew publishToMavenCentral
+```
+
+then portal -> **Deployments -> Release** (or `publishAndReleaseToMavenCentral` in one step).
 
 > GitHub Packages **rejects re-publishing an existing version** (`409 Conflict`). Every publish
 > needs a version bump; there is no overwriting `2.0.0`.
