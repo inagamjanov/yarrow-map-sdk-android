@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Routing &amp; Navigation - YarrowMapSDK</title>
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html"><span class="logo-dot">Y</span>YarrowMapSDK</a>
+    <span class="topbar-sub">&middot; Android</span>
+    <div class="topbar-links">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/inagamjanov/yarrow-map-sdk-android">GitHub</a>
+    </div>
+    <button class="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Guides</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" data-active="routing-and-navigation.html" aria-label="Guides">
+    <div class="side-label">Guides</div>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="configuration.html">Configuration</a>
+    <a href="map-and-camera.html">Map &amp; Camera</a>
+    <a href="annotations.html">Annotations &amp; Overlays</a>
+    <a href="search-and-geocoding.html">Search &amp; Geocoding</a>
+    <a href="routing-and-navigation.html">Routing &amp; Navigation</a>
+    <a href="location-and-tracking.html">Location &amp; Tracking</a>
+    <a href="offline-maps.html">Offline Maps</a>
+    <a href="map-editor.html">Map Editor</a>
+    <a href="error-handling.html">Error Handling</a>
+    <a href="features.html">Features</a>
+    <a href="migration-guide.html">Migration Guide</a>
+  </nav>
+
+  <main>
+<span class="kicker">Guide</span>
+<h1 id="routing--navigation">Routing &amp; Navigation</h1>
+
+<p class="sub">Four pieces cover routing: <code>RoutingManager</code> fetches routes, <code>YarrowMapController</code> draws them,
+<code>RouteTracker</code> turns location updates into progress and off-route signals, and
+<code>DistanceMatrixManager</code> computes many-to-many travel costs and stop ordering. The managers are
+lightweight; create them where needed, they read the token set by
+<a href="configuration.html"><code>YarrowMaps.configure</code></a>. The primary API is <code>suspend</code>; common calls also have
+callback overloads delivering a <a href="error-handling.html"><code>YarrowResult</code></a> on the main thread.</p>
+
+<p>All snippets assume coordinates like:</p>
+
+<pre class="code"><span class="kw">val</span> pickup = Coordinate(41.311081, 69.240562)
+<span class="kw">val</span> via = Coordinate(41.316700, 69.234800)
+<span class="kw">val</span> dropoff = Coordinate(41.326540, 69.228840)</pre>
+
+<h2 id="fetching-routes-routingmanager">Fetching routes: <code>RoutingManager</code></h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Function</th><th>Returns</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>suspend route(from, to, profile = RouteProfile.CAR)</code></td><td><code>Route</code></td><td>Two-point convenience</td></tr>
+<tr><td><code>suspend route(waypoints: List&lt;Coordinate&gt;, profile = RouteProfile.CAR)</code></td><td><code>Route</code></td><td>Through all waypoints, in order; needs at least two</td></tr>
+<tr><td><code>suspend route(waypoints: List&lt;Coordinate&gt;, profile: String)</code></td><td><code>Route</code></td><td>Maps legacy strings (<code>"driving"</code>, <code>"walking"</code>, ...) onto the enum</td></tr>
+<tr><td><code>route(from, to, profile = RouteProfile.CAR) { result -&gt; }</code></td><td><code>Unit</code></td><td>Callback form; <code>YarrowResult&lt;Route&gt;</code> on the main thread</td></tr>
+</tbody>
+</table>
+</div>
+
+<pre class="code"><span class="kw">val</span> router = RoutingManager()
+
+<span class="kw">val</span> route: Route = router.route(from = pickup, to = dropoff)                       <span class="cm">// CAR by default</span>
+<span class="kw">val</span> walk = router.route(from = pickup, to = dropoff, profile = RouteProfile.FOOT)
+<span class="kw">val</span> multi = router.route(waypoints = listOf(pickup, via, dropoff))
+<span class="kw">val</span> legacy = router.route(waypoints = listOf(pickup, dropoff), profile = <span class="str">"driving"</span>)</pre>
+
+<p>Callback form:</p>
+
+<pre class="code">router.route(from = pickup, to = dropoff) { result <span class="kw">-&gt;</span>
+    result
+        .onSuccess { route <span class="kw">-&gt;</span> controller.drawRoute(route) }
+        .onFailure { error <span class="kw">-&gt;</span> Log.w(<span class="str">"Routing"</span>, error.message ?: <span class="str">"route failed"</span>) }
+}</pre>
+
+<p>Errors: fewer than two waypoints throws <code>YarrowError.Unsupported</code> before any network call; a
+response with no legs throws <code>YarrowError.NoResults</code>. See <a href="error-handling.html">Error Handling</a>.</p>
+
+<h3 id="profiles">Profiles</h3>
+
+<p><code>RouteProfile</code> is a three-value enum. <code>RouteProfile.fromString</code> maps free-form strings, so code
+migrating from string-based APIs keeps working:</p>
+
+<table>
+<thead>
+<tr><th>Profile</th><th>Wire value</th><th><code>fromString</code> accepts</th></tr>
+</thead>
+<tbody>
+<tr><td><code>RouteProfile.CAR</code></td><td><code>CAR</code></td><td><code>"car"</code>, <code>"driving"</code>, <code>"auto"</code>, and any unrecognized string</td></tr>
+<tr><td><code>RouteProfile.FOOT</code></td><td><code>FOOT</code></td><td><code>"foot"</code>, <code>"walk"</code>, <code>"walking"</code>, <code>"pedestrian"</code></td></tr>
+<tr><td><code>RouteProfile.BICYCLE</code></td><td><code>BICYCLE</code></td><td><code>"bicycle"</code>, <code>"bike"</code>, <code>"cycling"</code>, <code>"cycle"</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="the-route-model">The <code>Route</code> model</h2>
+
+<pre class="code">route.primary       <span class="cm">// Route.Leg? - legs.firstOrNull(), the leg drawn highlighted by default</span>
+route.legs          <span class="cm">// List&lt;Route.Leg&gt; - one polyline each; alternatives arrive as extra legs</span>
+route.directions    <span class="cm">// List&lt;RouteDirection&gt; - turn-by-turn steps, when the server provides them</span></pre>
+
+<p><code>Route.Leg</code>:</p>
+
+<table>
+<thead>
+<tr><th>Field</th><th>Type</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>id</code></td><td><code>Int</code></td><td>Identifies the leg within the route (highlight tracking, tap resolution)</td></tr>
+<tr><td><code>coordinates</code></td><td><code>List&lt;Coordinate&gt;</code></td><td>Decoded geometry; lat/lng order is normalized regardless of which host produced it</td></tr>
+<tr><td><code>distance</code></td><td><code>Double</code></td><td>Meters</td></tr>
+<tr><td><code>duration</code></td><td><code>Double</code></td><td>Seconds. The wire value is minutes; the SDK multiplies by 60 during mapping</td></tr>
+<tr><td><code>summary</code></td><td><code>String?</code></td><td>Human-readable description, when provided</td></tr>
+</tbody>
+</table>
+
+<p><code>RouteDirection</code> is <code>identifier</code> plus <code>steps: List&lt;RouteStep&gt;</code>. <code>RouteStep</code>:</p>
+
+<table>
+<thead>
+<tr><th>Field</th><th>Type</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>instruction</code></td><td><code>String</code></td><td>Maneuver text</td></tr>
+<tr><td><code>toStreet</code></td><td><code>String</code></td><td>Street the maneuver leads onto</td></tr>
+<tr><td><code>modifier</code>, <code>modifierKey</code></td><td><code>String</code></td><td>Maneuver qualifier ("left", "slight right", ...)</td></tr>
+<tr><td><code>distance</code></td><td><code>Double</code></td><td>Meters for this step</td></tr>
+<tr><td><code>duration</code></td><td><code>Double</code></td><td>Seconds (already seconds on the wire; no conversion)</td></tr>
+</tbody>
+</table>
+
+<p>All durations on the public model are seconds after mapping, so <code>leg.duration</code> and a sum of
+<code>step.duration</code> values are directly comparable.</p>
+
+<h2 id="drawing-routes-on-the-map">Drawing routes on the map</h2>
+
+<p>Controller surface:</p>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Function</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>suspend addRoute(from, to, profile = RouteProfile.CAR): Route</code></td><td>Fetches via <code>RoutingManager</code>, draws, returns the route</td></tr>
+<tr><td><code>addRoute(from, to, profile = RouteProfile.CAR) { result -&gt; }</code></td><td>Same, callback on the main thread</td></tr>
+<tr><td><code>drawRoute(route, highlighted: Route.Leg? = null)</code></td><td>Draws an already-fetched route; replaces any previous one</td></tr>
+<tr><td><code>fitRoute(route, padding = MapPadding.STANDARD, animated = true, completion = null)</code></td><td>Frames all legs' coordinates</td></tr>
+<tr><td><code>onRouteTap { coordinate, leg -&gt; }</code></td><td>Tap on any drawn leg</td></tr>
+<tr><td><code>clearRoutes()</code></td><td>Removes route lines and the A/B markers</td></tr>
+</tbody>
+</table>
+</div>
+
+<p><strong>(a)</strong> Let the controller fetch and draw in one call:</p>
+
+<pre class="code"><span class="cm">// Suspend:</span>
+<span class="kw">val</span> route = controller.addRoute(from = pickup, to = dropoff)
+controller.fitRoute(route, MapPadding(top = 120, bottom = 360))
+
+<span class="cm">// Callback:</span>
+controller.addRoute(from = pickup, to = dropoff, profile = RouteProfile.CAR) { result <span class="kw">-&gt;</span>
+    result
+        .onSuccess { route <span class="kw">-&gt;</span> controller.fitRoute(route, MapPadding(top = 120, bottom = 360)) }
+        .onFailure { error <span class="kw">-&gt;</span> Log.w(<span class="str">"Map"</span>, error.message ?: <span class="str">"route failed"</span>) }
+}</pre>
+
+<p><strong>(b)</strong> Fetch with <code>RoutingManager</code> (e.g. for multi-waypoint routes, which <code>addRoute</code> does not
+take), then draw:</p>
+
+<pre class="code"><span class="kw">val</span> route = RoutingManager().route(waypoints = listOf(pickup, via, dropoff))
+controller.drawRoute(route)               <span class="cm">// highlighted leg over a white casing + A/B pins</span>
+controller.onRouteTap { _, leg <span class="kw">-&gt;</span>         <span class="cm">// tap an alternative to re-highlight it</span>
+    controller.drawRoute(route, highlighted = leg)
+}</pre>
+
+<p>The highlighted leg (the primary by default) is drawn last in the highlight color over a white
+casing, with start and end markers; the other legs get distinct palette colors. The drawn route
+survives style and theme switches and is removed by <code>clearRoutes()</code> or <code>clearAll()</code>.
+<code>MapPadding(top, leading, bottom, trailing)</code> is in pixels; see <a href="map-and-camera.html">Map &amp; Camera</a>.</p>
+
+<h2 id="route-progress--off-route-detection-routetracker">Route progress &amp; off-route detection: <code>RouteTracker</code></h2>
+
+<p>Pure client-side logic: feed it location samples, drive your own guidance UI. It is the building
+block for lightweight navigation without a full nav engine.</p>
+
+<pre class="code"><span class="kw">val</span> tracker = RouteTracker(route, offRouteToleranceMeters = 50.0)
+tracker.totalDistanceMeters       <span class="cm">// length of the tracked (primary) leg, from its geometry</span></pre>
+
+<p><code>update(location)</code> snaps the sample onto the route polyline and returns a <code>Progress</code>:</p>
+
+<pre class="code"><span class="kw">val</span> p = tracker.update(currentLocation)</pre>
+
+<table>
+<thead>
+<tr><th>Field</th><th>Type</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>distanceCoveredMeters</code></td><td><code>Double</code></td><td>Meters from the start to the snapped position</td></tr>
+<tr><td><code>distanceRemainingMeters</code></td><td><code>Double</code></td><td><code>totalDistanceMeters</code> minus covered</td></tr>
+<tr><td><code>durationRemainingSeconds</code></td><td><code>Double</code></td><td>Remaining share of the route's reported duration (proportional, not live traffic)</td></tr>
+<tr><td><code>fraction</code></td><td><code>Double</code></td><td>0..1 along the primary leg</td></tr>
+<tr><td><code>isOffRoute</code></td><td><code>Boolean</code></td><td>Distance to the route line exceeds the tolerance</td></tr>
+<tr><td><code>nearestPoint</code></td><td><code>Coordinate</code></td><td>The sample snapped onto the route line</td></tr>
+<tr><td><code>currentStep</code></td><td><code>RouteStep?</code></td><td>The step whose distance window contains the covered distance, when directions exist</td></tr>
+</tbody>
+</table>
+
+<p>Behavior notes:</p>
+
+<ul>
+<li>The tracker follows <code>route.primary</code> only; steps come from <code>route.directions.firstOrNull()</code>.</li>
+<li><code>update</code> is synchronous and cheap (one pass over the polyline); call it on every GPS tick.</li>
+<li>A route with fewer than two points reports <code>isOffRoute = true</code> with zero progress.</li>
+</ul>
+
+<p>Typical guidance and rerouting loop:</p>
+
+<pre class="code"><span class="kw">var</span> tracker = RouteTracker(route)
+
+<span class="kw">suspend fun</span> onLocation(location: Coordinate) {
+    <span class="kw">val</span> p = tracker.update(location)
+    instructionText = p.currentStep?.instruction ?: <span class="str">"Follow the route"</span>
+    remainingText = <span class="str">"%.1f km, %d min"</span>.format(
+        p.distanceRemainingMeters / 1000.0,
+        (p.durationRemainingSeconds / 60).toInt(),
+    )
+    <span class="kw">if</span> (p.isOffRoute) {
+        <span class="kw">val</span> fresh = RoutingManager().route(from = location, to = dropoff)
+        controller.drawRoute(fresh)
+        tracker = RouteTracker(fresh)
+    }
+}</pre>
+
+<p>For "has the user arrived" logic, prefer geofencing; see
+<a href="location-and-tracking.html">Location &amp; Tracking</a>.</p>
+
+<h2 id="distance-matrix-distancematrixmanager">Distance matrix: <code>DistanceMatrixManager</code></h2>
+
+<p>Many-to-many distances and durations for dispatch (nearest-driver logic). There is no dedicated
+matrix endpoint yet, so cells come from pairwise route requests with bounded concurrency.</p>
+
+<pre class="code"><span class="kw">suspend fun</span> matrix(
+    sources: List&lt;Coordinate&gt;,
+    destinations: List&lt;Coordinate&gt;,
+    profile: RouteProfile = RouteProfile.CAR,
+    maxConcurrent: Int = 6,
+): DistanceMatrix</pre>
+
+<p>Semantics:</p>
+
+<ul>
+<li><code>matrix.distances[i][j]</code> (meters) and <code>matrix.durations[i][j]</code> (seconds) describe
+  <code>sources[i] -&gt; destinations[j]</code>, taken from that pair's primary leg.</li>
+<li>A failed pair is <code>null</code>, not a whole-matrix failure. Check cells for <code>null</code> instead of catching.</li>
+<li>An identical source and destination short-circuits to <code>0.0</code> without a network round-trip.</li>
+<li>Every other cell is one route request, so a matrix costs up to <code>sources * destinations</code>
+  requests. Keep the sets small. <code>maxConcurrent</code> caps in-flight requests.</li>
+</ul>
+
+<p>Nearest driver to a pickup:</p>
+
+<pre class="code"><span class="kw">val</span> matrix = DistanceMatrixManager().matrix(
+    sources = drivers,               <span class="cm">// List&lt;Coordinate&gt;</span>
+    destinations = listOf(pickup),
+)
+<span class="kw">val</span> nearest: Int? = drivers.indices
+    .filter { matrix.durations[it][0] != <span class="kw">null</span> }
+    .minByOrNull { matrix.durations[it][0]!! }</pre>
+
+<h2 id="waypoint-order-optimization-optimizeorder">Waypoint order optimization: <code>optimizeOrder</code></h2>
+
+<p>Orders delivery stops for the shortest total drive from a start point. Builds a full duration
+matrix over <code>[start] + stops</code>, then runs nearest-neighbour construction with 2-opt improvement.</p>
+
+<pre class="code"><span class="kw">suspend fun</span> optimizeOrder(
+    start: Coordinate,
+    stops: List&lt;Coordinate&gt;,
+    profile: RouteProfile = RouteProfile.CAR,
+): List&lt;Int&gt;</pre>
+
+<ul>
+<li>Returns the visiting order as indices into <code>stops</code>.</li>
+<li>The path is open: it starts at <code>start</code> and does not return to it.</li>
+<li>Cost is duration; a pair with a missing duration falls back to its distance.</li>
+<li>Capped at <strong>10 stops</strong> because the underlying matrix costs up to <code>(n + 1)^2</code> route requests
+  (the diagonal short-circuits, so in practice <code>n * (n + 1)</code> reach the network); more
+  throws <code>YarrowError.Unsupported</code>. Zero or one stop returns immediately without any requests.</li>
+</ul>
+
+<pre class="code"><span class="kw">val</span> order: List&lt;Int&gt; = DistanceMatrixManager().optimizeOrder(
+    start = depot,
+    stops = deliveries,              <span class="cm">// List&lt;Coordinate&gt;, up to 10</span>
+)
+<span class="kw">val</span> ordered = order.map { deliveries[it] }
+<span class="kw">val</span> route = RoutingManager().route(waypoints = listOf(depot) + ordered)
+controller.drawRoute(route)</pre>
+
+<h2 id="see-also">See also</h2>
+
+<ul>
+<li><a href="map-and-camera.html">Map &amp; Camera</a> - <code>fitRoute</code> padding, camera moves, <code>MapPadding</code></li>
+<li><a href="search-and-geocoding.html">Search &amp; Geocoding</a> - <code>searchAlongRoute</code> ("pharmacies on the way")</li>
+<li><a href="location-and-tracking.html">Location &amp; Tracking</a> - geofencing arrival detection, track playback</li>
+<li><a href="error-handling.html">Error Handling</a> - <code>YarrowError</code>, <code>YarrowResult</code>, threading conventions</li>
+</ul>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-in">
+    YarrowMapSDK for Android &middot; Apache-2.0 License &middot; <a href="index.html">Documentation home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var s=document.getElementById("sidebar"),t=document.querySelector(".nav-toggle");
+  var a=s.querySelector('a[href="routing-and-navigation.html"]');if(a)a.classList.add("active");
+  t.addEventListener("click",function(){var o=s.classList.toggle("open");t.setAttribute("aria-expanded",o?"true":"false")});
+})();
+</script>
+</body>
+</html>

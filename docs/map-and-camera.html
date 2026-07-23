@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map &amp; Camera - YarrowMapSDK</title>
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html"><span class="logo-dot">Y</span>YarrowMapSDK</a>
+    <span class="topbar-sub">&middot; Android</span>
+    <div class="topbar-links">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/inagamjanov/yarrow-map-sdk-android">GitHub</a>
+    </div>
+    <button class="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Guides</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" data-active="map-and-camera.html" aria-label="Guides">
+    <div class="side-label">Guides</div>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="configuration.html">Configuration</a>
+    <a href="map-and-camera.html" class="active">Map &amp; Camera</a>
+    <a href="annotations.html">Annotations &amp; Overlays</a>
+    <a href="search-and-geocoding.html">Search &amp; Geocoding</a>
+    <a href="routing-and-navigation.html">Routing &amp; Navigation</a>
+    <a href="location-and-tracking.html">Location &amp; Tracking</a>
+    <a href="offline-maps.html">Offline Maps</a>
+    <a href="map-editor.html">Map Editor</a>
+    <a href="error-handling.html">Error Handling</a>
+    <a href="features.html">Features</a>
+    <a href="migration-guide.html">Migration Guide</a>
+  </nav>
+
+  <main>
+    <span class="kicker">Guide</span>
+    <h1 id="map--camera">Map &amp; Camera</h1>
+
+    <p class="sub">This guide covers the map view composable, the controller it hands you, and everything camera
+    related: reads and writes, fitting, padding, constraints, projection, gestures, tap dispatch,
+    styles and themes, user tracking, buildings, and snapshots.</p>
+
+    <p>Prerequisites: the <code>io.github.inagamjanov:yarrow-map-sdk:2.0.0</code> dependency from <code>mavenCentral()</code>
+    and a one-time <code>YarrowMaps.configure(accessToken = "yarrow_live_sk_...")</code> in <code>Application.onCreate</code>.
+    See <a href="getting-started.html">Getting Started</a> and <a href="configuration.html">Configuration</a>. The camera and
+    view types below live in <code>uz.yarrow.map_sdk.map</code>; <code>Coordinate</code>, <code>BBox</code>, <code>Route</code>, and <code>PlacePoint</code>
+    live in <code>uz.yarrow.map_sdk.model</code>; annotation payloads (<code>Marker</code>, <code>MarkerGroup</code>, <code>Polyline</code>,
+    <code>Polygon</code>, <code>Circle</code>, <code>Zone</code>, <code>GeoJsonOverlay</code>) live in <code>uz.yarrow.map_sdk.map.annotations</code>.</p>
+
+    <h2 id="the-map-view-yarrowmapview">The map view: <code>YarrowMapView</code></h2>
+
+    <p><code>YarrowMapView</code> is a Jetpack Compose composable backed by MapLibre. It renders the map, forwards
+    host lifecycle events to the underlying <code>MapView</code>, and calls <code>onReady</code> once with a
+    <code>YarrowMapController</code> when the map and its first style have loaded.</p>
+
+<pre class="code"><span class="kw">@Composable</span>
+<span class="kw">fun</span> YarrowMapView(
+    modifier: Modifier = Modifier,
+    styleMode: StyleMode = StyleMode.STANDARD,
+    theme: MapTheme = MapTheme.LIGHT,
+    initialCamera: CameraPosition = CameraPosition.TASHKENT,
+    gestures: GestureOptions = GestureOptions(),
+    onReady: (YarrowMapController) <span class="kw">-&gt;</span> Unit,
+)</pre>
+
+    <table>
+      <thead>
+        <tr><th>Parameter</th><th>Default</th><th>Recomposition behavior</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>modifier</code></td><td><code>Modifier</code></td><td>The view fills its parent; constrain it with a sized container.</td></tr>
+        <tr><td><code>styleMode</code></td><td><code>StyleMode.STANDARD</code></td><td>Applied when the value changes.</td></tr>
+        <tr><td><code>theme</code></td><td><code>MapTheme.LIGHT</code></td><td>Applied when the value changes.</td></tr>
+        <tr><td><code>initialCamera</code></td><td><code>CameraPosition.TASHKENT</code></td><td>Initial only. Later changes are ignored; move the camera through the controller.</td></tr>
+        <tr><td><code>gestures</code></td><td><code>GestureOptions()</code></td><td>Applied when the value changes.</td></tr>
+        <tr><td><code>onReady</code></td><td>required</td><td>Called exactly once.</td></tr>
+      </tbody>
+    </table>
+
+    <p>A complete screen:</p>
+
+<pre class="code"><span class="kw">import</span> androidx.compose.foundation.layout.fillMaxSize
+<span class="kw">import</span> androidx.compose.runtime.*
+<span class="kw">import</span> androidx.compose.ui.Modifier
+<span class="kw">import</span> uz.yarrow.map_sdk.map.*
+<span class="kw">import</span> uz.yarrow.map_sdk.model.Coordinate
+
+<span class="kw">@Composable</span>
+<span class="kw">fun</span> MapScreen() {
+    <span class="kw">var</span> controller <span class="kw">by</span> remember { mutableStateOf&lt;YarrowMapController?&gt;(<span class="kw">null</span>) }
+
+    YarrowMapView(
+        modifier = Modifier.fillMaxSize(),
+        styleMode = StyleMode.STANDARD,
+        theme = MapTheme.LIGHT,
+        initialCamera = CameraPosition(center = Coordinate(41.311, 69.280), zoom = 13.0),
+        gestures = GestureOptions(),
+    ) { c <span class="kw">-&gt;</span>
+        controller = c
+    }
+}</pre>
+
+    <p>All parameters have defaults; the minimal form is <code>YarrowMapView { controller -&gt; ... }</code>.</p>
+
+    <h3 id="lifecycle">Lifecycle</h3>
+
+    <p>The composable manages the MapLibre lifecycle for you; there is nothing to forward manually:</p>
+
+    <ul>
+      <li><code>onStart</code> / <code>onResume</code> / <code>onPause</code> / <code>onStop</code> follow the composition's <code>LifecycleOwner</code>.</li>
+      <li>Leaving the composition destroys the map and cancels in-flight work: marker glide animators,
+        track playback, pending <code>addRoute</code> fetches, and running snapshots.</li>
+      <li>Under memory pressure (<code>TRIM_MEMORY_MODERATE</code> and above) the map sheds tile caches.</li>
+      <li>The initial camera is framed before the style URL loads, so you never see MapLibre's default
+        world view at (0, 0) during startup.</li>
+      <li>The built-in compass, logo, and attribution controls are hidden, and tile prefetching is on.</li>
+    </ul>
+
+    <p><code>CameraPosition.TASHKENT</code> is a ready-made default: <code>41.3038, 69.2479</code> at zoom 12.</p>
+
+    <h2 id="the-controller">The controller</h2>
+
+    <p><code>YarrowMapController</code> is the imperative API. No MapLibre type appears in its public surface; all
+    inputs and outputs are SDK value types (<code>Coordinate</code>, <code>CameraPosition</code>, <code>BBox</code>, <code>Marker</code>, ...).
+    Every controller method must be called on the main thread. Compose callbacks and all SDK event
+    handlers already run there; see <a href="error-handling.html">Error Handling</a> for the threading rules.</p>
+
+    <h2 id="reading-the-camera">Reading the camera</h2>
+
+    <table>
+      <thead>
+        <tr><th>Member</th><th>Type</th><th>Meaning</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>camera</code></td><td><code>CameraPosition</code></td><td>Current center, zoom, pitch, heading.</td></tr>
+        <tr><td><code>visibleBounds</code></td><td><code>BBox</code></td><td>Coordinate bounds of the visible region.</td></tr>
+      </tbody>
+    </table>
+
+<pre class="code"><span class="kw">val</span> position: CameraPosition = controller.camera
+<span class="kw">val</span> bounds: BBox = controller.visibleBounds</pre>
+
+    <p><code>CameraPosition</code> is a value type:</p>
+
+<pre class="code"><span class="kw">data class</span> CameraPosition(
+    <span class="kw">val</span> center: Coordinate,
+    <span class="kw">val</span> zoom: Double,
+    <span class="kw">val</span> pitch: Double = 0.0,     <span class="cm">// tilt in degrees; 0 = straight down (flat)</span>
+    <span class="kw">val</span> heading: Double = 0.0,   <span class="cm">// rotation in degrees clockwise from north; 0 = north up</span>
+)</pre>
+
+    <h2 id="moving-the-camera">Moving the camera</h2>
+
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Signature</th><th>Behavior</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>setCamera(position: CameraPosition, animated: Boolean = true)</code></td><td>Sets the full camera; <code>animated = false</code> jumps without animation.</td></tr>
+        <tr><td><code>animateCamera(to: Coordinate, zoom: Double)</code></td><td>Animates center and zoom with the default duration.</td></tr>
+        <tr><td><code>animateCamera(to: CameraPosition, durationMs: Int = 800, completion: (() -&gt; Unit)? = null)</code></td><td>Animates to a full camera position.</td></tr>
+        <tr><td><code>flyTo(to: CameraPosition, durationMs: Int = 1400, completion: (() -&gt; Unit)? = null)</code></td><td>Same animation with a longer default duration, for long-distance moves.</td></tr>
+        <tr><td><code>zoomIn()</code> / <code>zoomOut()</code></td><td>Animates one zoom level in or out.</td></tr>
+        <tr><td><code>setZoom(level: Double)</code></td><td>Animates to a zoom level, keeping the center.</td></tr>
+        <tr><td><code>setPitch(degrees: Double, animated: Boolean = true)</code></td><td>Sets camera tilt; 0 flattens the map.</td></tr>
+        <tr><td><code>resetNorth()</code></td><td>Rotates heading back to north.</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+<pre class="code"><span class="kw">val</span> c = Coordinate(41.311, 69.280)
+
+controller.setCamera(CameraPosition(center = c, zoom = 14.0), animated = <span class="kw">false</span>)   <span class="cm">// jump</span>
+controller.animateCamera(to = c, zoom = 16.0)
+controller.animateCamera(to = CameraPosition(center = c, zoom = 15.0), durationMs = 600) {
+    <span class="cm">// runs when the animation ends</span>
+}
+controller.flyTo(CameraPosition(center = c, zoom = 16.0, pitch = 45.0, heading = 90.0))
+
+controller.zoomIn()
+controller.setZoom(15.0)
+controller.setPitch(60.0)
+controller.resetNorth()</pre>
+
+    <p>The <code>completion</code> callback also runs when the animation is cut short by another camera move or a
+    user gesture, so it is safe to chain camera steps from it.</p>
+
+    <h2 id="fitting-content">Fitting content</h2>
+
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Signature</th><th>Frames</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>fitBounds(bounds: BBox, padding: MapPadding = MapPadding.STANDARD, animated: Boolean = true, completion: (() -&gt; Unit)? = null)</code></td><td>A bounding box.</td></tr>
+        <tr><td><code>fitCoordinates(coordinates: List&lt;Coordinate&gt;, padding: MapPadding = MapPadding.STANDARD, animated: Boolean = true, completion: (() -&gt; Unit)? = null)</code></td><td>The smallest box containing the coordinates.</td></tr>
+        <tr><td><code>fitRoute(route: Route, padding: MapPadding = MapPadding.STANDARD, animated: Boolean = true, completion: (() -&gt; Unit)? = null)</code></td><td>Every coordinate of every route leg.</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+<pre class="code">controller.fitBounds(bbox)
+controller.fitCoordinates(listOf(a, b, c), padding = MapPadding(all = 60))
+controller.fitRoute(route, padding = MapPadding(top = 120, bottom = 360)) { startNavigation() }</pre>
+
+    <p><code>fitCoordinates</code> with an empty list does nothing (and does not invoke <code>completion</code>). The animated
+    fit takes 800 ms.</p>
+
+    <h3 id="mappadding"><code>MapPadding</code></h3>
+
+    <p>Edge insets in pixels. <code>leading</code> is the left edge, <code>trailing</code> the right:</p>
+
+<pre class="code"><span class="kw">data class</span> MapPadding(
+    <span class="kw">val</span> top: Int = 0,
+    <span class="kw">val</span> leading: Int = 0,
+    <span class="kw">val</span> bottom: Int = 0,
+    <span class="kw">val</span> trailing: Int = 0,
+)</pre>
+
+    <table>
+      <thead>
+        <tr><th>Member</th><th>Value</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>MapPadding(all = n)</code></td><td>Same inset on all four edges.</td></tr>
+        <tr><td><code>MapPadding.ZERO</code></td><td>No insets.</td></tr>
+        <tr><td><code>MapPadding.STANDARD</code></td><td>48 px on all edges; the default for fitting.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="persistent-padding-bottom-sheets">Persistent padding (bottom sheets)</h3>
+
+    <p><code>setCameraPadding(padding: MapPadding, animated: Boolean = false)</code> shifts the visual center for
+    this and all subsequent camera operations, so framing lands in the uncovered part of the screen:</p>
+
+<pre class="code">controller.setCameraPadding(MapPadding(bottom = 300))                   <span class="cm">// sheet opened</span>
+controller.setCameraPadding(MapPadding(bottom = 300), animated = <span class="kw">true</span>)  <span class="cm">// also re-frame now</span>
+controller.setCameraPadding(MapPadding.ZERO)                            <span class="cm">// sheet closed</span></pre>
+
+    <p>With <code>animated = true</code> the current camera is re-framed immediately under the new insets; the
+    default only affects future moves.</p>
+
+    <h2 id="constraints">Constraints</h2>
+
+    <table>
+      <thead>
+        <tr><th>Signature</th><th>Behavior</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>setZoomLimits(min: Double, max: Double)</code></td><td>Restricts the zoom range. The SDK default is 4 to 19.</td></tr>
+        <tr><td><code>setPanBounds(bounds: BBox?)</code></td><td>Keeps the camera center inside the box; <code>null</code> lifts the constraint.</td></tr>
+      </tbody>
+    </table>
+
+<pre class="code">controller.setZoomLimits(min = 4.0, max = 19.0)
+controller.setPanBounds(cityBBox)
+controller.setPanBounds(<span class="kw">null</span>)</pre>
+
+    <h2 id="projection--visibility">Projection &amp; visibility</h2>
+
+    <table>
+      <thead>
+        <tr><th>Signature</th><th>Converts</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>screenPoint(for_: Coordinate): PointF</code></td><td>World coordinate -&gt; screen pixels (map view space).</td></tr>
+        <tr><td><code>coordinate(x: Float, y: Float): Coordinate</code></td><td>Screen pixels -&gt; world coordinate.</td></tr>
+        <tr><td><code>isVisible(coordinate: Coordinate): Boolean</code></td><td>Whether the coordinate is inside the visible region.</td></tr>
+      </tbody>
+    </table>
+
+<pre class="code"><span class="kw">val</span> pt: PointF = controller.screenPoint(coord)
+<span class="kw">val</span> under: Coordinate = controller.coordinate(x = 100f, y = 200f)
+<span class="kw">val</span> onScreen: Boolean = controller.isVisible(coord)</pre>
+
+    <h2 id="gestures">Gestures</h2>
+
+    <p><code>setGestures(gestures: GestureOptions)</code> replaces the active gesture set at any time:</p>
+
+<pre class="code"><span class="kw">data class</span> GestureOptions(
+    <span class="kw">val</span> zoom: Boolean = <span class="kw">true</span>,      <span class="cm">// pinch and double-tap zoom</span>
+    <span class="kw">val</span> scroll: Boolean = <span class="kw">true</span>,    <span class="cm">// pan</span>
+    <span class="kw">val</span> rotate: Boolean = <span class="kw">true</span>,
+    <span class="kw">val</span> pitch: Boolean = <span class="kw">false</span>,    <span class="cm">// two-finger tilt</span>
+)</pre>
+
+    <table>
+      <thead>
+        <tr><th>Preset</th><th>Meaning</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>GestureOptions()</code></td><td>The default: zoom, scroll, rotate on; pitch off (flat map).</td></tr>
+        <tr><td><code>GestureOptions.ALL</code></td><td>Everything, including pitch.</td></tr>
+        <tr><td><code>GestureOptions.NONE</code></td><td>Static, non-interactive preview map.</td></tr>
+      </tbody>
+    </table>
+
+<pre class="code">controller.setGestures(GestureOptions(zoom = <span class="kw">true</span>, scroll = <span class="kw">true</span>, rotate = <span class="kw">false</span>))
+controller.setGestures(GestureOptions.NONE)</pre>
+
+    <p>Double-tap zoom follows the <code>zoom</code> flag. Disabling gestures does not block programmatic camera
+    moves.</p>
+
+    <h2 id="base-style--theme">Base style &amp; theme</h2>
+
+<pre class="code"><span class="kw">enum class</span> StyleMode { STANDARD, SATELLITE, HYBRID }
+<span class="kw">enum class</span> MapTheme { LIGHT, DARK }</pre>
+
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Member</th><th>Behavior</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>setStyleMode(mode: StyleMode)</code></td><td>Switches the base style and reloads.</td></tr>
+        <tr><td><code>setTheme(theme: MapTheme)</code></td><td>Switches light/dark and reloads.</td></tr>
+        <tr><td><code>reloadStyle()</code></td><td>Re-fetches the current style (e.g. after connectivity returns).</td></tr>
+        <tr><td><code>styleMode: StyleMode</code></td><td>Read-only current style mode.</td></tr>
+        <tr><td><code>theme: MapTheme</code></td><td>Read-only current theme.</td></tr>
+        <tr><td><code>styleImage(named: String): Bitmap?</code></td><td>An icon registered in the current style, or <code>null</code>.</td></tr>
+        <tr><td><code>setBaseMapPOIsVisible(visible: Boolean)</code></td><td>Shows/hides the base map's own POI symbols (best effort).</td></tr>
+        <tr><td><code>logLayers()</code></td><td>Logs every style layer id at debug level, for troubleshooting.</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p>Switching the style or theme replaces the whole underlying MapLibre style, which drops all runtime
+    layers. The SDK re-renders every registered annotation (markers, groups, shapes, zones, overlays,
+    heatmaps, the drawn route) into the fresh style automatically, restores the POI icon set, the user
+    puck, the tracking mode, and the POI/building visibility flags, then fires <code>onStyleLoaded</code>.</p>
+
+<pre class="code">controller.setStyleMode(StyleMode.SATELLITE)
+controller.setTheme(MapTheme.DARK)
+controller.reloadStyle()
+<span class="kw">val</span> mode: StyleMode = controller.styleMode
+
+controller.setBaseMapPOIsVisible(<span class="kw">false</span>)
+<span class="kw">val</span> icon: Bitmap? = controller.styleImage(named = placePoint.nodeType ?: <span class="str">""</span>)</pre>
+
+    <p><code>PlacePoint.nodeType</code> is the style icon name for a tapped base-map POI, so <code>styleImage</code> lets you
+    show the same icon in your own UI.</p>
+
+    <h2 id="3d-buildings">3D buildings</h2>
+
+    <p><code>setBuildingsVisible(visible: Boolean)</code> shows or hides the base style's 3D building extrusions
+    (best effort; the flag persists across style switches). Taps on building polygons are delivered
+    through <code>onBuildingTap</code>:</p>
+
+<pre class="code">controller.setBuildingsVisible(<span class="kw">false</span>)
+
+controller.onBuildingTap { coord, building <span class="kw">-&gt;</span>
+    <span class="cm">// building: BuildingFeature? with a nullable feature identifier</span>
+    Log.d(<span class="str">"map"</span>, <span class="str">"building ${building?.identifier} at $coord"</span>)
+}</pre>
+
+    <p>Pair with <code>setPitch(60.0)</code> and <code>GestureOptions.ALL</code> for a tiltable 3D view.</p>
+
+    <h2 id="events">Events</h2>
+
+    <p>Register handlers on the controller after <code>onReady</code>. Each registration replaces the previous
+    handler for that event. All payloads are SDK value types, delivered on the main thread.</p>
+
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Registration</th><th>Payload</th><th>Fires on</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>onTap((Coordinate) -&gt; Unit)</code></td><td>tapped coordinate</td><td>Tap on the bare map.</td></tr>
+        <tr><td><code>onLongPress((Coordinate) -&gt; Unit)</code></td><td>pressed coordinate</td><td>Long press (drop a pin, "what's here?").</td></tr>
+        <tr><td><code>onMarkerTap((Marker) -&gt; Unit)</code></td><td>the marker</td><td>Tap on a single marker.</td></tr>
+        <tr><td><code>onGroupItemTap((String, MarkerGroup.Item) -&gt; Unit)</code></td><td>group id, item</td><td>Tap on a marker-group item.</td></tr>
+        <tr><td><code>onPlaceTap((Coordinate, PlacePoint?) -&gt; Unit)</code></td><td>coordinate, decoded POI</td><td>Tap on a base-map POI.</td></tr>
+        <tr><td><code>onRouteTap((Coordinate, Route.Leg) -&gt; Unit)</code></td><td>coordinate, leg</td><td>Tap on a drawn route leg.</td></tr>
+        <tr><td><code>onPolylineTap((Polyline) -&gt; Unit)</code></td><td>the polyline</td><td>Tap on a custom polyline.</td></tr>
+        <tr><td><code>onPolygonTap((Polygon) -&gt; Unit)</code></td><td>the polygon</td><td>Tap on a custom polygon.</td></tr>
+        <tr><td><code>onCircleTap((Circle) -&gt; Unit)</code></td><td>the circle</td><td>Tap on a circle.</td></tr>
+        <tr><td><code>onZoneTap((Zone, Coordinate) -&gt; Unit)</code></td><td>zone, coordinate</td><td>Tap inside a zone.</td></tr>
+        <tr><td><code>onGeoJsonTap((GeoJsonOverlay, Coordinate) -&gt; Unit)</code></td><td>overlay, coordinate</td><td>Tap on a GeoJSON overlay feature.</td></tr>
+        <tr><td><code>onBuildingTap((Coordinate, BuildingFeature?) -&gt; Unit)</code></td><td>coordinate, feature</td><td>Tap on a 3D building.</td></tr>
+        <tr><td><code>onMarkerDragStart((String, Coordinate) -&gt; Unit)</code></td><td>marker id, position</td><td>Draggable marker picked up.</td></tr>
+        <tr><td><code>onMarkerDrag((String, Coordinate) -&gt; Unit)</code></td><td>marker id, position</td><td>Dragged marker moved (continuous).</td></tr>
+        <tr><td><code>onMarkerDragEnd((String, Coordinate) -&gt; Unit)</code></td><td>marker id, position</td><td>Dragged marker dropped.</td></tr>
+        <tr><td><code>onCameraChange((CameraChange) -&gt; Unit)</code></td><td>camera state</td><td>User gestures only, during movement.</td></tr>
+        <tr><td><code>onMapIdle((CameraPosition) -&gt; Unit)</code></td><td>settled camera</td><td>Camera at rest after any movement.</td></tr>
+        <tr><td><code>onStyleLoaded(() -&gt; Unit)</code></td><td>none</td><td>After each style load and annotation restore.</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+<pre class="code">controller.onTap { coord <span class="kw">-&gt;</span> dropPin(coord) }
+controller.onLongPress { coord <span class="kw">-&gt;</span> showContextMenu(coord) }
+controller.onPlaceTap { coord, place <span class="kw">-&gt;</span> <span class="kw">if</span> (place != <span class="kw">null</span>) showPlaceCard(place) }
+controller.onGroupItemTap { groupId, item <span class="kw">-&gt;</span> openPlace(item.userInfo[<span class="str">"placeID"</span>]) }
+controller.onCameraChange { change <span class="kw">-&gt;</span> controller.stopUserTracking() }
+controller.onMapIdle { camera <span class="kw">-&gt;</span> refreshFor(controller.visibleBounds) }
+controller.onStyleLoaded { <span class="cm">/* re-apply anything you manage outside the SDK */</span> }</pre>
+
+    <h3 id="tap-dispatch-priority">Tap dispatch priority</h3>
+
+    <p>A tap fires exactly one handler, the most specific match, checked in this order:</p>
+
+    <ol>
+      <li>Cluster: consumed by the SDK, which zooms to the cluster's expansion level. No handler fires.</li>
+      <li>Marker-group item -&gt; <code>onGroupItemTap</code></li>
+      <li>Single marker -&gt; <code>onMarkerTap</code></li>
+      <li>GeoJSON overlay -&gt; <code>onGeoJsonTap</code></li>
+      <li>Base-map POI -&gt; <code>onPlaceTap</code></li>
+      <li>Route leg -&gt; <code>onRouteTap</code></li>
+      <li>Custom polyline -&gt; <code>onPolylineTap</code></li>
+      <li>Zone -&gt; <code>onZoneTap</code></li>
+      <li>Circle -&gt; <code>onCircleTap</code></li>
+      <li>Custom polygon -&gt; <code>onPolygonTap</code></li>
+      <li>3D building -&gt; <code>onBuildingTap</code></li>
+      <li>Zone containing the tap point (geometric fallback) -&gt; <code>onZoneTap</code></li>
+      <li>Bare map -&gt; <code>onTap</code></li>
+    </ol>
+
+    <p>If a category's handler is not registered, taps on that content fall through to the next category.
+    One exception: a tap that hits a GeoJSON overlay is always consumed there; without an
+    <code>onGeoJsonTap</code> handler it fires <code>onTap</code> instead of falling through to POIs, routes, or zones.</p>
+
+    <p>Two more interactions to know about:</p>
+
+    <ul>
+      <li>A long press on a draggable marker starts a drag instead of firing <code>onLongPress</code>; see
+        <a href="annotations.html#draggable-markers">Annotations &amp; Overlays</a>.</li>
+      <li><code>onCameraChange</code> fires only for user-driven gestures (pan, zoom, rotate), never for programmatic
+        moves, which makes it the reliable "user grabbed the map" signal for exiting follow mode.
+        <code>onMapIdle</code> fires when the camera comes to rest after any movement, user or programmatic.</li>
+    </ul>
+
+    <p><code>CameraChange</code> mirrors the camera fields:</p>
+
+<pre class="code"><span class="kw">data class</span> CameraChange(
+    <span class="kw">val</span> center: Coordinate,
+    <span class="kw">val</span> zoom: Double,
+    <span class="kw">val</span> heading: Double,
+    <span class="kw">val</span> pitch: Double,
+)</pre>
+
+    <h2 id="user-tracking">User tracking</h2>
+
+    <p>Tracking modes drive the camera from the user's location. The SDK never triggers the system
+    permission prompt; request <code>ACCESS_FINE_LOCATION</code> (or at least <code>ACCESS_COARSE_LOCATION</code>) yourself
+    first, otherwise these calls are safe no-ops.</p>
+
+<pre class="code"><span class="kw">enum class</span> UserTrackingMode { NONE, FOLLOW, FOLLOW_WITH_HEADING }</pre>
+
+    <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Member</th><th>Behavior</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>showUserLocation(animated: Boolean = true)</code></td><td>Shows the puck; <code>animated</code> recenters once shortly after, skipped when no fix exists yet.</td></tr>
+        <tr><td><code>setUserTracking(mode: UserTrackingMode)</code></td><td>Starts following; <code>FOLLOW_WITH_HEADING</code> also rotates with the compass. Zooms to 17 when enabling.</td></tr>
+        <tr><td><code>stopUserTracking()</code></td><td>Detaches the camera from the puck.</td></tr>
+        <tr><td><code>recenterOnUser(zoom: Double = 17.0)</code></td><td>One-shot animate to the user. No-op before the first fix.</td></tr>
+        <tr><td><code>userLocation: Coordinate?</code></td><td>Most recent fix, <code>null</code> before the first one.</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+<pre class="code">controller.showUserLocation()
+controller.setUserTracking(UserTrackingMode.FOLLOW)
+controller.onCameraChange { controller.stopUserTracking() }   <span class="cm">// exit follow when the user pans</span></pre>
+
+    <p>The puck and tracking mode are restored automatically after style and theme switches. Geofencing
+    and track recording live in <a href="location-and-tracking.html">Location &amp; Tracking</a>.</p>
+
+    <h2 id="snapshots">Snapshots</h2>
+
+    <p><code>snapshot(width: Int? = null, height: Int? = null, callback: (Bitmap?) -&gt; Unit)</code> renders the
+    current viewport (style plus camera) to a <code>Bitmap</code>, for trip receipts and share sheets:</p>
+
+<pre class="code">controller.snapshot { bitmap <span class="kw">-&gt;</span>
+    <span class="kw">if</span> (bitmap != <span class="kw">null</span>) share(bitmap)
+}
+controller.snapshot(width = 600, height = 400) { bitmap <span class="kw">-&gt;</span> }</pre>
+
+    <p>Size defaults to the current view size. The callback receives <code>null</code> when the view has zero size
+    or the render fails. The snapshotter re-fetches tiles, so completion can take a moment; snapshots
+    still in flight are cancelled when the map view leaves the composition.</p>
+
+    <h2 id="see-also">See also</h2>
+
+    <ul>
+      <li><a href="getting-started.html">Getting Started</a> - install, permissions, first map</li>
+      <li><a href="configuration.html">Configuration</a> - token, language, hosts, fallback</li>
+      <li><a href="annotations.html">Annotations &amp; Overlays</a> - markers, shapes, zones, overlays, callouts</li>
+      <li><a href="location-and-tracking.html">Location &amp; Tracking</a> - the puck, geofencing, track recording</li>
+      <li><a href="routing-and-navigation.html">Routing &amp; Navigation</a> - fetching and drawing routes, <code>fitRoute</code> input</li>
+      <li><a href="error-handling.html">Error Handling</a> - threading rules, suspend vs. callback conventions</li>
+    </ul>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-in">
+    YarrowMapSDK for Android &middot; Apache-2.0 License &middot; <a href="index.html">Documentation home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var s=document.getElementById("sidebar"),t=document.querySelector(".nav-toggle");
+  var a=s.querySelector('a[href="map-and-camera.html"]');if(a)a.classList.add("active");
+  t.addEventListener("click",function(){var o=s.classList.toggle("open");t.setAttribute("aria-expanded",o?"true":"false")});
+})();
+</script>
+</body>
+</html>

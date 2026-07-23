@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting Started - YarrowMapSDK</title>
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html"><span class="logo-dot">Y</span>YarrowMapSDK</a>
+    <span class="topbar-sub">&middot; Android</span>
+    <div class="topbar-links">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/inagamjanov/yarrow-map-sdk-android">GitHub</a>
+    </div>
+    <button class="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Guides</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" data-active="getting-started.html" aria-label="Guides">
+    <div class="side-label">Guides</div>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="configuration.html">Configuration</a>
+    <a href="map-and-camera.html">Map &amp; Camera</a>
+    <a href="annotations.html">Annotations &amp; Overlays</a>
+    <a href="search-and-geocoding.html">Search &amp; Geocoding</a>
+    <a href="routing-and-navigation.html">Routing &amp; Navigation</a>
+    <a href="location-and-tracking.html">Location &amp; Tracking</a>
+    <a href="offline-maps.html">Offline Maps</a>
+    <a href="map-editor.html">Map Editor</a>
+    <a href="error-handling.html">Error Handling</a>
+    <a href="features.html">Features</a>
+    <a href="migration-guide.html">Migration Guide</a>
+  </nav>
+
+  <main>
+    <span class="kicker">Guide</span>
+    <h1 id="getting-started">Getting Started</h1>
+    <p class="sub">This guide takes you from an empty project to a rendered map with a working service call:
+    add the dependency, declare permissions, configure the token, show a map, run a search.</p>
+
+    <h2 id="requirements">Requirements</h2>
+    <ul>
+      <li>Android <strong>8.0+ (API 26)</strong>, <code>compileSdk 35</code></li>
+      <li>Kotlin <strong>2.0</strong>, Jetpack Compose</li>
+      <li>A Yarrow project key (<code>yarrow_live_sk_...</code>)</li>
+    </ul>
+
+    <h2 id="1-add-the-dependency">1. Add the dependency</h2>
+    <p>The SDK is published to <strong>Maven Central</strong>. No token, no extra repository setup:</p>
+
+<pre class="code"><span class="cm">// app/build.gradle.kts</span>
+dependencies {
+    implementation(<span class="str">"io.github.inagamjanov:yarrow-map-sdk:2.0.0"</span>)
+}</pre>
+
+    <p>Make sure <code>mavenCentral()</code> is in your repository list (it is in every default Android
+    project template):</p>
+
+<pre class="code"><span class="cm">// settings.gradle.kts</span>
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}</pre>
+
+    <p>The Maven group id is <code>io.github.inagamjanov</code>, but the Kotlin package is unchanged: all
+    imports stay <code>uz.yarrow.map_sdk.*</code>.</p>
+
+    <h2 id="2-declare-permissions">2. Declare permissions</h2>
+
+<pre class="code"><span class="cm">&lt;!-- AndroidManifest.xml --&gt;</span>
+&lt;uses-permission android:name=<span class="str">"android.permission.INTERNET"</span> /&gt;
+
+<span class="cm">&lt;!-- Only if you use the user-location puck / follow modes: --&gt;</span>
+&lt;uses-permission android:name=<span class="str">"android.permission.ACCESS_FINE_LOCATION"</span> /&gt;
+&lt;uses-permission android:name=<span class="str">"android.permission.ACCESS_COARSE_LOCATION"</span> /&gt;</pre>
+
+    <p>The SDK never requests permissions itself. Request location permission from your own UI
+    before calling <code>showUserLocation()</code>; without a granted fine or coarse location permission
+    the call is a no-op that logs a warning.</p>
+
+    <h2 id="3-configure-the-sdk">3. Configure the SDK</h2>
+    <p>Call <code>YarrowMaps.configure</code> once, before any map or manager is used, typically in
+    <code>Application.onCreate</code>:</p>
+
+<pre class="code"><span class="kw">import</span> android.app.Application
+<span class="kw">import</span> uz.yarrow.map_sdk.core.YarrowMaps
+
+<span class="kw">class</span> App : Application() {
+    <span class="kw">override</span> <span class="kw">fun</span> onCreate() {
+        <span class="kw">super</span>.onCreate()
+        YarrowMaps.configure(accessToken = <span class="str">"yarrow_live_sk_..."</span>)
+    }
+}</pre>
+
+    <p>Register the class in the manifest (<code>&lt;application android:name=".App" ...&gt;</code>) if you have
+    not already. Calling a service manager before <code>configure</code> fails with
+    <code>YarrowError.NotConfigured</code>, whose message names the missing call, so a forgotten token
+    fails fast instead of as an opaque auth error on every request.</p>
+
+    <p>The overload above also accepts <code>language</code> (<code>"ru"</code> default, <code>"uz"</code>, <code>"en"</code>) and a
+    <code>fallback</code> policy; the full <code>Configuration</code> form adds custom hosts. See
+    <a href="configuration.html">Configuration</a>.</p>
+
+    <h2 id="4-show-your-first-map">4. Show your first map</h2>
+    <p><code>YarrowMapView</code> is a composable. It renders the map and calls <code>onReady</code> exactly once, when
+    the map and its style have loaded, handing you a <code>YarrowMapController</code> to drive the map
+    imperatively:</p>
+
+<pre class="code"><span class="kw">import</span> android.util.Log
+<span class="kw">import</span> androidx.compose.foundation.layout.fillMaxSize
+<span class="kw">import</span> androidx.compose.runtime.Composable
+<span class="kw">import</span> androidx.compose.runtime.getValue
+<span class="kw">import</span> androidx.compose.runtime.mutableStateOf
+<span class="kw">import</span> androidx.compose.runtime.remember
+<span class="kw">import</span> androidx.compose.runtime.setValue
+<span class="kw">import</span> androidx.compose.ui.Modifier
+<span class="kw">import</span> uz.yarrow.map_sdk.map.CameraPosition
+<span class="kw">import</span> uz.yarrow.map_sdk.map.MapTheme
+<span class="kw">import</span> uz.yarrow.map_sdk.map.StyleMode
+<span class="kw">import</span> uz.yarrow.map_sdk.map.YarrowMapController
+<span class="kw">import</span> uz.yarrow.map_sdk.map.YarrowMapView
+<span class="kw">import</span> uz.yarrow.map_sdk.model.Coordinate
+
+@Composable
+<span class="kw">fun</span> MapScreen() {
+    <span class="kw">var</span> controller <span class="kw">by</span> remember { mutableStateOf&lt;YarrowMapController?&gt;(<span class="kw">null</span>) }
+
+    YarrowMapView(
+        modifier = Modifier.fillMaxSize(),
+        styleMode = StyleMode.STANDARD,
+        theme = MapTheme.LIGHT,
+        initialCamera = CameraPosition(center = Coordinate(41.311, 69.280), zoom = 13.0),
+    ) { map <span class="kw">-&gt;</span>
+        controller = map
+        map.onTap { coordinate <span class="kw">-&gt;</span> Log.d(<span class="str">"map"</span>, <span class="str">"tapped $coordinate"</span>) }
+    }
+}</pre>
+
+    <p>All parameters have defaults; the minimal form is <code>YarrowMapView { controller -&gt; ... }</code>.</p>
+
+    <table>
+      <thead>
+        <tr><th>Parameter</th><th>Type</th><th>Default</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>modifier</code></td>
+          <td><code>Modifier</code></td>
+          <td><code>Modifier</code></td>
+          <td>The view fills its container.</td>
+        </tr>
+        <tr>
+          <td><code>styleMode</code></td>
+          <td><code>StyleMode</code></td>
+          <td><code>STANDARD</code></td>
+          <td><code>STANDARD</code>, <code>SATELLITE</code>, or <code>HYBRID</code>. Changing it on recomposition applies the new style.</td>
+        </tr>
+        <tr>
+          <td><code>theme</code></td>
+          <td><code>MapTheme</code></td>
+          <td><code>LIGHT</code></td>
+          <td><code>LIGHT</code> or <code>DARK</code>. Changing it on recomposition applies the new theme.</td>
+        </tr>
+        <tr>
+          <td><code>initialCamera</code></td>
+          <td><code>CameraPosition</code></td>
+          <td><code>CameraPosition.TASHKENT</code></td>
+          <td>Initial-only. Move the camera afterwards through the controller.</td>
+        </tr>
+        <tr>
+          <td><code>gestures</code></td>
+          <td><code>GestureOptions</code></td>
+          <td><code>GestureOptions()</code></td>
+          <td>Zoom, scroll, and rotate on; pitch off. Changing it on recomposition applies.</td>
+        </tr>
+        <tr>
+          <td><code>onReady</code></td>
+          <td><code>(YarrowMapController) -&gt; Unit</code></td>
+          <td>required</td>
+          <td>Called once when the map and style are loaded.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Keep the controller reference and drive the map through it: everything you add (markers,
+    shapes, routes) is registered by the controller and re-rendered automatically after every
+    style or theme switch. Lifecycle is handled internally; there is no <code>onCreate</code>/<code>onDestroy</code>
+    forwarding to write.</p>
+
+    <h2 id="5-call-a-service">5. Call a service</h2>
+    <p>Service managers (<code>SearchManager</code>, <code>RoutingManager</code>, <code>GeocodingManager</code>, ...) are
+    stateless and cheap; create them where needed. They read the global configuration at call
+    time, so a token rotation or language switch applies to the next request.</p>
+
+    <p>Operations are suspend functions; the most common ones also have a callback overload.
+    The suspend form throws <code>YarrowError</code> on failure:</p>
+
+<pre class="code"><span class="kw">import</span> android.util.Log
+<span class="kw">import</span> androidx.lifecycle.ViewModel
+<span class="kw">import</span> androidx.lifecycle.viewModelScope
+<span class="kw">import</span> kotlinx.coroutines.launch
+<span class="kw">import</span> uz.yarrow.map_sdk.core.YarrowError
+<span class="kw">import</span> uz.yarrow.map_sdk.map.YarrowMapController
+<span class="kw">import</span> uz.yarrow.map_sdk.service.SearchManager
+<span class="kw">import</span> uz.yarrow.map_sdk.service.SearchOptions
+
+<span class="kw">class</span> MapViewModel : ViewModel() {
+    <span class="kw">fun</span> findCoffee(controller: YarrowMapController) {
+        viewModelScope.launch {
+            <span class="kw">try</span> {
+                <span class="kw">val</span> page = SearchManager().search(
+                    <span class="str">"coffee"</span>,
+                    SearchOptions(near = controller.camera.center),
+                )
+                controller.showPlaces(page.results)
+            } <span class="kw">catch</span> (e: YarrowError) {
+                Log.e(<span class="str">"search"</span>, e.message ?: <span class="str">"search failed"</span>)
+            }
+        }
+    }
+}</pre>
+
+    <p>The callback form takes the same arguments plus a trailing callback and delivers a
+    <code>YarrowResult</code> on the main thread:</p>
+
+<pre class="code">SearchManager().search(<span class="str">"coffee"</span>) { result <span class="kw">-&gt;</span>
+    result
+        .onSuccess { page <span class="kw">-&gt;</span> controller.showPlaces(page.results) }
+        .onFailure { error <span class="kw">-&gt;</span> Log.e(<span class="str">"search"</span>, error.message ?: <span class="str">"search failed"</span>) }
+}</pre>
+
+    <p><code>showPlaces</code> renders the results as a clustered marker group with the default POI pin. See
+    <a href="search-and-geocoding.html">Search &amp; Geocoding</a> for options and the other search operations,
+    and <a href="error-handling.html">Error Handling</a> for the <code>YarrowError</code> cases.</p>
+
+    <h2 id="run-the-sample-app">Run the sample app</h2>
+    <p>The repo at <a href="https://github.com/inagamjanov/yarrow-map-sdk-android">github.com/inagamjanov/yarrow-map-sdk-android</a>
+    ships a runnable <code>:app</code> module that exercises every SDK feature from a categorized demo sheet:
+    markers, clustering, shapes, zones, GeoJSON, heatmaps, ground overlays, routing, marker animation,
+    dragging, geofencing, offline download, stop-order optimization, and more, plus a live search bar
+    and quick-action buttons for locate/zoom/style.</p>
+
+    <ol>
+      <li>
+        <p>Add your key to the git-ignored <code>local.properties</code> at the repo root:</p>
+<pre class="code">yarrow.accessToken=yarrow_live_sk_...</pre>
+        <p>The build script injects it as a <code>BuildConfig</code> field, so it never lands in version
+        control.</p>
+      </li>
+      <li>
+        <p>Build and install:</p>
+<pre class="code">./gradlew :app:installDebug</pre>
+      </li>
+    </ol>
+
+    <h2 id="see-also">See also</h2>
+    <ul>
+      <li><a href="configuration.html">Configuration</a>: language, hosts, gateway/GIS fallback, token rotation</li>
+      <li><a href="map-and-camera.html">Map &amp; Camera</a>: camera moves, fitting, constraints, events, snapshots</li>
+      <li><a href="annotations.html">Annotations &amp; Overlays</a>: markers, clustering, shapes, zones, heatmaps</li>
+      <li><a href="search-and-geocoding.html">Search &amp; Geocoding</a> and <a href="routing-and-navigation.html">Routing &amp; Navigation</a></li>
+      <li><a href="error-handling.html">Error Handling</a>: <code>YarrowError</code>, <code>YarrowResult</code>, threading conventions</li>
+      <li><a href="index.html">Documentation index</a></li>
+    </ul>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-in">
+    YarrowMapSDK for Android &middot; Apache-2.0 License &middot; <a href="index.html">Documentation home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var s=document.getElementById("sidebar"),t=document.querySelector(".nav-toggle");
+  var a=s.querySelector('a[href="getting-started.html"]');if(a)a.classList.add("active");
+  t.addEventListener("click",function(){var o=s.classList.toggle("open");t.setAttribute("aria-expanded",o?"true":"false")});
+})();
+</script>
+</body>
+</html>

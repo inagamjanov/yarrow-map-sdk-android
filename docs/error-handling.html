@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Error Handling - YarrowMapSDK</title>
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html"><span class="logo-dot">Y</span>YarrowMapSDK</a>
+    <span class="topbar-sub">&middot; Android</span>
+    <div class="topbar-links">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/inagamjanov/yarrow-map-sdk-android">GitHub</a>
+    </div>
+    <button class="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Guides</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" data-active="error-handling.html" aria-label="Guides">
+    <div class="side-label">Guides</div>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="configuration.html">Configuration</a>
+    <a href="map-and-camera.html">Map &amp; Camera</a>
+    <a href="annotations.html">Annotations &amp; Overlays</a>
+    <a href="search-and-geocoding.html">Search &amp; Geocoding</a>
+    <a href="routing-and-navigation.html">Routing &amp; Navigation</a>
+    <a href="location-and-tracking.html">Location &amp; Tracking</a>
+    <a href="offline-maps.html">Offline Maps</a>
+    <a href="map-editor.html">Map Editor</a>
+    <a href="error-handling.html">Error Handling</a>
+    <a href="features.html">Features</a>
+    <a href="migration-guide.html">Migration Guide</a>
+  </nav>
+
+  <main>
+<p class="kicker">Guide</p>
+<h1 id="error-handling">Error Handling</h1>
+
+<p class="sub">Every service failure in the SDK surfaces as a <code>YarrowError</code> (<code>uz.yarrow.map_sdk.core</code>). The
+suspend API throws it; the callback API delivers it inside a <code>YarrowResult.Failure</code>
+(<code>uz.yarrow.map_sdk.support</code>). <code>YarrowError</code> is a sealed class that extends <code>Exception</code>, so a
+<code>when</code> over it is exhaustive, and <code>message</code> is always human-presentable: you can show it in UI
+directly.</p>
+
+<h2 id="suspend-api-trycatch">Suspend API: try/catch</h2>
+
+<p>Every manager's primary API is <code>suspend</code> (<code>OfflineMapManager</code>, which is callback-only, is the one
+exception). Call it from a coroutine and catch <code>YarrowError</code>.
+Network I/O runs on <code>Dispatchers.IO</code> internally, so launching from the main thread is fine:</p>
+
+<pre class="code"><span class="kw">import</span> uz.yarrow.map_sdk.core.YarrowError
+<span class="kw">import</span> uz.yarrow.map_sdk.service.RoutingManager
+
+viewModelScope.launch {
+    <span class="kw">try</span> {
+        <span class="kw">val</span> route = RoutingManager().route(from = pickup, to = dropoff)
+        controller.drawRoute(route)
+    } <span class="kw">catch</span> (e: YarrowError) {
+        <span class="kw">when</span> (e) {
+            <span class="kw">is</span> YarrowError.NotConfigured -&gt; {}  <span class="cm">// configure() was never called; fix at startup</span>
+            <span class="kw">is</span> YarrowError.InvalidURL    -&gt; {}  <span class="cm">// bad hosts override; fix the configuration</span>
+            <span class="kw">is</span> YarrowError.Network       -&gt; {}  <span class="cm">// offline / timeout; offer a retry (e.detail)</span>
+            <span class="kw">is</span> YarrowError.Http          -&gt; {}  <span class="cm">// server rejected it; e.status, e.serverMessage</span>
+            <span class="kw">is</span> YarrowError.Decoding      -&gt; {}  <span class="cm">// 2xx body did not match the model; e.detail</span>
+            <span class="kw">is</span> YarrowError.NoResults     -&gt; {}  <span class="cm">// succeeded but empty; show an empty state</span>
+            <span class="kw">is</span> YarrowError.Unsupported   -&gt; {}  <span class="cm">// input the SDK refuses; e.detail</span>
+        }
+        show(e.message)                         <span class="cm">// always presentable</span>
+    }
+}
+</pre>
+
+<h2 id="callback-api-yarrowresult">Callback API: <code>YarrowResult</code></h2>
+
+<p>Callback overloads exist for call sites without coroutines. They deliver a <code>YarrowResult&lt;T&gt;</code> on
+the main thread:</p>
+
+<pre class="code"><span class="kw">import</span> uz.yarrow.map_sdk.service.RoutingManager
+
+RoutingManager().route(from = pickup, to = dropoff) { result -&gt;
+    result
+        .onSuccess { route -&gt; controller.drawRoute(route) }
+        .onFailure { error -&gt; show(error.message) }
+}
+</pre>
+
+<p><code>YarrowResult&lt;T&gt;</code> is a sealed class with two cases and two chaining helpers:</p>
+
+<table>
+<thead>
+<tr><th>Member</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Success(value: T)</code></td><td>The call succeeded; <code>value</code> is what the suspend form would return.</td></tr>
+<tr><td><code>Failure(error: YarrowError)</code></td><td>The call failed; <code>error</code> is what the suspend form would throw.</td></tr>
+<tr><td><code>onSuccess { value -&gt; ... }</code></td><td>Runs the block when this is <code>Success</code>. Returns the result, so calls chain.</td></tr>
+<tr><td><code>onFailure { error -&gt; ... }</code></td><td>Runs the block when this is <code>Failure</code>. Returns the result, so calls chain.</td></tr>
+</tbody>
+</table>
+
+<p>A plain <code>when</code> works too and is exhaustive:</p>
+
+<pre class="code"><span class="kw">when</span> (result) {
+    <span class="kw">is</span> YarrowResult.Success -&gt; render(result.value)
+    <span class="kw">is</span> YarrowResult.Failure -&gt; show(result.error.message)
+}
+</pre>
+
+<p>The callback bridge maps any non-<code>YarrowError</code> exception escaping the underlying suspend call to
+<code>YarrowError.Network(message)</code>, so a callback only ever sees <code>YarrowError</code> values.</p>
+
+<h3 id="which-calls-have-callback-overloads">Which calls have callback overloads</h3>
+
+<table>
+<thead>
+<tr><th>Class</th><th>Callback overloads</th></tr>
+</thead>
+<tbody>
+<tr><td><code>SearchManager</code></td><td><code>search</code>, <code>placeDetail</code></td></tr>
+<tr><td><code>GeocodingManager</code></td><td><code>reverse</code></td></tr>
+<tr><td><code>RoutingManager</code></td><td><code>route(from, to, profile)</code></td></tr>
+<tr><td><code>WeatherManager</code></td><td><code>forecast</code></td></tr>
+<tr><td><code>TransitManager</code></td><td><code>busArrivals</code></td></tr>
+<tr><td><code>MapEditorManager</code></td><td><code>reportIncident</code>, <code>mySuggestions</code></td></tr>
+<tr><td><code>YarrowMapController</code></td><td><code>addRoute</code></td></tr>
+<tr><td><code>OfflineMapManager</code></td><td><code>download</code>, <code>regions</code>, <code>delete</code> (callback-only; no suspend form)</td></tr>
+</tbody>
+</table>
+
+<p><code>controller.snapshot(width, height) { bitmap -&gt; ... }</code> is the one callback that does not use
+<code>YarrowResult</code>: it delivers a <code>Bitmap?</code>, with <code>null</code> on a zero-sized view or a render failure.</p>
+
+<h2 id="yarrowerror-reference"><code>YarrowError</code> reference</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Case</th><th>Payload</th><th>Raised when</th></tr>
+</thead>
+<tbody>
+<tr><td><code>NotConfigured</code></td><td>none</td><td>Any service call before <code>YarrowMaps.configure(accessToken = ...)</code>.</td></tr>
+<tr><td><code>InvalidURL</code></td><td>none</td><td>The request URL cannot be built, in practice a malformed custom <code>hosts</code> value.</td></tr>
+<tr><td><code>Network</code></td><td><code>detail: String</code></td><td>Transport failure: no connectivity, DNS failure, or a timeout (the client uses 30 s connect/read/write timeouts). Also wraps unexpected exceptions in the callback bridge and MapLibre errors in <code>OfflineMapManager</code>.</td></tr>
+<tr><td><code>Http</code></td><td><code>status: Int</code>, <code>serverMessage: String?</code></td><td>Non-2xx response, or a 2xx envelope that reported <code>success: false</code> (then <code>status</code> is 200). <code>serverMessage</code> is extracted from the body's <code>detail</code> or <code>message</code> field when present; <code>message</code> falls back to <code>"HTTP error &lt;status&gt;."</code>.</td></tr>
+<tr><td><code>Decoding</code></td><td><code>detail: String</code></td><td>A 2xx body that does not match the expected model. Also thrown by <code>controller.addGeoJson</code> for an invalid GeoJSON document.</td></tr>
+<tr><td><code>NoResults</code></td><td>none</td><td>The call succeeded but there is nothing to return: <code>RoutingManager.route</code> with zero legs, <code>SearchManager.boundary</code> with no ring, <code>MapEditorManager.suggestion(id)</code> or <code>suggestionCount()</code> with an empty response, <code>OfflineMapManager.delete</code> with an unknown region id.</td></tr>
+<tr><td><code>Unsupported</code></td><td><code>detail: String</code></td><td>Input the SDK refuses up front: <code>route</code> with fewer than two waypoints, <code>DistanceMatrixManager.optimizeOrder</code> with more than 10 stops, an offline download that exceeds the tile limit.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Two decoding details worth knowing:</p>
+
+<ul>
+<li>Some gateway endpoints wrap payloads in a <code>{ success, message, data }</code> envelope. A 2xx response
+carrying <code>success: false</code> is a failure: it surfaces as <code>Http</code> with <code>status = 200</code> and the
+server's message in <code>serverMessage</code>. It is the server's definitive answer, so it does not
+trigger the GIS fallback (below); only real decode failures do. This is the one case where a
+surfaced <code>Http.status</code> can be inside the 2xx range.</li>
+<li>A blank 2xx body is treated as success (some mutating endpoints answer <code>200</code> with no content),
+not as a <code>Decoding</code> error.</li>
+</ul>
+
+<h2 id="apis-that-return-null-instead-of-throwing">APIs that return <code>null</code> instead of throwing</h2>
+
+<p>Where absence is a normal outcome, the API returns <code>null</code> rather than raising <code>NoResults</code>:</p>
+
+<table>
+<thead>
+<tr><th>API</th><th><code>null</code> means</th></tr>
+</thead>
+<tbody>
+<tr><td><code>SearchManager.forwardGeocode(text, near)</code></td><td>No place matches the address string.</td></tr>
+<tr><td><code>GeocodingManager.batchForward</code> / <code>batchReverse</code> items</td><td>That item failed; its index is preserved.</td></tr>
+<tr><td><code>DistanceMatrixManager.matrix</code> cells (<code>distances[i][j]</code>, <code>durations[i][j]</code>)</td><td>That source/destination pair failed.</td></tr>
+<tr><td><code>controller.userLocation</code></td><td>No location fix yet.</td></tr>
+<tr><td><code>controller.zone(containing = c)</code></td><td>No zone contains the point.</td></tr>
+<tr><td><code>Zone(id, coordinates = ...)</code> / <code>Zone(id, center, radius)</code></td><td>Degenerate geometry (fewer than 3 points / radius &lt;= 0).</td></tr>
+<tr><td><code>controller.snapshot</code> bitmap</td><td>Zero-sized view or render failure.</td></tr>
+</tbody>
+</table>
+
+<p>The batch and matrix helpers never fail as a whole: check for <code>null</code> holes instead of catching.</p>
+
+<h2 id="threading">Threading</h2>
+
+<table>
+<thead>
+<tr><th>What</th><th>Where</th></tr>
+</thead>
+<tbody>
+<tr><td>Manager <code>suspend</code> functions</td><td>Call from any dispatcher; network I/O runs on <code>Dispatchers.IO</code> internally.</td></tr>
+<tr><td>Manager callback overloads</td><td>The callback always runs on the <strong>main thread</strong> (an internal <code>Dispatchers.Main</code> scope).</td></tr>
+<tr><td><code>controller.addRoute</code> callback</td><td><strong>Main thread</strong> (the controller's scope is <code>Dispatchers.Main</code>).</td></tr>
+<tr><td><code>OfflineMapManager</code> callbacks</td><td><strong>Main thread</strong>, delivered by MapLibre.</td></tr>
+<tr><td><code>YarrowMapController</code> methods and SDK events</td><td><strong>Main thread</strong>. Compose callbacks and SDK events already arrive there.</td></tr>
+</tbody>
+</table>
+
+<h2 id="errors-and-the-gis-fallback">Errors and the GIS fallback</h2>
+
+<p>Some requests carry a legacy GIS variant of the same call (see
+<a href="configuration.html#fallback-policy">Configuration</a> for which capability uses which host). Under
+<code>FallbackPolicy.AUTOMATIC</code> (the default), such a request transparently retries the GIS variant
+before any error surfaces. The retry triggers on:</p>
+
+<ul>
+<li>any non-2xx HTTP status,</li>
+<li>a 2xx body that fails to decode,</li>
+<li>a transport-level I/O failure.</li>
+</ul>
+
+<p>A 2xx envelope carrying <code>success: false</code> does NOT retry: the server answered, it just said no, and
+that answer surfaces directly as <code>Http(200, serverMessage)</code>.</p>
+
+<p>If the retry also fails, the error you catch describes the GIS attempt. In other words, a thrown
+<code>Decoding</code> or <code>Network</code> (or an <code>Http</code> with a non-2xx status) on a fallback-capable endpoint means
+both hosts failed.</p>
+
+<p><code>NotConfigured</code>, <code>InvalidURL</code>, <code>NoResults</code>, and <code>Unsupported</code> never trigger a retry; they are not
+transport failures. Under <code>GATEWAY_ONLY</code> gateway errors surface directly with no retry; under
+<code>GIS_ONLY</code> fallback-capable requests skip the gateway and go straight to the GIS host.</p>
+
+<h2 id="recommended-handling">Recommended handling</h2>
+
+<table>
+<thead>
+<tr><th>Error</th><th>Typical handling</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Network</code></td><td>Offer a retry; the device may be offline.</td></tr>
+<tr><td><code>Http</code></td><td>Show <code>message</code>; log <code>status</code> and <code>serverMessage</code>. A 401/403 usually means a bad or exhausted access token.</td></tr>
+<tr><td><code>Decoding</code></td><td>Log and report; the backend contract changed.</td></tr>
+<tr><td><code>NoResults</code></td><td>Show an empty state, not an error dialog.</td></tr>
+<tr><td><code>NotConfigured</code>, <code>InvalidURL</code>, <code>Unsupported</code></td><td>Programming errors; fix them at development time rather than handling at runtime.</td></tr>
+</tbody>
+</table>
+
+<p>A compact suspend-side pattern that separates "empty" from "failed":</p>
+
+<pre class="code"><span class="kw">import</span> uz.yarrow.map_sdk.core.YarrowError
+<span class="kw">import</span> uz.yarrow.map_sdk.model.Coordinate
+<span class="kw">import</span> uz.yarrow.map_sdk.model.Route
+<span class="kw">import</span> uz.yarrow.map_sdk.service.RoutingManager
+
+<span class="kw">suspend</span> <span class="kw">fun</span> loadRoute(a: Coordinate, b: Coordinate): Route? =
+    <span class="kw">try</span> {
+        RoutingManager().route(a, b)
+    } <span class="kw">catch</span> (e: YarrowError.NoResults) {
+        <span class="kw">null</span>                        <span class="cm">// "no route found" empty state</span>
+    } <span class="kw">catch</span> (e: YarrowError) {
+        showError(e.message)        <span class="cm">// presentable as-is</span>
+        <span class="kw">null</span>
+    }
+</pre>
+
+<h2 id="see-also">See also</h2>
+
+<ul>
+<li><a href="configuration.html">Configuration</a> - fallback policy, hosts, runtime token rotation</li>
+<li><a href="getting-started.html">Getting Started</a> - install (<code>io.github.inagamjanov:yarrow-map-sdk:2.0.0</code>) and first map</li>
+<li><a href="search-and-geocoding.html">Search &amp; Geocoding</a> - batch helpers and their <code>null</code> holes</li>
+<li><a href="routing-and-navigation.html">Routing &amp; Navigation</a> - <code>route</code>, <code>addRoute</code>, the distance matrix</li>
+<li><a href="offline-maps.html">Offline Maps</a> - the callback-only offline manager</li>
+<li><a href="map-editor.html">Map Editor</a> - user-authorized calls and their error behavior</li>
+</ul>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-in">
+    YarrowMapSDK for Android &middot; Apache-2.0 License &middot; <a href="index.html">Documentation home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var s=document.getElementById("sidebar"),t=document.querySelector(".nav-toggle");
+  var a=s.querySelector('a[href="error-handling.html"]');if(a)a.classList.add("active");
+  t.addEventListener("click",function(){var o=s.classList.toggle("open");t.setAttribute("aria-expanded",o?"true":"false")});
+})();
+</script>
+</body>
+</html>

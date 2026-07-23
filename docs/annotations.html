@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annotations &amp; Overlays - YarrowMapSDK</title>
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html"><span class="logo-dot">Y</span>YarrowMapSDK</a>
+    <span class="topbar-sub">&middot; Android</span>
+    <div class="topbar-links">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/inagamjanov/yarrow-map-sdk-android">GitHub</a>
+    </div>
+    <button class="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Guides</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" data-active="annotations.html" aria-label="Guides">
+    <div class="side-label">Guides</div>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="configuration.html">Configuration</a>
+    <a href="map-and-camera.html">Map &amp; Camera</a>
+    <a href="annotations.html">Annotations &amp; Overlays</a>
+    <a href="search-and-geocoding.html">Search &amp; Geocoding</a>
+    <a href="routing-and-navigation.html">Routing &amp; Navigation</a>
+    <a href="location-and-tracking.html">Location &amp; Tracking</a>
+    <a href="offline-maps.html">Offline Maps</a>
+    <a href="map-editor.html">Map Editor</a>
+    <a href="error-handling.html">Error Handling</a>
+    <a href="features.html">Features</a>
+    <a href="migration-guide.html">Migration Guide</a>
+  </nav>
+
+  <main>
+<p class="kicker">Guide</p>
+<h1 id="annotations--overlays">Annotations &amp; Overlays</h1>
+
+<p class="sub">Everything you add through <code>YarrowMapController</code> lives in an internal registry and is re-rendered
+automatically when the base style or theme changes. Add an annotation once and switch styles
+freely; the SDK restores it into the new style.</p>
+
+<p>Two conventions apply across all annotation types:</p>
+
+<ul>
+  <li><strong>Ids are the identity.</strong> Adding an annotation whose <code>id</code> already exists replaces (or, for
+  single markers, updates in place) the existing one. Removing is always by id.</li>
+  <li><strong><code>clearAll()</code> wipes every SDK-added annotation</strong> (markers, groups, shapes, zones, GeoJSON,
+  heatmaps, image overlays, and drawn routes) and stops track playback. Custom raster tile
+  layers are the one exception; see <a href="#raster-tile-layers">Raster tile layers</a>.</li>
+</ul>
+
+<p>All annotation types are in <code>uz.yarrow.map_sdk.map.annotations</code>.</p>
+
+<h2 id="markers">Markers</h2>
+
+<p>A <code>Marker</code> pairs a ready <code>Bitmap</code> with a coordinate. Adding a marker whose <code>id</code> already exists
+updates it in place (position, rotation, label, and so on), so you can reuse one id for a single
+"selected" pin.</p>
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>id</code></td><td><code>String</code></td><td>required</td><td>Unique id. Re-adding the same id updates the marker in place.</td></tr>
+    <tr><td><code>image</code></td><td><code>Bitmap</code></td><td>required</td><td>The marker icon, rendered at 1:1 pixel size.</td></tr>
+    <tr><td><code>coordinate</code></td><td><code>Coordinate</code></td><td>required</td><td>Where the marker sits.</td></tr>
+    <tr><td><code>rotation</code></td><td><code>Float</code></td><td><code>0f</code></td><td>Icon rotation in degrees clockwise.</td></tr>
+    <tr><td><code>anchor</code></td><td><code>MarkerAnchor</code></td><td><code>CENTER</code></td><td>Which point of the image is placed on the coordinate.</td></tr>
+    <tr><td><code>rotatesWithMap</code></td><td><code>Boolean</code></td><td><code>false</code></td><td><code>true</code> aligns rotation with the map (vehicles); <code>false</code> keeps it screen-aligned.</td></tr>
+    <tr><td><code>allowsOverlap</code></td><td><code>Boolean</code></td><td><code>true</code></td><td><code>false</code> lets the renderer hide the icon when it collides with others.</td></tr>
+    <tr><td><code>label</code></td><td><code>MarkerLabel?</code></td><td><code>null</code></td><td>Optional text rendered beneath the icon.</td></tr>
+    <tr><td><code>popIn</code></td><td><code>Boolean</code></td><td><code>false</code></td><td>Grows the marker from its anchor when first added (about 0.26 s, ease-out-back). Initial add only; updates and style-switch restores render at full size.</td></tr>
+    <tr><td><code>draggable</code></td><td><code>Boolean</code></td><td><code>false</code></td><td>Long-press picks the marker up; see <a href="#draggable-markers">Draggable markers</a>.</td></tr>
+  </tbody>
+</table>
+
+<p><code>MarkerAnchor</code> values: <code>CENTER</code>, <code>TOP</code>, <code>BOTTOM</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>TOP_LEFT</code>, <code>TOP_RIGHT</code>,
+<code>BOTTOM_LEFT</code>, <code>BOTTOM_RIGHT</code>. The anchor names the part of the image that sits on the
+coordinate: use <code>BOTTOM</code> for pin shapes so the tip touches the point.</p>
+
+<p><code>MarkerLabel(text, textColor = "#1A1A1A", haloColor = "#FFFFFF", fontSize = 12.0)</code>. The halo
+keeps text legible over any base map.</p>
+
+<pre class="code">controller.addMarker(
+    Marker(
+        id = <span class="str">"selected"</span>,
+        image = pinBitmap,                      <span class="cm">// android.graphics.Bitmap</span>
+        coordinate = Coordinate(41.31, 69.28),
+        anchor = MarkerAnchor.BOTTOM,
+        label = MarkerLabel(<span class="str">"Chorsu Bazaar"</span>),
+        popIn = <span class="kw">true</span>,
+    )
+)
+controller.addMarkers(listOf(pin1, pin2))
+
+controller.onMarkerTap { marker -&gt; select(marker.id) }
+
+controller.removeMarker(<span class="str">"selected"</span>)
+controller.removeAllMarkers()</pre>
+
+<p>To move a marker instantly, add it again with the same id and a new coordinate. To move it
+smoothly, use <code>animateMarker</code>.</p>
+
+<h3 id="animated-movement-vehicles">Animated movement (vehicles)</h3>
+
+<pre class="code"><span class="kw">fun</span> animateMarker(
+    id: String,
+    to: Coordinate,
+    durationMs: Long = 1_000,
+    rotateAlongPath: Boolean = <span class="kw">false</span>,
+    completion: (() -&gt; Unit)? = <span class="kw">null</span>,
+)</pre>
+
+<p>Glides the marker to <code>to</code> over <code>durationMs</code>. With <code>rotateAlongPath = true</code> the icon also rotates
+to the direction of travel; pair it with <code>rotatesWithMap = true</code> on the marker so the rotation
+stays map-aligned. A call for an unknown id does nothing.</p>
+
+<p>Repeated calls supersede the running animation and continue from the current position, so you
+can feed it live driver positions as they arrive. <code>completion</code> runs only when the glide finishes;
+it is skipped when a later call supersedes it or the marker is removed.</p>
+
+<pre class="code">controller.addMarker(Marker(id = <span class="str">"car"</span>, image = carBitmap, coordinate = start, rotatesWithMap = <span class="kw">true</span>))
+controller.animateMarker(<span class="str">"car"</span>, to = next, durationMs = 1_000, rotateAlongPath = <span class="kw">true</span>) {
+    <span class="cm">// arrived at `next`</span>
+}</pre>
+
+<h3 id="track-playback">Track playback</h3>
+
+<pre class="code"><span class="kw">fun</span> playTrack(
+    track: List&lt;Coordinate&gt;,
+    durationMs: Long = 10_000,
+    image: Bitmap? = <span class="kw">null</span>,
+    markerId: String = <span class="str">"yarrow-track-puck"</span>,
+    onProgress: ((Double) -&gt; Unit)? = <span class="kw">null</span>,
+    completion: (() -&gt; Unit)? = <span class="kw">null</span>,
+)</pre>
+
+<p>Replays a recorded track by gliding a puck marker along it (fleet history, trip review). Speed is
+uniform in meters, not per-vertex, so dense GPS segments do not slow the puck down. The puck
+rotates to the direction of travel. <code>onProgress</code> receives 0..1 as playback advances.</p>
+
+<p>Tracks with fewer than 2 points or zero length are ignored. When <code>image</code> is <code>null</code> a bundled
+puck icon is used. The puck is a regular marker under <code>markerId</code>; it stays on the map after
+playback until you call <code>removeMarker(markerId)</code>.</p>
+
+<pre class="code">controller.playTrack(
+    track = recordedCoordinates,
+    durationMs = 8_000,
+    onProgress = { fraction -&gt; progressBar.progress = (fraction * 100).toInt() },
+    completion = { showSummary() },
+)
+controller.stopTrackPlayback()   <span class="cm">// cancels playback; completion is not called</span></pre>
+
+<h3 id="draggable-markers">Draggable markers</h3>
+
+<p>Long-press picks a <code>draggable = true</code> marker up, dragging moves it, releasing drops it. Map
+panning is suspended for the duration of the drag. The classic pickup-pin adjustment:</p>
+
+<pre class="code">controller.addMarker(Marker(id = <span class="str">"pickup"</span>, image = pinBitmap, coordinate = position, draggable = <span class="kw">true</span>))
+controller.onMarkerDragStart { id, coordinate -&gt; }
+controller.onMarkerDrag { id, coordinate -&gt; }       <span class="cm">// fires continuously</span>
+controller.onMarkerDragEnd { id, coordinate -&gt; updatePickup(coordinate) }</pre>
+
+<h2 id="callouts">Callouts</h2>
+
+<p><code>showCallout</code> renders a single white text bubble with a bottom pointer, drawn at runtime (no
+assets needed) and anchored at a coordinate. There is one callout at a time; a second call
+replaces the first.</p>
+
+<pre class="code">controller.showCallout(at = coordinate, text = <span class="str">"Chorsu Bazaar"</span>)
+controller.hideCallout()</pre>
+
+<p>The callout is implemented as a marker under the reserved id <code>"yarrow-callout"</code>; avoid that id
+for your own markers.</p>
+
+<h2 id="marker-groups--clustering">Marker groups &amp; clustering</h2>
+
+<p>For anything beyond a handful of pins, use a <code>MarkerGroup</code>: all items render through one shared
+source and layer set, with data-driven per-item icons and titles, and optional clustering that
+collapses nearby items into count bubbles. Tapping a cluster zooms in far enough to expand it;
+the SDK handles that automatically.</p>
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>id</code></td><td><code>String</code></td><td>required</td><td>Re-adding the same id replaces the whole group.</td></tr>
+    <tr><td><code>items</code></td><td><code>List&lt;Item&gt;</code></td><td>required</td><td>The markers in the group.</td></tr>
+    <tr><td><code>icon</code></td><td><code>Bitmap</code></td><td>required</td><td>Default icon for items that do not name one.</td></tr>
+    <tr><td><code>icons</code></td><td><code>Map&lt;String, Bitmap&gt;</code></td><td><code>emptyMap()</code></td><td>Named icon variants, referenced by <code>Item.icon</code>.</td></tr>
+    <tr><td><code>anchor</code></td><td><code>MarkerAnchor</code></td><td><code>BOTTOM</code></td><td>Applied to every item icon.</td></tr>
+    <tr><td><code>titleStyle</code></td><td><code>MarkerLabel?</code></td><td><code>MarkerLabel("")</code></td><td>Style for item titles drawn under the icons; <code>null</code> hides titles. The label's <code>text</code> is ignored (titles come from each <code>Item.title</code>); only its colors and font size apply.</td></tr>
+    <tr><td><code>clustering</code></td><td><code>Clustering?</code></td><td><code>Clustering()</code></td><td><code>null</code> disables clustering; all items render individually.</td></tr>
+  </tbody>
+</table>
+
+<p><code>MarkerGroup.Item</code>:</p>
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>id</code></td><td><code>String</code></td><td>required</td><td>Item id, echoed back in tap callbacks.</td></tr>
+    <tr><td><code>coordinate</code></td><td><code>Coordinate</code></td><td>required</td><td>Item position.</td></tr>
+    <tr><td><code>title</code></td><td><code>String?</code></td><td><code>null</code></td><td>Drawn below the icon when the group's <code>titleStyle</code> is set.</td></tr>
+    <tr><td><code>icon</code></td><td><code>String?</code></td><td><code>null</code></td><td>Key into the group's <code>icons</code> map; <code>null</code> uses the default <code>icon</code>.</td></tr>
+    <tr><td><code>userInfo</code></td><td><code>Map&lt;String, String&gt;</code></td><td><code>emptyMap()</code></td><td>Arbitrary data echoed back in tap callbacks.</td></tr>
+  </tbody>
+</table>
+
+<p><code>MarkerGroup.Clustering</code>:</p>
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>radius</code></td><td><code>Double</code></td><td><code>50.0</code></td><td>Items within this many screen points collapse into one bubble.</td></tr>
+    <tr><td><code>maxZoom</code></td><td><code>Double</code></td><td><code>14.0</code></td><td>Above this zoom, items always render individually.</td></tr>
+    <tr><td><code>color</code></td><td><code>String</code></td><td><code>"#FE6D00"</code></td><td>Bubble fill color (hex).</td></tr>
+    <tr><td><code>textColor</code></td><td><code>String</code></td><td><code>"#FFFFFF"</code></td><td>Count text color (hex).</td></tr>
+  </tbody>
+</table>
+
+<p><code>MarkerGroup.Clustering.STANDARD</code> is the all-defaults preset.</p>
+
+<pre class="code">controller.addMarkerGroup(
+    MarkerGroup(
+        id = <span class="str">"branches"</span>,
+        items = branches.map { branch -&gt;
+            MarkerGroup.Item(
+                id = branch.code,
+                coordinate = branch.coordinate,
+                title = branch.name,
+                icon = <span class="kw">if</span> (branch.isOpen) <span class="str">"open"</span> <span class="kw">else</span> <span class="str">"closed"</span>,
+                userInfo = mapOf(<span class="str">"code"</span> to branch.code),
+            )
+        },
+        icon = defaultPin,
+        icons = mapOf(<span class="str">"open"</span> to openPin, <span class="str">"closed"</span> to closedPin),
+        anchor = MarkerAnchor.BOTTOM,
+        clustering = MarkerGroup.Clustering.STANDARD,
+    )
+)
+
+controller.onGroupItemTap { groupId, item -&gt; open(item.userInfo[<span class="str">"code"</span>]) }
+
+controller.removeMarkerGroup(<span class="str">"branches"</span>)
+controller.removeAllMarkerGroups()</pre>
+
+<h3 id="showing-search-results-showplaces--clearplaces">Showing search results: showPlaces / clearPlaces</h3>
+
+<p><code>showPlaces</code> turns a list of <code>YPlace</code> (from <a href="search-and-geocoding.html">SearchManager</a>) into a
+clustered marker group in one call:</p>
+
+<pre class="code"><span class="kw">fun</span> showPlaces(
+    places: List&lt;YPlace&gt;,
+    groupId: String = <span class="str">"yarrow-places"</span>,
+    icon: Bitmap? = <span class="kw">null</span>,
+    showTitles: Boolean = <span class="kw">true</span>,
+    clustering: MarkerGroup.Clustering? = MarkerGroup.Clustering.STANDARD,
+)
+
+<span class="kw">fun</span> clearPlaces(groupId: String = <span class="str">"yarrow-places"</span>)</pre>
+
+<p>Places without a coordinate are skipped. Reusing the same <code>groupId</code> replaces the previous set,
+so calling <code>showPlaces</code> again with new results just works. When <code>icon</code> is <code>null</code> the SDK draws
+an orange disc at runtime. Each item carries the place id in <code>userInfo["placeID"]</code>:</p>
+
+<pre class="code"><span class="cm">// In a coroutine scope:</span>
+<span class="kw">val</span> page = SearchManager().search(<span class="str">"coffee"</span>, SearchOptions(near = controller.camera.center))
+controller.showPlaces(page.results)
+
+controller.onGroupItemTap { _, item -&gt;
+    <span class="kw">val</span> placeId = item.userInfo[<span class="str">"placeID"</span>]?.toIntOrNull() ?: <span class="kw">return@onGroupItemTap</span>
+    openDetail(placeId)
+}
+
+controller.clearPlaces()</pre>
+
+<p><code>SearchManager</code> also has a callback overload of <code>search</code> for callers that do not use
+coroutines; see <a href="search-and-geocoding.html">Search &amp; Geocoding</a>.</p>
+
+<h2 id="polylines">Polylines</h2>
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>id</code></td><td><code>String</code></td><td>required</td><td>Re-adding the same id fully replaces the line, including its casing and arrows.</td></tr>
+    <tr><td><code>coordinates</code></td><td><code>List&lt;Coordinate&gt;</code></td><td>required</td><td>The line's vertices. An empty list renders nothing.</td></tr>
+    <tr><td><code>color</code></td><td><code>String</code></td><td><code>"#FE6D00"</code></td><td>Line color (hex).</td></tr>
+    <tr><td><code>width</code></td><td><code>Double</code></td><td><code>5.0</code></td><td>Line width in pixels.</td></tr>
+    <tr><td><code>opacity</code></td><td><code>Double</code></td><td><code>1.0</code></td><td>0..1.</td></tr>
+    <tr><td><code>dashPattern</code></td><td><code>List&lt;Double&gt;?</code></td><td><code>null</code></td><td>Dash and gap lengths in multiples of the line width, e.g. <code>listOf(2.0, 1.0)</code>. <code>null</code> draws a solid line.</td></tr>
+    <tr><td><code>casing</code></td><td><code>Polyline.Casing?</code></td><td><code>null</code></td><td>Outline rendered beneath the main line.</td></tr>
+    <tr><td><code>directionArrows</code></td><td><code>Boolean</code></td><td><code>false</code></td><td>Small white chevrons along the line, pointing in coordinate order (one-way streets, flows).</td></tr>
+  </tbody>
+</table>
+
+<p><code>Polyline.Casing(color = "#FFFFFF", extraWidth = 2.0)</code>: <code>extraWidth</code> is added on each side, so
+the casing is <code>width + extraWidth * 2</code> wide.</p>
+
+<pre class="code">controller.addPolyline(
+    Polyline(
+        id = <span class="str">"path"</span>,
+        coordinates = listOf(a, b, c),
+        color = <span class="str">"#FE6D00"</span>,
+        width = 5.0,
+        dashPattern = listOf(2.0, 1.0),
+        casing = Polyline.Casing(color = <span class="str">"#FFFFFF"</span>, extraWidth = 2.0),
+        directionArrows = <span class="kw">true</span>,
+    )
+)
+
+controller.onPolylineTap { polyline -&gt; highlight(polyline.id) }
+
+controller.removePolyline(<span class="str">"path"</span>)
+controller.removeAllPolylines()</pre>
+
+<p>Polylines are inserted below single-marker layers, so markers on top of a line stay tappable.</p>
+
+<h2 id="polygons">Polygons</h2>
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>id</code></td><td><code>String</code></td><td>required</td><td>Re-adding the same id replaces the polygon.</td></tr>
+    <tr><td><code>coordinates</code></td><td><code>List&lt;Coordinate&gt;</code></td><td>required</td><td>The outer ring. Fewer than 3 points renders nothing.</td></tr>
+    <tr><td><code>fillColor</code></td><td><code>String</code></td><td><code>"#FE6D00"</code></td><td>Fill color (hex).</td></tr>
+    <tr><td><code>strokeColor</code></td><td><code>String?</code></td><td><code>"#FE6D00"</code></td><td>Outline color; <code>null</code> draws no outline.</td></tr>
+    <tr><td><code>strokeWidth</code></td><td><code>Double</code></td><td><code>2.0</code></td><td>Outline width in pixels.</td></tr>
+    <tr><td><code>opacity</code></td><td><code>Double</code></td><td><code>0.2</code></td><td>Fill opacity 0..1 (the outline is always fully opaque).</td></tr>
+    <tr><td><code>interiorRings</code></td><td><code>List&lt;List&lt;Coordinate&gt;&gt;</code></td><td><code>emptyList()</code></td><td>Rings subtracted from the fill (holes). Each ring needs at least 3 coordinates.</td></tr>
+  </tbody>
+</table>
+
+<pre class="code">controller.addPolygon(
+    Polygon(
+        id = <span class="str">"area"</span>,
+        coordinates = ring,
+        fillColor = <span class="str">"#FE6D00"</span>,
+        strokeColor = <span class="str">"#FE6D00"</span>,
+        strokeWidth = 2.0,
+        opacity = 0.2,
+        interiorRings = listOf(hole),
+    )
+)
+
+controller.onPolygonTap { polygon -&gt; }
+
+controller.removePolygon(<span class="str">"area"</span>)
+controller.removeAllPolygons()</pre>
+
+<h2 id="circles">Circles</h2>
+
+<p>A <code>Circle</code> has a radius in meters and renders as a geodesic polygon (72 segments), so the radius
+stays accurate at every latitude and zoom. Use it for delivery areas and geofence visuals.</p>
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>id</code></td><td><code>String</code></td><td>required</td><td>Circle id. Circles and polygons never collide, even with the same id.</td></tr>
+    <tr><td><code>center</code></td><td><code>Coordinate</code></td><td>required</td><td>Center point.</td></tr>
+    <tr><td><code>radius</code></td><td><code>Double</code></td><td>required</td><td>Radius in meters. Non-positive radii render nothing.</td></tr>
+    <tr><td><code>fillColor</code></td><td><code>String</code></td><td><code>"#FE6D00"</code></td><td>Fill color (hex).</td></tr>
+    <tr><td><code>strokeColor</code></td><td><code>String?</code></td><td><code>"#FE6D00"</code></td><td>Outline color; <code>null</code> draws no outline.</td></tr>
+    <tr><td><code>strokeWidth</code></td><td><code>Double</code></td><td><code>2.0</code></td><td>Outline width in pixels.</td></tr>
+    <tr><td><code>opacity</code></td><td><code>Double</code></td><td><code>0.2</code></td><td>Fill opacity 0..1.</td></tr>
+  </tbody>
+</table>
+
+<p><code>circle.ring</code> exposes the outline as a closed <code>List&lt;Coordinate&gt;</code> if you need the geometry.</p>
+
+<pre class="code">controller.addCircle(Circle(id = <span class="str">"delivery"</span>, center = store, radius = 1_500.0))
+
+controller.onCircleTap { circle -&gt; }
+
+controller.removeCircle(<span class="str">"delivery"</span>)
+controller.removeAllCircles()</pre>
+
+<h2 id="zones">Zones</h2>
+
+<p>A <code>Zone</code> is a named, styled area with geometry tests for business rules (service areas, delivery
+districts, no-go regions). Zones are created through two factory functions that look like
+constructors but return <code>Zone?</code>; degenerate input (fewer than 3 points, or a non-positive
+radius) yields <code>null</code> instead of an invalid zone.</p>
+
+<pre class="code"><span class="cm">// From an outline (3+ coordinates):</span>
+<span class="kw">operator fun</span> invoke(
+    id: String,
+    coordinates: List&lt;Coordinate&gt;,
+    name: String? = <span class="kw">null</span>,
+    style: Zone.Style = Zone.Style.STANDARD,
+    holes: List&lt;List&lt;Coordinate&gt;&gt; = emptyList(),
+): Zone?
+
+<span class="cm">// As a circle:</span>
+<span class="kw">operator fun</span> invoke(
+    id: String,
+    center: Coordinate,
+    radius: Double,                 <span class="cm">// meters</span>
+    name: String? = <span class="kw">null</span>,
+    style: Zone.Style = Zone.Style.STANDARD,
+): Zone?</pre>
+
+<p>When <code>name</code> is set, it is rendered as a label at the zone's centroid (<code>zone.center</code>).</p>
+
+<p><code>Zone.Style</code>:</p>
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>fillColor</code></td><td><code>String</code></td><td><code>"#FE6D00"</code></td><td>Fill color (hex).</td></tr>
+    <tr><td><code>borderColor</code></td><td><code>String</code></td><td><code>"#FE6D00"</code></td><td>Border and label color (hex). The border is 2 px wide.</td></tr>
+    <tr><td><code>opacity</code></td><td><code>Double</code></td><td><code>0.3</code></td><td>Fill opacity 0..1.</td></tr>
+    <tr><td><code>hatched</code></td><td><code>Boolean</code></td><td><code>false</code></td><td>Fills with 45-degree diagonal stripes instead of a solid color.</td></tr>
+    <tr><td><code>dashedBorder</code></td><td><code>Boolean</code></td><td><code>false</code></td><td>Draws the border dashed instead of solid.</td></tr>
+  </tbody>
+</table>
+
+<p>Presets: <code>Zone.Style.STANDARD</code> (all defaults) and <code>Zone.Style.RESTRICTED</code> (red <code>#E53935</code>
+diagonal hatching, opacity 0.55, dashed border), the conventional look for no-go areas.</p>
+
+<pre class="code">Zone(id = <span class="str">"park"</span>, coordinates = corners, name = <span class="str">"Park zone"</span>,
+     style = Zone.Style(fillColor = <span class="str">"#2E7D32"</span>, borderColor = <span class="str">"#2E7D32"</span>, opacity = 0.3))
+    ?.let { controller.addZone(it) }
+
+Zone(id = <span class="str">"airport"</span>, coordinates = ring, name = <span class="str">"No pickup"</span>, style = Zone.Style.RESTRICTED)
+    ?.let { controller.addZone(it) }
+
+Zone(id = <span class="str">"delivery"</span>, center = store, radius = 1_500.0, name = <span class="str">"Delivery"</span>)
+    ?.let { controller.addZone(it) }</pre>
+
+<h3 id="geometry-tests">Geometry tests</h3>
+
+<p>Zones answer the questions business rules ask. On the zone itself:</p>
+
+<pre class="code">zone.contains(coordinate)        <span class="cm">// Boolean; points inside a hole do not count</span>
+zone.intersects(path)            <span class="cm">// Boolean; path is a List&lt;Coordinate&gt;</span>
+zone.intersects(route)           <span class="cm">// Boolean; true when any Route leg crosses the zone</span></pre>
+
+<p>And on the controller, across all added zones:</p>
+
+<pre class="code"><span class="kw">val</span> zone: Zone? = controller.zone(containing = pickup)      <span class="cm">// first zone containing the point</span>
+<span class="kw">val</span> crossed: List&lt;Zone&gt; = controller.zones(crossing = route)
+<span class="kw">val</span> all: List&lt;Zone&gt; = controller.zones</pre>
+
+<p><code>intersects</code> also catches paths that clip the area between two outside points, not just paths
+with a vertex inside.</p>
+
+<pre class="code">controller.onZoneTap { zone, coordinate -&gt; }
+controller.removeZone(<span class="str">"park"</span>)
+controller.removeAllZones()</pre>
+
+<h2 id="geojson-overlays">GeoJSON overlays</h2>
+
+<p><code>GeoJsonOverlay</code> renders any GeoJSON document (a geometry, a <code>Feature</code>, or a
+<code>FeatureCollection</code>) as one styled overlay. One style applies to the whole document, split by
+geometry type: polygons get the fill, lines (and polygon outlines) get the line style, points
+render as small circles.</p>
+
+<p><code>addGeoJson</code> validates the document and throws
+<a href="error-handling.html"><code>YarrowError.Decoding</code></a> for malformed or non-GeoJSON input. Validation runs
+before anything is touched, so a failed re-add leaves the previously rendered overlay intact.</p>
+
+<p><code>GeoJsonOverlay(id, geoJson, style = GeoJsonOverlay.Style.STANDARD)</code> where <code>geoJson</code> is the raw
+JSON string. <code>GeoJsonOverlay.Style</code>:</p>
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>fillColor</code></td><td><code>String</code></td><td><code>"#FE6D00"</code></td><td>Polygon fill (hex); also the fallback for data-driven fills.</td></tr>
+    <tr><td><code>fillOpacity</code></td><td><code>Double</code></td><td><code>0.2</code></td><td>Polygon fill opacity 0..1.</td></tr>
+    <tr><td><code>lineColor</code></td><td><code>String</code></td><td><code>"#FE6D00"</code></td><td>Color for lines and polygon outlines.</td></tr>
+    <tr><td><code>lineWidth</code></td><td><code>Double</code></td><td><code>3.0</code></td><td>Line width in pixels.</td></tr>
+    <tr><td><code>pointColor</code></td><td><code>String</code></td><td><code>"#FE6D00"</code></td><td>Fill color for point features.</td></tr>
+    <tr><td><code>pointRadius</code></td><td><code>Double</code></td><td><code>5.0</code></td><td>Point circle radius in pixels.</td></tr>
+    <tr><td><code>fillColorProperty</code></td><td><code>String?</code></td><td><code>null</code></td><td>Name of a feature property to key the fill color on.</td></tr>
+    <tr><td><code>fillColorMap</code></td><td><code>Map&lt;String, String&gt;</code></td><td><code>emptyMap()</code></td><td>Property value to hex color, used with <code>fillColorProperty</code>.</td></tr>
+  </tbody>
+</table>
+
+<pre class="code"><span class="kw">try</span> {
+    controller.addGeoJson(
+        GeoJsonOverlay(
+            id = <span class="str">"districts"</span>,
+            geoJson = jsonString,
+            style = GeoJsonOverlay.Style(
+                fillColor = <span class="str">"#4A90D9"</span>, fillOpacity = 0.15,
+                lineColor = <span class="str">"#4A90D9"</span>, lineWidth = 2.0,
+                pointColor = <span class="str">"#4A90D9"</span>, pointRadius = 5.0,
+            ),
+        )
+    )
+} <span class="kw">catch</span> (e: YarrowError.Decoding) {
+    Log.e(<span class="str">"Map"</span>, <span class="str">"invalid GeoJSON: ${e.message}"</span>)
+}
+
+controller.onGeoJsonTap { overlay, coordinate -&gt; }
+controller.removeGeoJson(<span class="str">"districts"</span>)</pre>
+
+<h3 id="data-driven-styling">Data-driven styling</h3>
+
+<p>Color features by one of their properties, e.g. parking zones by live availability. Set
+<code>fillColorProperty</code> to the property name and <code>fillColorMap</code> to the value-to-color mapping;
+unmatched values fall back to <code>fillColor</code>:</p>
+
+<pre class="code">GeoJsonOverlay.Style(
+    fillColorProperty = <span class="str">"availability"</span>,
+    fillColorMap = mapOf(<span class="str">"free"</span> to <span class="str">"#43A047"</span>, <span class="str">"busy"</span> to <span class="str">"#FDD835"</span>, <span class="str">"full"</span> to <span class="str">"#E53935"</span>),
+    fillColor = <span class="str">"#9E9E9E"</span>,
+)</pre>
+
+<p>Re-add the overlay with the same id to refresh it when the data changes.</p>
+
+<h2 id="heatmaps">Heatmaps</h2>
+
+<p>A density heatmap over a set of optionally weighted points, using the renderer's standard
+blue-to-red density ramp.</p>
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>id</code></td><td><code>String</code></td><td>required</td><td>Re-adding the same id replaces the heatmap.</td></tr>
+    <tr><td><code>points</code></td><td><code>List&lt;Heatmap.Point&gt;</code></td><td>required</td><td>The samples.</td></tr>
+    <tr><td><code>radius</code></td><td><code>Double</code></td><td><code>30.0</code></td><td>Influence radius of each point, in screen pixels.</td></tr>
+    <tr><td><code>intensity</code></td><td><code>Double</code></td><td><code>1.0</code></td><td>Global multiplier; turn up for sparse data.</td></tr>
+    <tr><td><code>opacity</code></td><td><code>Double</code></td><td><code>0.8</code></td><td>Layer opacity 0..1.</td></tr>
+  </tbody>
+</table>
+
+<p><code>Heatmap.Point(coordinate, weight = 1.0)</code>: <code>weight</code> scales the sample's contribution.</p>
+
+<pre class="code">controller.addHeatmap(
+    Heatmap(
+        id = <span class="str">"demand"</span>,
+        points = samples.map { Heatmap.Point(it.coordinate, weight = it.orders.toDouble()) },
+        radius = 40.0,
+        intensity = 1.2,
+        opacity = 0.8,
+    )
+)
+
+<span class="cm">// Unweighted convenience with the same defaults:</span>
+controller.addHeatmap(Heatmap.fromCoordinates(<span class="str">"demand"</span>, coordinates))
+
+controller.removeHeatmap(<span class="str">"demand"</span>)
+controller.removeAllHeatmaps()</pre>
+
+<h2 id="image-ground-overlays">Image (ground) overlays</h2>
+
+<p>Pins a bitmap to geographic corners: parking-lot schemes, floor plans, historical maps.</p>
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>id</code></td><td><code>String</code></td><td>required</td><td>Re-adding the same id replaces the overlay.</td></tr>
+    <tr><td><code>image</code></td><td><code>Bitmap</code></td><td>required</td><td>The image to render.</td></tr>
+    <tr><td><code>topLeft</code></td><td><code>Coordinate</code></td><td>required</td><td>Geographic position of the image's top-left corner.</td></tr>
+    <tr><td><code>topRight</code></td><td><code>Coordinate</code></td><td>required</td><td>Top-right corner.</td></tr>
+    <tr><td><code>bottomRight</code></td><td><code>Coordinate</code></td><td>required</td><td>Bottom-right corner.</td></tr>
+    <tr><td><code>bottomLeft</code></td><td><code>Coordinate</code></td><td>required</td><td>Bottom-left corner.</td></tr>
+    <tr><td><code>opacity</code></td><td><code>Double</code></td><td><code>1.0</code></td><td>0..1.</td></tr>
+  </tbody>
+</table>
+
+<p><code>ImageOverlay.fromBounds(id, image, bounds, opacity = 1.0)</code> places the image axis-aligned over a
+<code>BBox</code>; use the full four-corner constructor for rotated or skewed imagery.</p>
+
+<pre class="code">controller.addImageOverlay(ImageOverlay.fromBounds(<span class="str">"lot"</span>, schemeBitmap, lotBBox, opacity = 0.75))
+
+<span class="cm">// Full four-corner placement:</span>
+controller.addImageOverlay(
+    ImageOverlay(<span class="str">"lot"</span>, bitmap, topLeft, topRight, bottomRight, bottomLeft)
+)
+
+controller.removeImageOverlay(<span class="str">"lot"</span>)
+controller.removeAllImageOverlays()</pre>
+
+<h2 id="raster-tile-layers">Raster tile layers</h2>
+
+<p>Renders your own raster tile server over the base map (weather radar, cadastre, satellite).
+The URL is a standard slippy-map template with <code>{z}</code>, <code>{x}</code>, <code>{y}</code> placeholders.</p>
+
+<pre class="code"><span class="kw">fun</span> addRasterTileLayer(id: String, tileUrlTemplate: String, opacity: Double = 1.0, tileSize: Int = 256)
+<span class="kw">fun</span> removeRasterTileLayer(id: String)</pre>
+
+<p>Raster tile layers survive style switches like every other annotation, but they are <strong>not</strong>
+removed by <code>clearAll()</code>; treat them as base imagery and remove them explicitly.</p>
+
+<pre class="code">controller.addRasterTileLayer(
+    <span class="str">"radar"</span>, <span class="str">"https://tiles.example.com/{z}/{x}/{y}.png"</span>,
+    opacity = 0.6, tileSize = 256,
+)
+controller.removeRasterTileLayer(<span class="str">"radar"</span>)</pre>
+
+<h2 id="clearing">Clearing</h2>
+
+<pre class="code">controller.clearAll()</pre>
+
+<p>Removes markers, marker groups, polylines, polygons, circles, zones, heatmaps, image overlays,
+GeoJSON overlays, and drawn routes, and stops track playback. Raster tile layers remain.</p>
+
+<h2 id="tap-handling">Tap handling</h2>
+
+<p>Each tap is routed to exactly one handler, most specific first (cluster, then group item, then
+marker, and so on down to the bare map). Register only the handlers you need; unhandled
+annotation types fall through. The full dispatch order is documented in
+<a href="map-and-camera.html">Map &amp; Camera</a>.</p>
+
+<p>Reserved ids used by controller conveniences: <code>"yarrow-callout"</code> (callout marker),
+<code>"yarrow-track-puck"</code> (track playback puck), and <code>"yarrow-places"</code> (default <code>showPlaces</code> group).</p>
+
+<h2 id="see-also">See also</h2>
+
+<ul>
+  <li><a href="map-and-camera.html">Map &amp; Camera</a>: tap-dispatch order, style switching, camera fitting</li>
+  <li><a href="search-and-geocoding.html">Search &amp; Geocoding</a>: <code>SearchManager</code>, <code>SearchOptions</code>, <code>YPlace</code></li>
+  <li><a href="routing-and-navigation.html">Routing &amp; Navigation</a>: fetching and drawing routes</li>
+  <li><a href="location-and-tracking.html">Location &amp; Tracking</a>: track recording that feeds <code>playTrack</code></li>
+  <li><a href="error-handling.html">Error Handling</a>: <code>YarrowError</code> cases and threading conventions</li>
+</ul>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-in">
+    YarrowMapSDK for Android &middot; Apache-2.0 License &middot; <a href="index.html">Documentation home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var s=document.getElementById("sidebar"),t=document.querySelector(".nav-toggle");
+  var a=s.querySelector('a[href="annotations.html"]');if(a)a.classList.add("active");
+  t.addEventListener("click",function(){var o=s.classList.toggle("open");t.setAttribute("aria-expanded",o?"true":"false")});
+})();
+</script>
+</body>
+</html>

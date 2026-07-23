@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Location &amp; Tracking - YarrowMapSDK</title>
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html"><span class="logo-dot">Y</span>YarrowMapSDK</a>
+    <span class="topbar-sub">&middot; Android</span>
+    <div class="topbar-links">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/inagamjanov/yarrow-map-sdk-android">GitHub</a>
+    </div>
+    <button class="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Guides</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" data-active="location-and-tracking.html" aria-label="Guides">
+    <div class="side-label">Guides</div>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="configuration.html">Configuration</a>
+    <a href="map-and-camera.html">Map &amp; Camera</a>
+    <a href="annotations.html">Annotations &amp; Overlays</a>
+    <a href="search-and-geocoding.html">Search &amp; Geocoding</a>
+    <a href="routing-and-navigation.html">Routing &amp; Navigation</a>
+    <a href="location-and-tracking.html">Location &amp; Tracking</a>
+    <a href="offline-maps.html">Offline Maps</a>
+    <a href="map-editor.html">Map Editor</a>
+    <a href="error-handling.html">Error Handling</a>
+    <a href="features.html">Features</a>
+    <a href="migration-guide.html">Migration Guide</a>
+  </nav>
+
+  <main>
+<p class="kicker">Guide</p>
+<h1 id="location--tracking">Location &amp; Tracking</h1>
+
+<p class="sub">This guide covers the user-location puck and tracking camera on <code>YarrowMapController</code>, client-side
+geofencing with <code>GeofenceTracker</code>, movement recording with <code>TrackRecorder</code>, and replaying recorded
+tracks with <code>playTrack</code>. All types live under <code>uz.yarrow.map_sdk</code>; the SDK must be configured with
+<code>YarrowMaps.configure(accessToken = "yarrow_live_sk_...")</code> before any of this runs (see
+<a href="configuration.html">Configuration</a>).</p>
+
+<h2 id="permissions">Permissions</h2>
+
+<p>The SDK <strong>never triggers the system permission prompt</strong>. Requesting location access is your app's
+job; the SDK only checks whether a grant exists.</p>
+
+<ul>
+  <li>The library manifest declares <code>ACCESS_FINE_LOCATION</code> and <code>ACCESS_COARSE_LOCATION</code>, so manifest
+  merging adds them to your app automatically. You still have to request one of them at runtime.</li>
+  <li>Either a fine or a coarse grant is enough to show the puck.</li>
+  <li>Without a grant, <code>showUserLocation</code> logs a warning and returns, <code>userLocation</code> stays <code>null</code>, and
+  <code>recenterOnUser</code> does nothing. Nothing crashes.</li>
+  <li><code>setUserTracking</code> called before a grant stores the mode but cannot activate the puck; the stored
+  mode is applied on the next style load. In practice: call the location APIs after the grant, not
+  before.</li>
+</ul>
+
+<p>A typical flow in an Activity or Fragment:</p>
+
+<pre class="code"><span class="kw">import</span> android.Manifest
+<span class="kw">import</span> androidx.activity.result.contract.ActivityResultContracts
+<span class="kw">import</span> uz.yarrow.map_sdk.map.UserTrackingMode
+
+<span class="kw">private</span> <span class="kw">val</span> locationPermissionRequest = registerForActivityResult(
+    ActivityResultContracts.RequestMultiplePermissions()
+) { grants -&gt;
+    <span class="kw">if</span> (grants.values.any { it }) {
+        controller.showUserLocation()
+        controller.setUserTracking(UserTrackingMode.FOLLOW)
+    }
+}
+
+locationPermissionRequest.launch(
+    arrayOf(
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    )
+)</pre>
+
+<h2 id="user-location-the-puck">User location (the puck)</h2>
+
+<p>The puck renders through MapLibre's location component as a compass-style indicator. The API on
+<code>YarrowMapController</code>:</p>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>Member</th><th>Signature</th><th>Behavior</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>showUserLocation</code></td><td><code>fun showUserLocation(animated: Boolean = true)</code></td><td>Shows the puck. With <code>animated = true</code>, recenters on the user about half a second later. No-op without a permission grant.</td></tr>
+    <tr><td><code>setUserTracking</code></td><td><code>fun setUserTracking(mode: UserTrackingMode)</code></td><td>Sets the tracking camera mode. Shows the puck first if needed and zooms to level 17 when entering a tracking mode.</td></tr>
+    <tr><td><code>stopUserTracking</code></td><td><code>fun stopUserTracking()</code></td><td>Releases the camera. The puck stays visible.</td></tr>
+    <tr><td><code>recenterOnUser</code></td><td><code>fun recenterOnUser(zoom: Double = 17.0)</code></td><td>Animates the camera to the user. Does nothing until a location fix exists.</td></tr>
+    <tr><td><code>userLocation</code></td><td><code>val userLocation: Coordinate?</code></td><td>The most recent fix, or <code>null</code> before the first fix (or before the puck is shown).</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p><code>UserTrackingMode</code> (in <code>uz.yarrow.map_sdk.map</code>):</p>
+
+<table>
+  <thead>
+    <tr><th>Mode</th><th>Camera behavior</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>NONE</code></td><td>Free camera; the puck still renders if shown.</td></tr>
+    <tr><td><code>FOLLOW</code></td><td>Camera stays centered on the user.</td></tr>
+    <tr><td><code>FOLLOW_WITH_HEADING</code></td><td>Camera stays centered and the map rotates with the compass heading.</td></tr>
+  </tbody>
+</table>
+
+<pre class="code">controller.showUserLocation()                              <span class="cm">// puck + one-time recenter</span>
+controller.setUserTracking(UserTrackingMode.FOLLOW)
+<span class="kw">val</span> here: Coordinate? = controller.userLocation
+controller.recenterOnUser(zoom = 15.0)
+controller.stopUserTracking()</pre>
+
+<p>The puck and the tracking mode are restored automatically after <code>setStyleMode</code> / <code>setTheme</code>
+switches; restores keep the current zoom instead of jumping back to 17.</p>
+
+<p>To exit follow mode when the user pans, use <code>onCameraChange</code>. It fires only for user gestures
+(pan, pinch, rotate), never for programmatic camera moves, so this does not fight the tracking
+camera:</p>
+
+<pre class="code">controller.onCameraChange { controller.stopUserTracking() }</pre>
+
+<h2 id="geofencing-geofencetracker">Geofencing: <code>GeofenceTracker</code></h2>
+
+<p><code>GeofenceTracker</code> (in <code>uz.yarrow.map_sdk.service</code>) produces ENTER / EXIT / DWELL events over the
+SDK's <code>Zone</code> geometry, entirely on the client. It is pure logic: no Play Services, no system
+geofencing APIs, no permissions of its own. Feed <code>update()</code> location samples from any source: the
+map's <code>userLocation</code>, a fused location provider, a replayed track, or a test.</p>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>Member</th><th>Signature</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>constructor</td><td><code>GeofenceTracker(dwellMillis: Long = 30_000)</code></td></tr>
+    <tr><td><code>add</code></td><td><code>fun add(zone: Zone)</code></td></tr>
+    <tr><td><code>addCircular</code></td><td><code>fun addCircular(id: String, center: Coordinate, radius: Double): Boolean</code></td></tr>
+    <tr><td><code>remove</code></td><td><code>fun remove(id: String)</code></td></tr>
+    <tr><td><code>clear</code></td><td><code>fun clear()</code></td></tr>
+    <tr><td><code>fences</code></td><td><code>val fences: List&lt;Zone&gt;</code></td></tr>
+    <tr><td><code>onEvent</code></td><td><code>var onEvent: ((Event) -&gt; Unit)?</code></td></tr>
+    <tr><td><code>update</code></td><td><code>fun update(coordinate: Coordinate, timestampMs: Long = System.currentTimeMillis()): List&lt;Event&gt;</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>Events are <code>GeofenceTracker.Event(zoneId: String, type: EventType, coordinate: Coordinate)</code> with
+<code>EventType</code> one of:</p>
+
+<table>
+  <thead>
+    <tr><th>Event</th><th>Fires</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>ENTER</code></td><td>On the first sample inside a fence.</td></tr>
+    <tr><td><code>EXIT</code></td><td>On the first sample outside a fence that was occupied.</td></tr>
+    <tr><td><code>DWELL</code></td><td>Once per visit, on the first sample at least <code>dwellMillis</code> after the ENTER sample.</td></tr>
+  </tbody>
+</table>
+
+<pre class="code"><span class="kw">import</span> uz.yarrow.map_sdk.map.annotations.Zone
+<span class="kw">import</span> uz.yarrow.map_sdk.model.Coordinate
+<span class="kw">import</span> uz.yarrow.map_sdk.service.GeofenceTracker
+
+<span class="kw">val</span> fences = GeofenceTracker(dwellMillis = 30_000)
+
+<span class="cm">// Circular fence: radius in meters. Returns false (and registers nothing) for radius &lt;= 0.</span>
+fences.addCircular(<span class="str">"pickup"</span>, pickupPoint, radius = 150.0)
+
+<span class="cm">// Polygon fence: any Zone works, the same type addZone draws on the map.</span>
+Zone(id = <span class="str">"airport"</span>, coordinates = ring)?.let { fences.add(it) }
+
+fences.onEvent = { event -&gt;
+    <span class="kw">when</span> (event.type) {
+        GeofenceTracker.EventType.ENTER -&gt; driverArrived(event.zoneId)
+        GeofenceTracker.EventType.DWELL -&gt; stillWaiting(event.zoneId)
+        GeofenceTracker.EventType.EXIT  -&gt; driverLeft(event.zoneId)
+    }
+}
+
+<span class="cm">// On every location update:</span>
+<span class="kw">val</span> events = fences.update(currentCoordinate)   <span class="cm">// also delivered through onEvent</span>
+
+<span class="cm">// Management:</span>
+fences.remove(<span class="str">"pickup"</span>)
+fences.clear()
+<span class="kw">val</span> registered: List&lt;Zone&gt; = fences.fences</pre>
+
+<p>Behavior notes:</p>
+
+<ul>
+  <li>There is no internal timer. DWELL is evaluated only inside <code>update()</code>, so a stationary user
+  produces no DWELL until the next location sample arrives. Feed samples at whatever rate your
+  location source provides.</li>
+  <li><code>update()</code> both returns the sample's events and invokes <code>onEvent</code> for each one; use whichever
+  fits your code.</li>
+  <li>Re-registering an id with <code>add</code> or <code>addCircular</code> replaces the fence and resets its state.</li>
+  <li>Pass <code>timestampMs</code> explicitly when replaying a recorded track or writing tests, so DWELL timing
+  follows the samples instead of the wall clock.</li>
+</ul>
+
+<h2 id="track-recording-trackrecorder">Track recording: <code>TrackRecorder</code></h2>
+
+<p><code>TrackRecorder</code> (in <code>uz.yarrow.map_sdk.service</code>) collects timestamped location samples and derives
+stats and a GeoJSON export from them. There is no start/stop lifecycle: creating a recorder (or
+calling <code>clear()</code>) starts a fresh track, and it records whatever you feed to <code>record()</code>.</p>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>Member</th><th>Signature</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>record</code></td><td><code>fun record(coordinate: Coordinate, timestampMs: Long = System.currentTimeMillis())</code></td></tr>
+    <tr><td><code>samples</code></td><td><code>val samples: List&lt;Sample&gt;</code></td></tr>
+    <tr><td><code>coordinates</code></td><td><code>fun coordinates(): List&lt;Coordinate&gt;</code></td></tr>
+    <tr><td><code>distanceMeters</code></td><td><code>val distanceMeters: Double</code></td></tr>
+    <tr><td><code>durationMs</code></td><td><code>val durationMs: Long</code></td></tr>
+    <tr><td><code>toGeoJson</code></td><td><code>fun toGeoJson(): String</code></td></tr>
+    <tr><td><code>clear</code></td><td><code>fun clear()</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<p><code>Sample</code> is <code>TrackRecorder.Sample(coordinate: Coordinate, timestampMs: Long)</code>.</p>
+
+<pre class="code"><span class="kw">import</span> uz.yarrow.map_sdk.service.TrackRecorder
+
+<span class="kw">val</span> recorder = TrackRecorder()
+recorder.record(coordinate)               <span class="cm">// call on every location update</span>
+
+recorder.distanceMeters                   <span class="cm">// total recorded distance, in meters</span>
+recorder.durationMs                       <span class="cm">// first sample -&gt; last sample, in milliseconds</span>
+recorder.coordinates()                    <span class="cm">// bare path, for playTrack / addPolyline</span>
+recorder.samples                          <span class="cm">// full samples with timestamps</span>
+recorder.clear()                          <span class="cm">// start over</span></pre>
+
+<p><code>distanceMeters</code> and <code>durationMs</code> are computed from the sample list on each read; cache them if
+you read them per frame.</p>
+
+<p><code>toGeoJson()</code> returns the track as a GeoJSON <code>LineString</code> Feature string (with a <code>samples</code> count
+property). Upload it as-is, or render it back on the map:</p>
+
+<pre class="code"><span class="kw">import</span> uz.yarrow.map_sdk.map.annotations.GeoJsonOverlay
+
+controller.addGeoJson(GeoJsonOverlay(id = <span class="str">"trip"</span>, geoJson = recorder.toGeoJson()))</pre>
+
+<h2 id="track-playback">Track playback</h2>
+
+<p><code>YarrowMapController.playTrack</code> replays a track by gliding a puck marker along it at uniform speed
+in meters (not per-vertex), rotating the puck to the direction of travel. Useful for trip review
+and fleet history.</p>
+
+<pre class="code"><span class="kw">fun</span> playTrack(
+    track: List&lt;Coordinate&gt;,
+    durationMs: Long = 10_000,
+    image: Bitmap? = <span class="kw">null</span>,                 <span class="cm">// custom puck bitmap; null uses the SDK's default</span>
+    markerId: String = <span class="str">"yarrow-track-puck"</span>,
+    onProgress: ((Double) -&gt; Unit)? = <span class="kw">null</span>,
+    completion: (() -&gt; Unit)? = <span class="kw">null</span>,
+)
+
+<span class="kw">fun</span> stopTrackPlayback()</pre>
+
+<pre class="code">controller.playTrack(
+    track = recorder.coordinates(),
+    durationMs = 10_000,
+    onProgress = { fraction -&gt; bar.progress = (fraction * 100).toInt() },
+) { showSummary() }
+
+controller.stopTrackPlayback()</pre>
+
+<p>Behavior notes:</p>
+
+<ul>
+  <li>Tracks with fewer than 2 points, or with zero total length, are ignored.</li>
+  <li>Starting a new playback replaces the one in progress; only one runs at a time.</li>
+  <li><code>onProgress</code> receives 0..1. <code>completion</code> runs only when playback finishes, not after
+  <code>stopTrackPlayback()</code>.</li>
+  <li>Pair playback with <code>addPolyline(Polyline(id = "trace", coordinates = recorder.coordinates()))</code>
+  to show the path underneath.</li>
+</ul>
+
+<h2 id="putting-it-together-arrival-detection">Putting it together: arrival detection</h2>
+
+<p>A delivery screen that animates the driver's marker, detects arrival at the pickup point, and
+records the trip:</p>
+
+<pre class="code"><span class="kw">val</span> fences = GeofenceTracker(dwellMillis = 60_000)
+fences.addCircular(<span class="str">"pickup"</span>, order.pickupPoint, radius = 120.0)
+fences.onEvent = { e -&gt;
+    <span class="kw">if</span> (e.zoneId == <span class="str">"pickup"</span> &amp;&amp; e.type == GeofenceTracker.EventType.ENTER) notifyRiderDriverArrived()
+}
+
+<span class="kw">val</span> recorder = TrackRecorder()
+
+<span class="cm">// animateMarker only moves an existing marker, so add it once up front.</span>
+controller.addMarker(
+    Marker(id = <span class="str">"driver"</span>, image = carBitmap, coordinate = start, rotatesWithMap = <span class="kw">true</span>)
+)
+
+locationProvider.onUpdate { location -&gt;
+    <span class="kw">val</span> coord = Coordinate(location.latitude, location.longitude)
+    controller.animateMarker(<span class="str">"driver"</span>, coord, rotateAlongPath = <span class="kw">true</span>)   <span class="cm">// smooth car</span>
+    fences.update(coord)                                                <span class="cm">// arrival detection</span>
+    recorder.record(coord)                                              <span class="cm">// trip history</span>
+}</pre>
+
+<h2 id="see-also">See also</h2>
+
+<ul>
+  <li><a href="configuration.html">Configuration</a> - access token setup, <code>YarrowMaps.configure</code></li>
+  <li><a href="map-and-camera.html">Map &amp; Camera</a> - camera control, <code>onCameraChange</code></li>
+  <li><a href="annotations.html">Annotations &amp; Overlays</a> - <code>Zone</code>, markers, <code>animateMarker</code>, <code>GeoJsonOverlay</code></li>
+  <li><a href="routing-and-navigation.html">Routing &amp; Navigation</a> - <code>RouteTracker</code> for progress along a route</li>
+</ul>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-in">
+    YarrowMapSDK for Android &middot; Apache-2.0 License &middot; <a href="index.html">Documentation home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var s=document.getElementById("sidebar"),t=document.querySelector(".nav-toggle");
+  var a=s.querySelector('a[href="location-and-tracking.html"]');if(a)a.classList.add("active");
+  t.addEventListener("click",function(){var o=s.classList.toggle("open");t.setAttribute("aria-expanded",o?"true":"false")});
+})();
+</script>
+</body>
+</html>

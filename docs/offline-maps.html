@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline Maps - YarrowMapSDK</title>
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html"><span class="logo-dot">Y</span>YarrowMapSDK</a>
+    <span class="topbar-sub">&middot; Android</span>
+    <div class="topbar-links">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/inagamjanov/yarrow-map-sdk-android">GitHub</a>
+    </div>
+    <button class="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Guides</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" data-active="offline-maps.html" aria-label="Guides">
+    <div class="side-label">Guides</div>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="configuration.html">Configuration</a>
+    <a href="map-and-camera.html">Map &amp; Camera</a>
+    <a href="annotations.html">Annotations &amp; Overlays</a>
+    <a href="search-and-geocoding.html">Search &amp; Geocoding</a>
+    <a href="routing-and-navigation.html">Routing &amp; Navigation</a>
+    <a href="location-and-tracking.html">Location &amp; Tracking</a>
+    <a href="offline-maps.html">Offline Maps</a>
+    <a href="map-editor.html">Map Editor</a>
+    <a href="error-handling.html">Error Handling</a>
+    <a href="features.html">Features</a>
+    <a href="migration-guide.html">Migration Guide</a>
+  </nav>
+
+  <main>
+<span class="kicker">Guide</span>
+<h1 id="offline-maps">Offline Maps</h1>
+
+<p class="sub"><code>OfflineMapManager</code> downloads base-map tiles for a bounding box and zoom range so the map keeps
+rendering without connectivity. It wraps MapLibre's offline store. Downloaded regions are shared
+with the ambient tile cache and used by every <code>YarrowMapView</code> automatically; there is nothing to
+"enable" at render time.</p>
+
+<p>Requires the SDK dependency (<code>io.github.inagamjanov:yarrow-map-sdk:2.0.0</code> from <code>mavenCentral()</code>)
+and a one-time <code>YarrowMaps.configure(accessToken = "yarrow_live_sk_...")</code> in <code>Application.onCreate</code>,
+since the downloaded style is resolved through the configured hosts. See
+<a href="getting-started.html">Getting Started</a> and <a href="configuration.html">Configuration</a>.</p>
+
+<h2 id="api-surface">API surface</h2>
+
+<p>All three operations are asynchronous and callback-based (there are no suspend variants). Each
+callback receives a <a href="error-handling.html"><code>YarrowResult</code></a>.</p>
+
+<table>
+<thead>
+<tr><th>Function</th><th>Result type</th><th>Purpose</th></tr>
+</thead>
+<tbody>
+<tr><td><code>download(name, bounds, minZoom, maxZoom, styleMode, theme, onProgress, callback)</code></td><td><code>OfflineRegionInfo</code></td><td>Download tiles for a region</td></tr>
+<tr><td><code>regions(callback)</code></td><td><code>List&lt;OfflineRegionInfo&gt;</code></td><td>List stored regions</td></tr>
+<tr><td><code>delete(regionId, callback)</code></td><td><code>Unit</code></td><td>Delete a stored region</td></tr>
+</tbody>
+</table>
+
+<p><code>OfflineRegionInfo</code> is a two-field data class:</p>
+
+<pre class="code"><span class="kw">data class</span> OfflineRegionInfo(<span class="kw">val</span> id: Long, <span class="kw">val</span> name: String)</pre>
+
+<p>Create the manager on the main thread; MapLibre delivers progress and completion callbacks back on
+it, so updating UI from them directly is safe.</p>
+
+<h2 id="download-a-region">Download a region</h2>
+
+<pre class="code"><span class="kw">import</span> uz.yarrow.map_sdk.map.MapTheme
+<span class="kw">import</span> uz.yarrow.map_sdk.map.StyleMode
+<span class="kw">import</span> uz.yarrow.map_sdk.model.BBox
+<span class="kw">import</span> uz.yarrow.map_sdk.service.OfflineMapManager
+
+<span class="kw">val</span> offline = OfflineMapManager(context)
+
+<span class="cm">// Any BBox works; controller.visibleBounds gives you the on-screen region.</span>
+<span class="kw">val</span> bounds = BBox(
+    minLatitude = <span class="str">41.26</span>, minLongitude = <span class="str">69.20</span>,
+    maxLatitude = <span class="str">41.36</span>, maxLongitude = <span class="str">69.33</span>,
+)
+
+offline.download(
+    name = <span class="str">"Tashkent center"</span>,
+    bounds = bounds,
+    minZoom = <span class="str">11.0</span>,
+    maxZoom = <span class="str">15.0</span>,                          <span class="cm">// keep tight, tile count grows exponentially</span>
+    styleMode = StyleMode.STANDARD,
+    theme = MapTheme.LIGHT,
+    onProgress = { fraction <span class="kw">-&gt;</span>               <span class="cm">// 0..1, called repeatedly</span>
+        progressBar.progress = (fraction * <span class="str">100</span>).toInt()
+    },
+) { result <span class="kw">-&gt;</span>
+    result
+        .onSuccess { region <span class="kw">-&gt;</span> println(<span class="str">"Saved region #${region.id}: ${region.name}"</span>) }
+        .onFailure { error <span class="kw">-&gt;</span> println(<span class="str">"Download failed: ${error.message}"</span>) }
+}</pre>
+
+<p>The download starts immediately. <code>onProgress</code> fires as tiles arrive; <code>callback</code> fires exactly once,
+with the stored <code>OfflineRegionInfo</code> on success or a <a href="error-handling.html"><code>YarrowError</code></a> on failure.</p>
+
+<h3 id="parameters">Parameters</h3>
+
+<table>
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Default</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>name</code></td><td><code>String</code></td><td>required</td><td>Stored as the region's metadata; returned by <code>regions()</code></td></tr>
+<tr><td><code>bounds</code></td><td><code>BBox</code></td><td>required</td><td>Area to cover (<code>controller.visibleBounds</code> works)</td></tr>
+<tr><td><code>minZoom</code></td><td><code>Double</code></td><td><code>10.0</code></td><td>Lowest zoom level to store</td></tr>
+<tr><td><code>maxZoom</code></td><td><code>Double</code></td><td><code>15.0</code></td><td>Highest zoom level to store</td></tr>
+<tr><td><code>styleMode</code></td><td><code>StyleMode</code></td><td><code>StyleMode.STANDARD</code></td><td><code>STANDARD</code>, <code>SATELLITE</code>, or <code>HYBRID</code></td></tr>
+<tr><td><code>theme</code></td><td><code>MapTheme</code></td><td><code>MapTheme.LIGHT</code></td><td><code>LIGHT</code> or <code>DARK</code></td></tr>
+<tr><td><code>onProgress</code></td><td><code>((Double) -&gt; Unit)?</code></td><td><code>null</code></td><td>Fraction complete, <code>0.0..1.0</code></td></tr>
+<tr><td><code>callback</code></td><td><code>(YarrowResult&lt;OfflineRegionInfo&gt;) -&gt; Unit</code></td><td>required</td><td>Fires once</td></tr>
+</tbody>
+</table>
+
+<h3 id="sizing-and-the-tile-count-limit">Sizing and the tile-count limit</h3>
+
+<p>Each +1 on <code>maxZoom</code> roughly quadruples the tile count. A city center at zoom 11-15 is typically a
+few tens of MB; whole-country downloads should stay below zoom 12.</p>
+
+<p>MapLibre enforces a ceiling on the total number of offline tiles. When a download would exceed it,
+the callback fires with <code>YarrowError.Unsupported("Offline tile limit exceeded (N tiles)")</code> where
+<code>N</code> is the limit. Recover by lowering <code>maxZoom</code>, shrinking the bounds, or deleting regions you no
+longer need.</p>
+
+<h3 id="download-errors">Download errors</h3>
+
+<table>
+<thead>
+<tr><th>Failure</th><th>Callback receives</th></tr>
+</thead>
+<tbody>
+<tr><td>Region could not be created</td><td><code>YarrowError.Network</code> with MapLibre's error text</td></tr>
+<tr><td>Tile fetch failed mid-download</td><td><code>YarrowError.Network("reason: message")</code></td></tr>
+<tr><td>Tile-count limit exceeded</td><td><code>YarrowError.Unsupported("Offline tile limit exceeded (N tiles)")</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="list-stored-regions">List stored regions</h2>
+
+<pre class="code">offline.regions { result <span class="kw">-&gt;</span>
+    result
+        .onSuccess { regions <span class="kw">-&gt;</span>
+            regions.forEach { println(<span class="str">"#${it.id}  ${it.name}"</span>) }
+        }
+        .onFailure { error <span class="kw">-&gt;</span> println(<span class="str">"Listing failed: ${error.message}"</span>) }
+}</pre>
+
+<p><code>name</code> is decoded from the region's stored metadata; a region whose metadata cannot be decoded
+lists with an empty name.</p>
+
+<h2 id="delete-a-region">Delete a region</h2>
+
+<pre class="code">offline.delete(regionId) { result <span class="kw">-&gt;</span>
+    result
+        .onSuccess { println(<span class="str">"Removed"</span>) }
+        .onFailure { error <span class="kw">-&gt;</span> println(<span class="str">"Delete failed: ${error.message}"</span>) }
+}</pre>
+
+<p>Deleting frees the region's tiles unless another stored region still references them. An unknown
+<code>regionId</code> fails with <code>YarrowError.NoResults</code>.</p>
+
+<h2 id="behavior-notes">Behavior notes</h2>
+
+<ul>
+  <li>Downloads continue while the app is in the foreground; a killed process resumes nothing.
+  Re-request the region after a restart (already-cached tiles are not re-downloaded).</li>
+  <li>A region stores exactly one style: the <code>styleMode</code>/<code>theme</code> pair you pass. If users switch styles
+  offline, download each combination they should have.</li>
+  <li>Regions and the ambient cache share one tile store, so a tile downloaded for a region also
+  serves normal online browsing.</li>
+</ul>
+
+<h2 id="see-also">See also</h2>
+
+<ul>
+  <li><a href="getting-started.html">Getting Started</a> - installing the SDK, token setup</li>
+  <li><a href="configuration.html">Configuration</a> - which host serves the style</li>
+  <li><a href="map-and-camera.html">Map &amp; Camera</a> - <code>controller.visibleBounds</code>, <code>StyleMode</code>, <code>MapTheme</code></li>
+  <li><a href="error-handling.html">Error Handling</a> - <code>YarrowResult</code> and <code>YarrowError</code></li>
+</ul>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-in">
+    YarrowMapSDK for Android &middot; Apache-2.0 License &middot; <a href="index.html">Documentation home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var s=document.getElementById("sidebar"),t=document.querySelector(".nav-toggle");
+  var a=s.querySelector('a[href="offline-maps.html"]');if(a)a.classList.add("active");
+  t.addEventListener("click",function(){var o=s.classList.toggle("open");t.setAttribute("aria-expanded",o?"true":"false")});
+})();
+</script>
+</body>
+</html>

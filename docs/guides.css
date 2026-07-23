@@ -1,0 +1,118 @@
+/* YarrowMapSDK for Android — shared stylesheet for guide pages.
+   Matches the design system of docs/index.html (palette, typography, code boxes). */
+
+:root{
+  --accent:#FE6D00; --accent-soft:#FFF1E6;
+  --bg:#FCFBF9; --panel:#FFFFFF; --ink:#1F2430; --muted:#6B7280; --line:#E7E3DC;
+  --code-bg:#14181F; --code-ink:#E6EDF3; --kw:#FF9D5C; --str:#9ECE6A; --cm:#7A828E;
+  --ok:#2E7D32; --bad:#E53935; --blue:#1E88E5; --teal:#00897B;
+  --radius:14px; --shadow:0 10px 30px rgba(20,24,31,.08);
+  --topbar-h:58px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0F1218; --panel:#171B23; --ink:#E7EAF0; --muted:#98A0AD; --line:#262C37;
+    --accent-soft:#2A1C10;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.65 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+img{max-width:100%}
+
+/* anchor targets land below the sticky top bar */
+[id]{scroll-margin-top:calc(var(--topbar-h) + 16px)}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1100px;margin:0 auto;padding:0 22px;display:flex;align-items:center;gap:12px;height:var(--topbar-h)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;color:var(--ink)!important}
+.logo:hover{text-decoration:none}
+.logo-dot{width:26px;height:26px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff;font-size:15px}
+.topbar-sub{color:var(--muted);font-weight:600;font-size:14px}
+.topbar-links{margin-left:auto;display:flex;gap:18px;font-size:14.5px}
+.topbar-links a{color:var(--muted);font-weight:600}
+.topbar-links a:hover{color:var(--accent);text-decoration:none}
+.nav-toggle{display:none;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);color:var(--ink);font:600 13.5px/1 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:8px 14px;border-radius:10px;cursor:pointer}
+.nav-toggle:hover{border-color:var(--accent)}
+
+/* ---------- layout: sidebar + main ---------- */
+.layout{max-width:1100px;margin:0 auto;padding:28px 22px 64px;display:flex;gap:38px;align-items:flex-start}
+.sidebar{flex:none;width:226px;position:sticky;top:calc(var(--topbar-h) + 24px);max-height:calc(100vh - var(--topbar-h) - 48px);overflow-y:auto}
+.side-label{font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent);margin:0 0 10px 10px}
+.sidebar a{display:block;padding:7px 10px;border-radius:8px;color:var(--muted);font-weight:600;font-size:14px;line-height:1.35}
+.sidebar a:hover{color:var(--accent);background:var(--panel);text-decoration:none}
+/* active link: set via class="active" (tiny inline script) with a pure-CSS
+   fallback keyed on the nav's data-active attribute */
+.sidebar a.active,
+.sidebar[data-active="getting-started.html"] a[href="getting-started.html"],
+.sidebar[data-active="configuration.html"] a[href="configuration.html"],
+.sidebar[data-active="map-and-camera.html"] a[href="map-and-camera.html"],
+.sidebar[data-active="annotations.html"] a[href="annotations.html"],
+.sidebar[data-active="search-and-geocoding.html"] a[href="search-and-geocoding.html"],
+.sidebar[data-active="routing-and-navigation.html"] a[href="routing-and-navigation.html"],
+.sidebar[data-active="location-and-tracking.html"] a[href="location-and-tracking.html"],
+.sidebar[data-active="offline-maps.html"] a[href="offline-maps.html"],
+.sidebar[data-active="map-editor.html"] a[href="map-editor.html"],
+.sidebar[data-active="error-handling.html"] a[href="error-handling.html"],
+.sidebar[data-active="features.html"] a[href="features.html"],
+.sidebar[data-active="migration-guide.html"] a[href="migration-guide.html"]{
+  background:var(--accent-soft);color:var(--accent)
+}
+
+main{flex:1;min-width:0;max-width:800px}
+
+/* ---------- content typography ---------- */
+main h1{font-size:32px;line-height:1.15;letter-spacing:-.5px;margin:6px 0 14px}
+main h2{font-size:24px;letter-spacing:-.3px;margin:42px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+main h3{font-size:18.5px;margin:30px 0 8px}
+main h4{font-size:16px;margin:24px 0 6px}
+main p{margin:12px 0}
+main ul,main ol{margin:12px 0;padding-left:26px}
+main li{margin:4px 0}
+main hr{border:0;border-top:1px solid var(--line);margin:36px 0}
+.kicker{display:inline-block;font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+.sub{color:var(--muted);max-width:720px}
+
+/* inline code */
+main code{font-size:.87em;background:color-mix(in srgb,var(--line) 45%,transparent);padding:1.5px 6px;border-radius:6px}
+
+/* ---------- code blocks (same look as index.html) ---------- */
+pre.code{background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:14px 16px;font-size:13.2px;line-height:1.55;overflow-x:auto;margin:16px 0;box-shadow:var(--shadow)}
+pre.code code{background:none;padding:0;border-radius:0;font-size:inherit;color:inherit}
+.kw{color:var(--kw)} .str{color:var(--str)} .cm{color:var(--cm)}
+
+/* ---------- tables ---------- */
+main table{width:100%;border-collapse:collapse;margin:18px 0;font-size:13.8px;background:var(--panel)}
+main th,main td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+main thead th{background:var(--accent-soft);font-weight:700}
+main tbody tr:nth-child(even){background:color-mix(in srgb,var(--panel) 55%,var(--bg))}
+.table-wrap{overflow-x:auto;margin:18px 0}
+.table-wrap table{margin:0}
+
+/* ---------- notes / callouts ---------- */
+main blockquote{margin:18px 0;padding:12px 18px;background:var(--accent-soft);border-left:3px solid var(--accent);border-radius:0 12px 12px 0;font-size:14.5px}
+main blockquote p{margin:6px 0}
+.note{background:var(--accent-soft);border-radius:12px;padding:14px 18px;font-size:13.5px;margin:26px 0}
+
+/* ---------- footer ---------- */
+.footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:13.5px}
+.footer-in{max-width:1100px;margin:0 auto;padding:0 22px}
+
+/* ---------- narrow screens: sidebar collapses to a top list ---------- */
+@media (max-width:880px){
+  .layout{flex-direction:column;gap:12px;padding-top:18px}
+  .nav-toggle{display:inline-flex}
+  .sidebar{position:static;width:auto;max-height:none;display:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow)}
+  .sidebar.open{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+  .side-label{grid-column:1/-1;margin-left:4px}
+  main{max-width:none}
+}
+@media (max-width:520px){
+  .sidebar.open{grid-template-columns:1fr}
+}

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration - YarrowMapSDK</title>
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html"><span class="logo-dot">Y</span>YarrowMapSDK</a>
+    <span class="topbar-sub">&middot; Android</span>
+    <div class="topbar-links">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/inagamjanov/yarrow-map-sdk-android">GitHub</a>
+    </div>
+    <button class="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Guides</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" data-active="configuration.html" aria-label="Guides">
+    <div class="side-label">Guides</div>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="configuration.html">Configuration</a>
+    <a href="map-and-camera.html">Map &amp; Camera</a>
+    <a href="annotations.html">Annotations &amp; Overlays</a>
+    <a href="search-and-geocoding.html">Search &amp; Geocoding</a>
+    <a href="routing-and-navigation.html">Routing &amp; Navigation</a>
+    <a href="location-and-tracking.html">Location &amp; Tracking</a>
+    <a href="offline-maps.html">Offline Maps</a>
+    <a href="map-editor.html">Map Editor</a>
+    <a href="error-handling.html">Error Handling</a>
+    <a href="features.html">Features</a>
+    <a href="migration-guide.html">Migration Guide</a>
+  </nav>
+
+  <main>
+<h1 id="configuration">Configuration</h1>
+
+<p class="sub">All global SDK state lives in the <code>YarrowMaps</code> object (<code>uz.yarrow.map_sdk.core</code>). Configure it once
+at launch; managers read the configuration at call time, so runtime changes apply to subsequent
+requests without recreating any objects.</p>
+
+<p>Installation (Maven Central coordinates <code>io.github.inagamjanov:yarrow-map-sdk:2.0.0</code>) and
+requirements are covered in <a href="getting-started.html">Getting Started</a>.</p>
+
+<h2 id="configure-at-launch">Configure at launch</h2>
+
+<p>Call <code>configure</code> once, before rendering a map or using a manager. <code>Application.onCreate</code> is the
+usual place:</p>
+
+<pre class="code"><span class="kw">import</span> android.app.Application
+<span class="kw">import</span> uz.yarrow.map_sdk.core.YarrowMaps
+
+<span class="kw">class</span> App : Application() {
+    <span class="kw">override fun</span> onCreate() {
+        <span class="kw">super</span>.onCreate()
+        YarrowMaps.configure(accessToken = <span class="str">"yarrow_live_sk_..."</span>)
+    }
+}</pre>
+
+<p>Using a manager before <code>configure</code> fails with
+<a href="error-handling.html"><code>YarrowError.NotConfigured</code></a>. Calling <code>configure</code> again replaces the
+configuration and logs a warning (tag <code>YarrowSDK</code>).</p>
+
+<h2 id="the-two-configure-overloads">The two <code>configure</code> overloads</h2>
+
+<p>The convenience overload covers the common knobs:</p>
+
+<pre class="code">YarrowMaps.configure(
+    accessToken = <span class="str">"yarrow_live_sk_..."</span>,                  <span class="cm">// your project key (required)</span>
+    language = <span class="str">"ru"</span>,                                     <span class="cm">// "ru" / "uz" / "en", default "ru"</span>
+    fallback = YarrowMaps.FallbackPolicy.AUTOMATIC,      <span class="cm">// default</span>
+)</pre>
+
+<p>The full overload takes a <code>YarrowMaps.Configuration</code>, which additionally lets you override the
+host base URLs:</p>
+
+<pre class="code">YarrowMaps.configure(
+    YarrowMaps.Configuration(
+        accessToken = <span class="str">"yarrow_live_sk_..."</span>,
+        language = <span class="str">"ru"</span>,
+        hosts = YarrowMaps.Hosts.DEFAULT,
+        fallback = YarrowMaps.FallbackPolicy.AUTOMATIC,
+    )
+)</pre>
+
+<h3 id="yarrowmapsconfiguration"><code>YarrowMaps.Configuration</code></h3>
+
+<table>
+<thead>
+<tr><th>Property</th><th>Type</th><th>Default</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>accessToken</code></td><td><code>String</code></td><td>required</td><td>Project key (<code>yarrow_live_sk_...</code>). Sent as the <code>api_key</code> query parameter on metered requests.</td></tr>
+<tr><td><code>language</code></td><td><code>String</code></td><td><code>"ru"</code></td><td><code>"ru"</code> / <code>"uz"</code> / <code>"en"</code>. Sent as the <code>Accept-Language</code> header on every request; also biases tile labels.</td></tr>
+<tr><td><code>hosts</code></td><td><code>Hosts</code></td><td><code>Hosts.DEFAULT</code></td><td>Base URLs for the map services.</td></tr>
+<tr><td><code>fallback</code></td><td><code>FallbackPolicy</code></td><td><code>AUTOMATIC</code></td><td>Behavior when a gateway endpoint is unavailable.</td></tr>
+</tbody>
+</table>
+
+<h2 id="runtime-properties">Runtime properties</h2>
+
+<p>Every knob is also exposed as a property on <code>YarrowMaps</code>, so you can change it after launch.
+Changes apply to subsequent requests:</p>
+
+<pre class="code">YarrowMaps.language = <span class="str">"uz"</span>                <span class="cm">// future requests send Accept-Language: uz</span>
+YarrowMaps.accessToken = <span class="str">"yarrow_live_sk_..."</span>  <span class="cm">// rotate the key</span>
+YarrowMaps.fallbackPolicy = YarrowMaps.FallbackPolicy.GATEWAY_ONLY
+
+<span class="kw">if</span> (!YarrowMaps.isConfigured) {
+    YarrowMaps.configure(accessToken = <span class="str">"yarrow_live_sk_..."</span>)
+}</pre>
+
+<table>
+<thead>
+<tr><th>Property</th><th>Type</th><th>Access</th><th>Behavior before <code>configure</code></th></tr>
+</thead>
+<tbody>
+<tr><td><code>YarrowMaps.isConfigured</code></td><td><code>Boolean</code></td><td>read-only</td><td>Returns <code>false</code>.</td></tr>
+<tr><td><code>YarrowMaps.accessToken</code></td><td><code>String</code></td><td>read/write</td><td>Getter throws <code>IllegalStateException</code>; setter is a no-op.</td></tr>
+<tr><td><code>YarrowMaps.language</code></td><td><code>String</code></td><td>read/write</td><td>Getter returns <code>"ru"</code>; setter is a no-op.</td></tr>
+<tr><td><code>YarrowMaps.fallbackPolicy</code></td><td><code>YarrowMaps.FallbackPolicy</code></td><td>read/write</td><td>Getter returns <code>AUTOMATIC</code>; setter is a no-op.</td></tr>
+</tbody>
+</table>
+
+<p>The setters write into the stored configuration, which is why they do nothing until <code>configure</code>
+has been called. All access is lock-protected, so it is safe to configure or mutate these
+properties from any thread; managers read a consistent snapshot per request.</p>
+
+<h2 id="how-the-key-is-sent">How the key is sent</h2>
+
+<p>The project key travels as the <strong><code>api_key</code> query parameter</strong> on every metered request. It is never
+used as a bearer header:</p>
+
+<pre class="code">GET https://api.yarrow.uz/api/search/?q=...&amp;api_key=yarrow_live_sk_...</pre>
+
+<ul>
+<li>Free GIS endpoints (weather, POI icons, the legacy reverse-geocoding endpoint) omit <code>api_key</code>.</li>
+<li>The <a href="map-editor.html">Map Editor</a> endpoints additionally send the signed-in <em>user's</em> token as
+<code>Authorization: Bearer ...</code>, on top of the project <code>api_key</code>.</li>
+<li>Every request also carries <code>Accept-Language</code> with the configured <code>language</code>.</li>
+</ul>
+
+<h2 id="hosts">Hosts</h2>
+
+<p><code>YarrowMaps.Hosts</code> holds the two base URLs. <code>Hosts.DEFAULT</code> is the production pair; a trailing
+slash is appended automatically if you omit it.</p>
+
+<table>
+<thead>
+<tr><th>Property</th><th>Default</th><th>Serves</th></tr>
+</thead>
+<tbody>
+<tr><td><code>gateway</code></td><td><code>https://api.yarrow.uz/api/</code></td><td>Search, place details, boundaries, routing, bus arrivals, map editor (metered per token)</td></tr>
+<tr><td><code>gis</code></td><td><code>https://gis.yarrow.uz/</code></td><td>Map style, POI icons, weather, legacy reverse-geocoding and routing</td></tr>
+</tbody>
+</table>
+
+<p>Point the SDK at a staging gateway like this:</p>
+
+<pre class="code">YarrowMaps.configure(
+    YarrowMaps.Configuration(
+        accessToken = <span class="str">"yarrow_live_sk_..."</span>,
+        hosts = YarrowMaps.Hosts(
+            gateway = <span class="str">"https://staging-api.yarrow.uz/api/"</span>,
+            gis = <span class="str">"https://gis.yarrow.uz/"</span>,
+        ),
+    )
+)</pre>
+
+<h2 id="fallback-policy">Fallback policy</h2>
+
+<p><code>YarrowMaps.FallbackPolicy</code> controls what happens when a gateway endpoint misbehaves:</p>
+
+<table>
+<thead>
+<tr><th>Policy</th><th>Behavior</th></tr>
+</thead>
+<tbody>
+<tr><td><code>AUTOMATIC</code> <em>(default)</em></td><td>Try the gateway first. On an HTTP error (any non-2xx status), a network failure, or a response that fails to decode, retry the request's legacy GIS variant when one exists. Keeps every capability working even when a gateway endpoint is down.</td></tr>
+<tr><td><code>GATEWAY_ONLY</code></td><td>Never fall back; gateway errors surface as-is. Also switches reverse geocoding and the map style to the gateway's tokenized (metered) endpoints, see below.</td></tr>
+<tr><td><code>GIS_ONLY</code></td><td>Requests that have a legacy GIS variant skip the gateway and go straight to the GIS host. Useful for debugging or a gateway outage. Requests without a legacy variant still use the gateway.</td></tr>
+</tbody>
+</table>
+
+<h3 id="what-each-capability-uses">What each capability uses</h3>
+
+<ul>
+<li><strong>Gateway only</strong> (no legacy variant, identical under every policy): search (<code>GET /api/search/</code>),
+place details (<code>GET /api/search/{id}</code>), boundaries (<code>GET /api/search/boundary/{id}</code>),
+bus arrivals (<code>GET /api/bus/{id}</code>), map editor (<code>/api/map-editor/...</code>).</li>
+<li><strong>Gateway with a GIS fallback</strong>: routing. <code>POST /api/routing/route</code> falls back to the legacy
+<code>POST /route/</code> on the GIS host (the fallback is also metered with <code>api_key</code>).</li>
+<li><strong>GIS host</strong>: reverse geocoding (<code>POST /api/geocoding/</code>), weather (<code>GET /api/weather/</code>),
+POI icons (<code>GET /icons-image/</code>). The base-map style comes from <code>styles/</code>, <code>styles/satellite/</code>,
+or <code>styles/hybrid/</code> on the GIS host.</li>
+<li><strong><code>GATEWAY_ONLY</code> switches</strong>: reverse geocoding moves to the gateway's
+<code>GET /api/geocoding/address</code>, and the map style becomes the tokenized (metered)
+<code>GET /api/style/get-style?api_key=...</code>.</li>
+<li><strong>Derived client-side</strong> (no dedicated endpoint): forward geocoding is layered on search;
+the distance matrix is computed from pairwise routing requests.</li>
+</ul>
+
+<h2 id="timeouts">Timeouts</h2>
+
+<p>Requests use a shared HTTP client with 30-second connect, read, and write timeouts. The timeouts
+are not configurable.</p>
+
+<h2 id="see-also">See also</h2>
+
+<ul>
+<li><a href="getting-started.html">Getting Started</a> - installation, permissions, first map</li>
+<li><a href="error-handling.html">Error Handling</a> - <code>YarrowError</code>, <code>YarrowResult</code>, threading conventions</li>
+<li><a href="map-editor.html">Map Editor</a> - the one API area that also uses a user bearer token</li>
+<li><a href="index.html">Documentation index</a></li>
+</ul>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-in">
+    YarrowMapSDK for Android &middot; Apache-2.0 License &middot; <a href="index.html">Documentation home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var s=document.getElementById("sidebar"),t=document.querySelector(".nav-toggle");
+  var a=s.querySelector('a[href="configuration.html"]');if(a)a.classList.add("active");
+  t.addEventListener("click",function(){var o=s.classList.toggle("open");t.setAttribute("aria-expanded",o?"true":"false")});
+})();
+</script>
+</body>
+</html>

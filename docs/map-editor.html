@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map Editor - YarrowMapSDK</title>
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html"><span class="logo-dot">Y</span>YarrowMapSDK</a>
+    <span class="topbar-sub">&middot; Android</span>
+    <div class="topbar-links">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/inagamjanov/yarrow-map-sdk-android">GitHub</a>
+    </div>
+    <button class="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Guides</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" data-active="map-editor.html" aria-label="Guides">
+    <div class="side-label">Guides</div>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="configuration.html">Configuration</a>
+    <a href="map-and-camera.html">Map &amp; Camera</a>
+    <a href="annotations.html">Annotations &amp; Overlays</a>
+    <a href="search-and-geocoding.html">Search &amp; Geocoding</a>
+    <a href="routing-and-navigation.html">Routing &amp; Navigation</a>
+    <a href="location-and-tracking.html">Location &amp; Tracking</a>
+    <a href="offline-maps.html">Offline Maps</a>
+    <a href="map-editor.html">Map Editor</a>
+    <a href="error-handling.html">Error Handling</a>
+    <a href="features.html">Features</a>
+    <a href="migration-guide.html">Migration Guide</a>
+  </nav>
+
+  <main>
+    <h1 id="map-editor-incidents--suggestions">Map Editor: Incidents &amp; Suggestions</h1>
+
+    <p class="sub"><code>MapEditorManager</code> files map incident reports and edit suggestions over <code>/api/map-editor/</code>. Users
+    flag problems on the map (a crash, a closed road, wrong map data) and each report lands in a
+    moderation queue as a <em>suggestion</em>.</p>
+
+    <p>These endpoints act on behalf of a signed-in user: every request carries the user's access token as
+    <code>Authorization: Bearer ...</code> in addition to the SDK's <code>api_key</code> query parameter (see
+    <a href="configuration.html">Configuration</a> for the token model).</p>
+
+    <p>Requires the SDK dependency (<code>io.github.inagamjanov:yarrow-map-sdk:2.0.0</code> from <code>mavenCentral()</code>)
+    and a one-time <code>YarrowMaps.configure(accessToken = "yarrow_live_sk_...")</code> in <code>Application.onCreate</code>.
+    See <a href="getting-started.html">Getting Started</a>.</p>
+
+    <h2 id="creating-the-manager">Creating the manager</h2>
+
+    <table>
+      <thead>
+        <tr><th>Constructor</th><th>Use when</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>MapEditorManager(authorization: () -&gt; String? = { null })</code></td><td>The token can change (refresh, sign-out). Called before each request; return <code>null</code> when no user is signed in.</td></tr>
+        <tr><td><code>MapEditorManager(token: String)</code></td><td>You hold one fixed token for the manager's lifetime.</td></tr>
+      </tbody>
+    </table>
+
+    <pre class="code"><span class="kw">import</span> uz.yarrow.map_sdk.service.MapEditorManager
+
+<span class="kw">val</span> editor = MapEditorManager { session.accessToken }   <span class="cm">// called before each request</span>
+<span class="cm">// or with a fixed token:</span>
+<span class="kw">val</span> editor = MapEditorManager(token = <span class="str">"..."</span>)</pre>
+
+    <p>When the callback returns <code>null</code> (or an empty string) the request goes out without an
+    <code>Authorization</code> header, and user-scoped endpoints will reject it.</p>
+
+    <h2 id="api-surface">API surface</h2>
+
+    <p>All functions are <code>suspend</code> and throw a <a href="error-handling.html"><code>YarrowError</code></a> on failure. Callback
+    overloads exist for <code>reportIncident</code> and <code>mySuggestions</code> only.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Function</th><th>Returns</th><th>Endpoint</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>reportIncident(category, at, comment, placeId, placeName)</code></td><td><code>Unit</code></td><td><code>POST /api/map-editor/</code></td></tr>
+          <tr><td><code>createSuggestion(draft)</code></td><td><code>Unit</code></td><td><code>POST /api/map-editor/</code></td></tr>
+          <tr><td><code>suggestions()</code></td><td><code>List&lt;MapSuggestion&gt;</code></td><td><code>GET /api/map-editor/</code></td></tr>
+          <tr><td><code>mySuggestions()</code></td><td><code>List&lt;MapSuggestion&gt;</code></td><td><code>GET /api/map-editor/user</code></td></tr>
+          <tr><td><code>suggestions(withStatus)</code></td><td><code>List&lt;MapSuggestion&gt;</code></td><td><code>GET /api/map-editor/status/{status}</code></td></tr>
+          <tr><td><code>suggestion(id)</code></td><td><code>MapSuggestion</code></td><td><code>GET /api/map-editor/{id}</code></td></tr>
+          <tr><td><code>suggestionCount()</code></td><td><code>Int</code></td><td><code>GET /api/map-editor/count</code></td></tr>
+          <tr><td><code>suggestionCounts()</code></td><td><code>Map&lt;String, Int&gt;</code></td><td><code>GET /api/map-editor/count-by-status</code></td></tr>
+          <tr><td><code>updateSuggestion(id, draft, status, rejectReason)</code></td><td><code>Unit</code></td><td><code>PUT /api/map-editor/{id}</code></td></tr>
+          <tr><td><code>deleteSuggestion(id)</code></td><td><code>Unit</code></td><td><code>DELETE /api/map-editor/{id}</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="report-an-incident">Report an incident</h2>
+
+    <p>The one-call path for "user taps Report on the map". All parameters after <code>at</code> are optional:</p>
+
+    <pre class="code"><span class="kw">import</span> uz.yarrow.map_sdk.core.YarrowError
+<span class="kw">import</span> uz.yarrow.map_sdk.model.Coordinate
+<span class="kw">import</span> uz.yarrow.map_sdk.service.IncidentCategory
+<span class="kw">import</span> uz.yarrow.map_sdk.service.MapEditorManager
+
+viewModelScope.launch {
+    <span class="kw">try</span> {
+        editor.reportIncident(
+            category = IncidentCategory.ROAD_CLOSED,
+            at = Coordinate(41.311, 69.280),
+            comment = <span class="str">"Blocked by construction"</span>,     <span class="cm">// optional</span>
+            placeId = place.id,                      <span class="cm">// optional, for a known POI</span>
+            placeName = place.name,                  <span class="cm">// optional, helps moderators</span>
+        )
+        <span class="cm">// accepted: the report lands with status "pending"</span>
+    } <span class="kw">catch</span> (e: YarrowError) {
+        <span class="cm">// e.g. YarrowError.Http(401, ...) when the user token is missing or expired</span>
+    }
+}</pre>
+
+    <p>Creation returns no id; read your reports back via <code>mySuggestions()</code>.</p>
+
+    <h3 id="incident-categories">Incident categories</h3>
+
+    <p><code>IncidentCategory</code> is sent in the suggestion's <code>properties.category</code>. The SDK also adds
+    <code>properties.source = "android-sdk"</code> automatically.</p>
+
+    <table>
+      <thead>
+        <tr><th>Case</th><th>Wire value</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>CRASH</code></td><td><code>crash</code></td></tr>
+        <tr><td><code>ROAD_CLOSED</code></td><td><code>road_closed</code></td></tr>
+        <tr><td><code>ROAD_WORKS</code></td><td><code>road_works</code></td></tr>
+        <tr><td><code>TRAFFIC_JAM</code></td><td><code>traffic_jam</code></td></tr>
+        <tr><td><code>POLICE</code></td><td><code>police</code></td></tr>
+        <tr><td><code>HAZARD</code></td><td><code>hazard</code></td></tr>
+        <tr><td><code>MAP_ERROR</code></td><td><code>map_error</code></td></tr>
+        <tr><td><code>OTHER</code></td><td><code>other</code></td></tr>
+      </tbody>
+    </table>
+
+    <p><code>IncidentCategory.fromWire(value)</code> maps a wire string back to the enum (<code>null</code> for unknown values).</p>
+
+    <h2 id="suggestion-drafts-any-map-edit">Suggestion drafts (any map edit)</h2>
+
+    <p><code>SuggestionDraft</code> is the payload for <code>createSuggestion</code> and <code>updateSuggestion</code>:</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Field</th><th>Type</th><th>Default</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>objectId</code></td><td><code>Int</code></td><td><code>0</code></td><td>Id of the map object the edit refers to; <code>0</code> for a bare coordinate</td></tr>
+          <tr><td><code>action</code></td><td><code>SuggestionAction</code></td><td>required</td><td><code>CREATE</code>, <code>UPDATE</code>, or <code>DELETE</code> (strict backend enum)</td></tr>
+          <tr><td><code>geometryType</code></td><td><code>String</code></td><td><code>"point"</code></td><td><code>"point"</code> is the verified value for point geometry</td></tr>
+          <tr><td><code>geometryData</code></td><td><code>Map&lt;String, JsonValue&gt;</code></td><td>required</td><td>Geometry payload, e.g. GeoJSON-shaped point</td></tr>
+          <tr><td><code>properties</code></td><td><code>Map&lt;String, JsonValue&gt;</code></td><td><code>emptyMap()</code></td><td>Free-form attributes (category, comment, place name, ...)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <pre class="code"><span class="kw">import</span> uz.yarrow.map_sdk.service.SuggestionAction
+<span class="kw">import</span> uz.yarrow.map_sdk.service.SuggestionDraft
+<span class="kw">import</span> uz.yarrow.map_sdk.support.JsonValue
+
+viewModelScope.launch {
+    editor.createSuggestion(
+        SuggestionDraft(
+            objectId = place.id,
+            action = SuggestionAction.UPDATE,
+            geometryType = <span class="str">"point"</span>,
+            geometryData = mapOf(
+                <span class="str">"type"</span> to JsonValue.Str(<span class="str">"Point"</span>),
+                <span class="str">"coordinates"</span> to JsonValue.Arr(listOf(JsonValue.Num(lng), JsonValue.Num(lat))),
+            ),
+            properties = mapOf(<span class="str">"comment"</span> to JsonValue.Str(<span class="str">"Entrance is on the north side"</span>)),
+        )
+    )
+}</pre>
+
+    <p><code>SuggestionDraft.incident(category, at, comment = null, placeId = null, placeName = null)</code> builds
+    the incident-shaped draft used by <code>reportIncident</code>; use it when you need the draft itself, for
+    example to pass to <code>updateSuggestion</code>.</p>
+
+    <h2 id="reading-suggestions">Reading suggestions</h2>
+
+    <pre class="code"><span class="cm">// from a coroutine; all reads are suspend functions</span>
+<span class="kw">val</span> all: List&lt;MapSuggestion&gt; = editor.suggestions()
+<span class="kw">val</span> mine: List&lt;MapSuggestion&gt; = editor.mySuggestions()
+<span class="kw">val</span> pending: List&lt;MapSuggestion&gt; = editor.suggestions(withStatus = <span class="str">"pending"</span>)
+<span class="kw">val</span> one: MapSuggestion = editor.suggestion(id = 42)</pre>
+
+    <p><code>suggestion(id)</code> throws <code>YarrowError.NoResults</code> when the response carries no suggestion. The list
+    calls return an empty list rather than failing when the response holds none.</p>
+
+    <h3 id="counts">Counts</h3>
+
+    <pre class="code"><span class="kw">val</span> total: Int = editor.suggestionCount()
+<span class="kw">val</span> byStatus: Map&lt;String, Int&gt; = editor.suggestionCounts()   <span class="cm">// {"pending": 2, "approved": 5}</span></pre>
+
+    <h2 id="update-and-delete">Update and delete</h2>
+
+    <p><code>updateSuggestion</code> takes a full draft plus the moderation status (the backend requires <code>status</code> on
+    every edit); pass <code>rejectReason</code> when rejecting:</p>
+
+    <pre class="code"><span class="cm">// from a coroutine</span>
+editor.updateSuggestion(id = 42, draft = draft, status = <span class="str">"approved"</span>)
+editor.updateSuggestion(id = 42, draft = draft, status = <span class="str">"rejected"</span>, rejectReason = <span class="str">"duplicate"</span>)
+editor.deleteSuggestion(id = 42)</pre>
+
+    <h2 id="mapsuggestion">MapSuggestion</h2>
+
+    <p>The backend publishes no response schema, so decoding is tolerant: every field except <code>id</code> is
+    nullable, and rows that cannot be decoded are dropped from lists.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Field</th><th>Type</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>id</code></td><td><code>Int</code></td><td>Always present</td></tr>
+          <tr><td><code>objectId</code></td><td><code>Int?</code></td><td>The referenced map object</td></tr>
+          <tr><td><code>action</code></td><td><code>String?</code></td><td><code>"create"</code>, <code>"update"</code>, or <code>"delete"</code></td></tr>
+          <tr><td><code>geometryType</code></td><td><code>String?</code></td><td>e.g. <code>"point"</code></td></tr>
+          <tr><td><code>coordinate</code></td><td><code>Coordinate?</code></td><td>Extracted from <code>geometry_data</code>; handles GeoJSON <code>[lng, lat]</code> arrays, <code>{lat, lng}</code> objects, and stringified coordinate arrays</td></tr>
+          <tr><td><code>properties</code></td><td><code>Map&lt;String, JsonValue&gt;</code></td><td>Free-form attributes as submitted</td></tr>
+          <tr><td><code>status</code></td><td><code>String?</code></td><td>Moderation status: <code>"pending"</code>, <code>"approved"</code>, <code>"rejected"</code></td></tr>
+          <tr><td><code>rejectReason</code></td><td><code>String?</code></td><td>Set when a moderator rejected the suggestion</td></tr>
+          <tr><td><code>createdAt</code></td><td><code>String?</code></td><td>Server timestamp</td></tr>
+          <tr><td><code>category</code></td><td><code>IncidentCategory?</code></td><td>Computed from <code>properties.category</code>, for incident reports</td></tr>
+          <tr><td><code>comment</code></td><td><code>String?</code></td><td>Computed from <code>properties.comment</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="callback-overloads">Callback overloads</h2>
+
+    <p>For non-coroutine call sites, <code>reportIncident</code> and <code>mySuggestions</code> have callback forms. Results are
+    delivered as a <a href="error-handling.html"><code>YarrowResult</code></a> on the main thread; failures that are not
+    already a <code>YarrowError</code> are mapped to <code>YarrowError.Network</code>.</p>
+
+    <pre class="code">editor.reportIncident(IncidentCategory.HAZARD, at = coord) { result -&gt;
+    result
+        .onSuccess { println(<span class="str">"Reported"</span>) }
+        .onFailure { error -&gt; println(<span class="str">"Failed: ${error.message}"</span>) }
+}
+
+editor.mySuggestions { result -&gt;
+    result.onSuccess { mine -&gt; println(<span class="str">"${mine.size} suggestions"</span>) }
+}</pre>
+
+    <h2 id="see-also">See also</h2>
+
+    <ul>
+      <li><a href="error-handling.html">Error Handling</a> - <code>YarrowError</code> cases, coroutine conventions</li>
+      <li><a href="configuration.html">Configuration</a> - token model (<code>api_key</code> vs. user bearer token)</li>
+      <li><a href="search-and-geocoding.html">Search &amp; Geocoding</a> - where <code>place.id</code> / <code>place.name</code> come from</li>
+    </ul>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-in">
+    YarrowMapSDK for Android &middot; Apache-2.0 License &middot; <a href="index.html">Documentation home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var s=document.getElementById("sidebar"),t=document.querySelector(".nav-toggle");
+  var a=s.querySelector('a[href="map-editor.html"]');if(a)a.classList.add("active");
+  t.addEventListener("click",function(){var o=s.classList.toggle("open");t.setAttribute("aria-expanded",o?"true":"false")});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search &amp; Geocoding - YarrowMapSDK</title>
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html"><span class="logo-dot">Y</span>YarrowMapSDK</a>
+    <span class="topbar-sub">&middot; Android</span>
+    <div class="topbar-links">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/inagamjanov/yarrow-map-sdk-android">GitHub</a>
+    </div>
+    <button class="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Guides</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" data-active="search-and-geocoding.html" aria-label="Guides">
+    <div class="side-label">Guides</div>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="configuration.html">Configuration</a>
+    <a href="map-and-camera.html">Map &amp; Camera</a>
+    <a href="annotations.html">Annotations &amp; Overlays</a>
+    <a href="search-and-geocoding.html">Search &amp; Geocoding</a>
+    <a href="routing-and-navigation.html">Routing &amp; Navigation</a>
+    <a href="location-and-tracking.html">Location &amp; Tracking</a>
+    <a href="offline-maps.html">Offline Maps</a>
+    <a href="map-editor.html">Map Editor</a>
+    <a href="error-handling.html">Error Handling</a>
+    <a href="features.html">Features</a>
+    <a href="migration-guide.html">Migration Guide</a>
+  </nav>
+
+  <main>
+<span class="kicker">Guide</span>
+<h1 id="search--geocoding">Search &amp; Geocoding</h1>
+
+<p class="sub">Three managers cover discovery:</p>
+
+<ul>
+  <li><code>SearchManager</code> - POI search, autosuggest, place details, and forward geocoding over the gateway's <code>GET /api/search/</code>.</li>
+  <li><code>GeocodingManager</code> - coordinate to address and back, plus batch variants for data import.</li>
+  <li><code>TransitManager</code> - live bus arrivals for a stop.</li>
+</ul>
+
+<p>All three are stateless and cheap: construct them where needed, no context or token argument.
+They read the global configuration set by <code>YarrowMaps.configure(accessToken = "yarrow_live_sk_...")</code>
+(see <a href="getting-started.html">Getting Started</a>). The primary API is <code>suspend</code>; the most common calls
+also have callback overloads that deliver a <a href="error-handling.html"><code>YarrowResult</code></a> on the main thread.</p>
+
+<pre class="code"><span class="kw">import</span> uz.yarrow.map_sdk.core.YarrowError
+<span class="kw">import</span> uz.yarrow.map_sdk.model.Coordinate
+<span class="kw">import</span> uz.yarrow.map_sdk.model.YAddress
+<span class="kw">import</span> uz.yarrow.map_sdk.model.YPlace
+<span class="kw">import</span> uz.yarrow.map_sdk.model.YSearchPage
+<span class="kw">import</span> uz.yarrow.map_sdk.model.YSuggestion
+<span class="kw">import</span> uz.yarrow.map_sdk.service.BusArrival
+<span class="kw">import</span> uz.yarrow.map_sdk.service.GeocodingManager
+<span class="kw">import</span> uz.yarrow.map_sdk.service.RoutingManager
+<span class="kw">import</span> uz.yarrow.map_sdk.service.SearchManager
+<span class="kw">import</span> uz.yarrow.map_sdk.service.SearchOptions
+<span class="kw">import</span> uz.yarrow.map_sdk.service.TransitManager</pre>
+
+<h2 id="searchmanager">SearchManager</h2>
+
+<table>
+  <thead>
+    <tr><th>Function</th><th>Returns</th><th>Notes</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>search(query, options)</code></td><td><code>YSearchPage</code></td><td>Paged POI search with filters and facets</td></tr>
+    <tr><td><code>searchInBounds(query, bounds, options)</code></td><td><code>YSearchPage</code></td><td><code>search</code> restricted to a <code>BBox</code></td></tr>
+    <tr><td><code>searchAlongRoute(query, route, corridorKm, limit)</code></td><td><code>List&lt;YPlace&gt;</code></td><td>Results within a corridor around a route</td></tr>
+    <tr><td><code>suggest(query, near, limit)</code></td><td><code>List&lt;YSuggestion&gt;</code></td><td>Lightweight autocomplete projection</td></tr>
+    <tr><td><code>placeDetail(id, isBusStop)</code></td><td><code>YPlace</code></td><td>One place by id</td></tr>
+    <tr><td><code>boundary(id)</code></td><td><code>List&lt;Coordinate&gt;</code></td><td>Outer polygon ring; throws <code>YarrowError.NoResults</code> if none</td></tr>
+    <tr><td><code>forwardGeocode(text, near)</code></td><td><code>YPlace?</code></td><td>Best match for a free-form address, or <code>null</code></td></tr>
+  </tbody>
+</table>
+
+<p><code>search</code> and <code>placeDetail</code> also have callback overloads (see <a href="#callback-api">Callback API</a>).</p>
+
+<h3 id="poi-search">POI search</h3>
+
+<pre class="code"><span class="kw">val</span> search = SearchManager()
+<span class="kw">val</span> center = Coordinate(41.3111, 69.2797) <span class="cm">// Tashkent</span>
+
+viewModelScope.launch {                   <span class="cm">// any coroutine scope</span>
+    <span class="kw">val</span> page: YSearchPage = search.search(<span class="str">"coffee"</span>, SearchOptions(near = center, radius = 3.0))
+    page.total          <span class="cm">// Int - total matches across all pages</span>
+    page.results        <span class="cm">// List&lt;YPlace&gt;, distance-ranked around `near`</span>
+    page.aggregations   <span class="cm">// YAggregations? - category/city/country/tag facets</span>
+}</pre>
+
+<p><code>SearchOptions</code> (all fields optional; defaults shown):</p>
+
+<table>
+  <thead>
+    <tr><th>Field</th><th>Type</th><th>Default</th><th>Meaning</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>near</code></td><td><code>Coordinate?</code></td><td><code>null</code></td><td>Proximity bias center. Results are distance-ranked around it and <code>YPlace.distance</code> is populated</td></tr>
+    <tr><td><code>radius</code></td><td><code>Double?</code></td><td><code>null</code></td><td>Radius in km</td></tr>
+    <tr><td><code>bbox</code></td><td><code>String?</code></td><td><code>null</code></td><td><code>"minLng,minLat,maxLng,maxLat"</code>; build one with <code>BBox.queryString</code></td></tr>
+    <tr><td><code>category</code></td><td><code>String?</code></td><td><code>null</code></td><td>Category filter</td></tr>
+    <tr><td><code>tags</code></td><td><code>List&lt;String&gt;?</code></td><td><code>null</code></td><td>Tag filter; sent comma-joined</td></tr>
+    <tr><td><code>city</code></td><td><code>String?</code></td><td><code>null</code></td><td>City filter</td></tr>
+    <tr><td><code>country</code></td><td><code>String?</code></td><td><code>null</code></td><td>Country filter</td></tr>
+    <tr><td><code>sortBy</code></td><td><code>String?</code></td><td><code>null</code></td><td>Sort key passed through to the backend</td></tr>
+    <tr><td><code>page</code></td><td><code>Int</code></td><td><code>1</code></td><td>1-based page number</td></tr>
+    <tr><td><code>pageSize</code></td><td><code>Int</code></td><td><code>20</code></td><td>Results per page</td></tr>
+  </tbody>
+</table>
+
+<p>A blank or whitespace-only query returns an empty page (<code>total = 0</code>) without a network request,
+so it is safe to call on every keystroke.</p>
+
+<p>Paging:</p>
+
+<pre class="code"><span class="kw">val</span> first = search.search(<span class="str">"coffee"</span>, SearchOptions(near = center))
+<span class="kw">if</span> (first.total &gt; first.pageSize) {
+    <span class="kw">val</span> second = search.search(<span class="str">"coffee"</span>, SearchOptions(near = center, page = 2))
+}</pre>
+
+<p>Facets, when the backend returns them, arrive as <code>YAggregations</code> buckets:</p>
+
+<pre class="code">page.aggregations?.categories?.forEach { bucket -&gt;
+    println(<span class="str">"${bucket.name}: ${bucket.count}"</span>)
+}
+<span class="cm">// also: .cities, .countries, .tags</span></pre>
+
+<h3 id="autosuggest">Autosuggest</h3>
+
+<p><code>suggest</code> is a reduced projection of <code>search</code> (one request, <code>pageSize = limit</code>), shaped for a
+dropdown. Debounce input yourself; the SDK does not.</p>
+
+<pre class="code"><span class="kw">val</span> suggestions: List&lt;YSuggestion&gt; = search.suggest(<span class="str">"kof"</span>, near = center, limit = 8)
+suggestions.forEach { s -&gt;
+    <span class="cm">// s.id (place id), s.title (name), s.subtitle (formatted address), s.coordinate</span>
+}</pre>
+
+<h3 id="place-details--boundary">Place details &amp; boundary</h3>
+
+<pre class="code"><span class="kw">val</span> place: YPlace = search.placeDetail(id = 47625)</pre>
+
+<p>Pass <code>isBusStop = true</code> for bus-stop places; it sets the <code>is_bus_stop</code> flag on the detail
+request (<code>GET /api/search/{id}</code>):</p>
+
+<pre class="code"><span class="kw">val</span> stop: YPlace = search.placeDetail(id = 1234, isBusStop = <span class="kw">true</span>)</pre>
+
+<p><code>boundary</code> returns the outer ring of a place's polygon (a district, park, or building footprint)
+from <code>GET /api/search/boundary/{id}</code>. It throws <code>YarrowError.NoResults</code> when the place has no
+extractable ring, so treat that as "no boundary", not a failure:</p>
+
+<pre class="code"><span class="kw">try</span> {
+    <span class="kw">val</span> ring: List&lt;Coordinate&gt; = search.boundary(id = 47625)
+    <span class="cm">// draw with controller.addPolygon(...) - see Annotations &amp; Overlays</span>
+} <span class="kw">catch</span> (e: YarrowError.NoResults) {
+    <span class="cm">// place has no polygon boundary</span>
+}</pre>
+
+<h3 id="search-within-bounds">Search within bounds</h3>
+
+<p><code>searchInBounds</code> is <code>search</code> with the <code>bbox</code> option filled from a <code>BBox</code>. Pair it with the map's
+visible region:</p>
+
+<pre class="code"><span class="kw">val</span> visible: YSearchPage = search.searchInBounds(<span class="str">"kafe"</span>, controller.visibleBounds)
+controller.showPlaces(visible.results)</pre>
+
+<p>An extra <code>SearchOptions</code> argument carries the remaining filters; its <code>bbox</code> field is overwritten
+by the <code>bounds</code> parameter.</p>
+
+<h3 id="search-along-a-route">Search along a route</h3>
+
+<p>Results within <code>corridorKm</code> of the route's primary leg ("pharmacies on the way"). Implemented
+client-side: one bounding-box search around the route, then a distance filter against the leg's
+polyline. Search ranking order is preserved.</p>
+
+<pre class="code"><span class="kw">val</span> route = RoutingManager().route(from = a, to = b)
+<span class="kw">val</span> onTheWay: List&lt;YPlace&gt; = search.searchAlongRoute(<span class="str">"apteka"</span>, route, corridorKm = 1.0, limit = 25)
+controller.showPlaces(onTheWay)</pre>
+
+<p>Returns an empty list when the route has no legs.</p>
+
+<h3 id="forward-geocoding-best-match">Forward geocoding (best match)</h3>
+
+<p>The single best-matching place for a free-form address string, or <code>null</code> when nothing matches:</p>
+
+<pre class="code"><span class="kw">val</span> best: YPlace? = search.forwardGeocode(<span class="str">"Amir Temur 1"</span>, near = center)
+<span class="kw">val</span> coord: Coordinate? = best?.coordinate</pre>
+
+<p>For a candidate list instead of one winner, use <code>GeocodingManager.forward</code> below.</p>
+
+<h3 id="callback-api">Callback API</h3>
+
+<p>For callers without coroutines. Results are delivered on the main thread:</p>
+
+<pre class="code">search.search(<span class="str">"coffee"</span>, SearchOptions(near = center)) { result -&gt;
+    result
+        .onSuccess { page -&gt; render(page.results) }
+        .onFailure { error -&gt; show(error.message) }
+}
+
+search.placeDetail(id = 47625) { result -&gt; <span class="cm">/* ... */</span> }</pre>
+
+<h2 id="geocodingmanager">GeocodingManager</h2>
+
+<table>
+  <thead>
+    <tr><th>Function</th><th>Returns</th><th>Notes</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>reverse(coordinate)</code></td><td><code>YAddress</code></td><td>Coordinate to address</td></tr>
+    <tr><td><code>forward(text, near, limit)</code></td><td><code>List&lt;YAddress&gt;</code></td><td>Address to candidates, best first</td></tr>
+    <tr><td><code>batchForward(queries, near, maxConcurrent)</code></td><td><code>List&lt;YPlace?&gt;</code></td><td>Bounded-concurrency import; failures are <code>null</code></td></tr>
+    <tr><td><code>batchReverse(coordinates, maxConcurrent)</code></td><td><code>List&lt;YAddress?&gt;</code></td><td>Same, for coordinates</td></tr>
+  </tbody>
+</table>
+
+<p><code>reverse</code> also has a callback overload.</p>
+
+<h3 id="reverse-coordinate-to-address">Reverse (coordinate to address)</h3>
+
+<p>Served by the GIS host (<code>POST gis.yarrow.uz/api/geocoding/</code>). Under the <code>GATEWAY_ONLY</code>
+<a href="configuration.html">fallback policy</a> it switches to the gateway's <code>GET /api/geocoding/address</code>
+(with GIS kept as fallback). Either response shape resolves into one <code>YAddress</code>.</p>
+
+<pre class="code"><span class="kw">val</span> geocoder = GeocodingManager()
+
+<span class="kw">val</span> address: YAddress = geocoder.reverse(coord)
+address.formatted    <span class="cm">// single-line display string, never null</span>
+<span class="cm">// components: street, building, city, district, region, country, fullAddress, coordinate</span>
+
+geocoder.reverse(coord) { result -&gt;
+    result.onSuccess { show(it.formatted) }
+}</pre>
+
+<h3 id="forward-address-to-candidates">Forward (address to candidates)</h3>
+
+<p>Layered on <code>SearchManager</code> (there is no dedicated forward endpoint): one search request, mapped
+to the matching places' addresses, best match first. Places without an address are dropped.</p>
+
+<pre class="code"><span class="kw">val</span> matches: List&lt;YAddress&gt; = geocoder.forward(<span class="str">"Amir Temur 1"</span>, near = coord, limit = 10)</pre>
+
+<h3 id="batch-geocoding-data-import">Batch geocoding (data import)</h3>
+
+<p>Both batch calls fan out with bounded concurrency (default 4 in-flight requests). A failed item
+yields <code>null</code> at its index instead of failing the batch, and the output list always aligns with
+the input list:</p>
+
+<pre class="code"><span class="kw">val</span> places: List&lt;YPlace?&gt; = geocoder.batchForward(addressStrings, maxConcurrent = 4)
+<span class="kw">val</span> addresses: List&lt;YAddress?&gt; = geocoder.batchReverse(coordinates, maxConcurrent = 4)
+
+addressStrings.zip(places).forEach { (query, place) -&gt;
+    <span class="kw">if</span> (place == <span class="kw">null</span>) log(<span class="str">"no match: $query"</span>)
+}</pre>
+
+<p><code>batchForward</code> also accepts a shared <code>near</code> bias. Note the asymmetry: <code>batchForward</code> returns
+places (<code>YPlace?</code>, full POI records), <code>batchReverse</code> returns addresses (<code>YAddress?</code>).</p>
+
+<h2 id="bus-arrivals-transitmanager">Bus arrivals: <code>TransitManager</code></h2>
+
+<p>Live arrival estimates for a bus stop (<code>GET /api/bus/{bus_id}</code>). Bus stops are places: find them
+via search, read details with <code>placeDetail(id, isBusStop = true)</code>; the place id is the stop id.</p>
+
+<pre class="code"><span class="kw">val</span> arrivals: List&lt;BusArrival&gt; = TransitManager().busArrivals(busStopId = 1234)
+arrivals.forEach { show(<span class="str">"${it.route}: ${it.minutesToArrival} min"</span>) }
+
+TransitManager().busArrivals(1234) { result -&gt; <span class="cm">/* callback form */</span> }</pre>
+
+<p>The backend publishes no response schema for this endpoint yet, so <code>BusArrival</code> decodes
+tolerantly: <code>route</code> and <code>minutesToArrival</code> are best-effort extractions from common key names,
+and <code>raw</code> (<code>Map&lt;String, JsonValue&gt;</code>) always carries the full record. Read extra fields through
+<code>JsonValue</code> accessors:</p>
+
+<pre class="code"><span class="kw">val</span> direction: String? = arrival.raw[<span class="str">"direction"</span>]?.stringValue
+<span class="cm">// also: intValue, doubleValue, boolValue, arrayValue, objectValue</span></pre>
+
+<h2 id="models">Models</h2>
+
+<p>The Y-prefixed types live in <code>uz.yarrow.map_sdk.model</code>; the prefix keeps them from clashing
+with your app's own <code>Place</code> / <code>Address</code> types. <code>BusArrival</code> is declared in
+<code>uz.yarrow.map_sdk.service</code> next to <code>TransitManager</code>, and <code>JsonValue</code> in
+<code>uz.yarrow.map_sdk.support</code>.</p>
+
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>Type</th><th>Key fields</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>YPlace</code></td><td><code>id: Int</code>, <code>name</code>, <code>category: YPlaceCategory?</code>, <code>tags: List&lt;String&gt;</code>, <code>address: YAddress?</code>, <code>distance: Double?</code> (km from the <code>near</code> bias; <code>null</code> without one), <code>coordinate</code> (derived from <code>address</code>)</td></tr>
+    <tr><td><code>YPlaceCategory</code></td><td><code>id: Int?</code>, <code>name: String?</code></td></tr>
+    <tr><td><code>YAddress</code></td><td><code>street</code>, <code>building</code>, <code>city</code>, <code>district</code>, <code>region</code>, <code>country</code>, <code>fullAddress</code>, <code>coordinate</code> (all nullable), <code>formatted</code></td></tr>
+    <tr><td><code>YSuggestion</code></td><td><code>id: Int</code>, <code>title</code>, <code>subtitle: String?</code>, <code>coordinate: Coordinate?</code></td></tr>
+    <tr><td><code>YSearchPage</code></td><td><code>total</code>, <code>page</code>, <code>pageSize</code>, <code>results: List&lt;YPlace&gt;</code>, <code>aggregations: YAggregations?</code></td></tr>
+    <tr><td><code>YAggregations</code></td><td><code>categories</code>, <code>cities</code>, <code>countries</code>, <code>tags</code> - each <code>List&lt;YBucket&gt;</code></td></tr>
+    <tr><td><code>YBucket</code></td><td><code>name: String</code>, <code>count: Int</code></td></tr>
+    <tr><td><code>BusArrival</code></td><td><code>route: String?</code>, <code>minutesToArrival: Int?</code>, <code>raw: Map&lt;String, JsonValue&gt;</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>Notes:</p>
+
+<ul>
+  <li><code>YPlace.coordinate</code> comes from the place's address; a place without an address has no
+  coordinate, and <code>controller.showPlaces</code> skips such places.</li>
+  <li><code>YAddress.formatted</code> returns <code>fullAddress</code> when the backend supplied one, otherwise joins the
+  non-empty components (region, district, city, street, building). It is never <code>null</code>, but can
+  be an empty string for a fully blank address.</li>
+</ul>
+
+<h3 id="placepoint-map-taps-not-search"><code>PlacePoint</code> (map taps, not search)</h3>
+
+<p><code>PlacePoint</code> describes a base-map POI the user tapped, delivered through
+<a href="map-and-camera.html"><code>controller.onPlaceTap</code></a>; it is not returned by any search call. Fields:
+<code>id</code>, <code>name</code>, <code>description</code>, <code>nodeType</code>, <code>address</code> (a plain string, not <code>YAddress</code>),
+<code>phone: List&lt;String&gt;?</code>, <code>socials: PlaceSocials?</code> (facebook, instagram, telegram, whatsapp),
+<code>website</code>, <code>rating: Float?</code>, <code>reviewsCount</code>, <code>workingHours</code>, <code>distance: Float?</code>.</p>
+
+<h2 id="see-also">See also</h2>
+
+<ul>
+  <li><a href="annotations.html">Annotations &amp; Overlays</a> - <code>showPlaces</code> for result markers, <code>addPolygon</code> for boundaries</li>
+  <li><a href="map-and-camera.html">Map &amp; Camera</a> - <code>visibleBounds</code>, <code>onPlaceTap</code></li>
+  <li><a href="routing-and-navigation.html">Routing &amp; Navigation</a> - building the <code>Route</code> for <code>searchAlongRoute</code></li>
+  <li><a href="configuration.html">Configuration</a> - hosts and the fallback policy</li>
+  <li><a href="error-handling.html">Error Handling</a> - <code>YarrowError</code>, <code>YarrowResult</code>, threading rules</li>
+</ul>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-in">
+    YarrowMapSDK for Android &middot; Apache-2.0 License &middot; <a href="index.html">Documentation home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var s=document.getElementById("sidebar"),t=document.querySelector(".nav-toggle");
+  var a=s.querySelector('a[href="search-and-geocoding.html"]');if(a)a.classList.add("active");
+  t.addEventListener("click",function(){var o=s.classList.toggle("open");t.setAttribute("aria-expanded",o?"true":"false")});
+})();
+</script>
+</body>
+</html>

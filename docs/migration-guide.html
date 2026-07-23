@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Migration Guide - YarrowMapSDK</title>
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html"><span class="logo-dot">Y</span>YarrowMapSDK</a>
+    <span class="topbar-sub">&middot; Android</span>
+    <div class="topbar-links">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/inagamjanov/yarrow-map-sdk-android">GitHub</a>
+    </div>
+    <button class="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Guides</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" data-active="migration-guide.html" aria-label="Guides">
+    <div class="side-label">Guides</div>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="configuration.html">Configuration</a>
+    <a href="map-and-camera.html">Map &amp; Camera</a>
+    <a href="annotations.html">Annotations &amp; Overlays</a>
+    <a href="search-and-geocoding.html">Search &amp; Geocoding</a>
+    <a href="routing-and-navigation.html">Routing &amp; Navigation</a>
+    <a href="location-and-tracking.html">Location &amp; Tracking</a>
+    <a href="offline-maps.html">Offline Maps</a>
+    <a href="map-editor.html">Map Editor</a>
+    <a href="error-handling.html">Error Handling</a>
+    <a href="features.html">Features</a>
+    <a href="migration-guide.html">Migration Guide</a>
+  </nav>
+
+  <main>
+<h1 id="migration-guide-1x-to-20">Migration Guide: 1.x to 2.0</h1>
+
+<p class="sub">SDK 2.0 is a <strong>clean break</strong>. The 1.x API (<code>YarrowMap</code> composable + <code>YarrowInstance</code>, drawable-id
+markers, <code>ViewModelState</code> callbacks, MapLibre types in signatures) was replaced by a
+token-initialized, value-type API that mirrors the iOS SDK. There is no compatibility layer.</p>
+
+<h2 id="the-big-changes">The big changes</h2>
+
+<table>
+<thead>
+<tr><th></th><th>1.x</th><th>2.0</th></tr>
+</thead>
+<tbody>
+<tr><td>Init</td><td>none (hardcoded host)</td><td><code>YarrowMaps.configure(accessToken = ...)</code> <strong>required</strong></td></tr>
+<tr><td>Map</td><td><code>YarrowMap(context) { instance -&gt; }</code></td><td><code>YarrowMapView { controller -&gt; }</code></td></tr>
+<tr><td>Controller</td><td><code>YarrowInstance</code></td><td><code>YarrowMapController</code></td></tr>
+<tr><td>Coordinates</td><td>MapLibre <code>LatLng</code></td><td>SDK <code>Coordinate(latitude, longitude)</code></td></tr>
+<tr><td>Marker image</td><td>drawable res id (<code>Int</code>)</td><td><code>Bitmap</code></td></tr>
+<tr><td>Results</td><td><code>(ViewModelState, T?) -&gt; Unit</code></td><td><code>suspend</code> throwing <code>YarrowError</code>, or <code>YarrowResult&lt;T&gt;</code> callbacks</td></tr>
+<tr><td>MapLibre types in API</td><td>leaked (<code>LatLng</code>, <code>Feature</code>, <code>Style</code>)</td><td>none</td></tr>
+<tr><td>Package layout</td><td><code>Model</code> / <code>Helper</code> / <code>Location</code></td><td><code>core</code> / <code>map</code> / <code>map.annotations</code> / <code>model</code> / <code>service</code> / <code>support</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="step-0-update-the-dependency">Step 0: update the dependency</h2>
+
+<p>2.0 ships on Maven Central:</p>
+
+<pre class="code">dependencies {
+    implementation(<span class="str">"io.github.inagamjanov:yarrow-map-sdk:2.0.0"</span>)
+}</pre>
+
+<p><code>mavenCentral()</code> in your repositories is enough; no token is needed. The Kotlin package stays
+<code>uz.yarrow.map_sdk</code>, so imports change only where a type was renamed (see the mapping below).</p>
+
+<h2 id="step-1-configure">Step 1: configure</h2>
+
+<pre class="code"><span class="cm">// required once, before any map or service (Application.onCreate):</span>
+YarrowMaps.configure(accessToken = <span class="str">"yarrow_live_sk_..."</span>)</pre>
+
+<h2 id="api-mapping">API mapping</h2>
+
+<h3 id="map-view">Map view</h3>
+
+<pre class="code"><span class="cm">// 1.x</span>
+YarrowMap(context = context, modifier = Modifier) { instance -&gt; ... }
+
+<span class="cm">// 2.0</span>
+YarrowMapView(modifier = Modifier) { controller -&gt; ... }</pre>
+
+<h3 id="camera">Camera</h3>
+
+<table>
+<thead>
+<tr><th>1.x (<code>YarrowInstance</code>)</th><th>2.0 (<code>YarrowMapController</code>)</th></tr>
+</thead>
+<tbody>
+<tr><td><code>zoomIn()</code> / <code>zoomOut()</code></td><td>same</td></tr>
+<tr><td><code>resetNorth()</code></td><td>same</td></tr>
+<tr><td><code>animateCamera(LatLng, zoom)</code></td><td><code>animateCamera(to = Coordinate(...), zoom = ...)</code></td></tr>
+<tr><td>-</td><td>plus <code>flyTo</code>, <code>setCamera</code>, <code>setPitch</code>, <code>fitBounds/fitCoordinates/fitRoute</code>, <code>setCameraPadding</code>, <code>setZoomLimits</code>, <code>setPanBounds</code></td></tr>
+</tbody>
+</table>
+
+<h3 id="markers">Markers</h3>
+
+<pre class="code"><span class="cm">// 1.x: drawable resource id</span>
+instance.addMarker(CustomMarker(id = <span class="str">"me"</span>, image = R.drawable.me,
+                                coordinates = LatLng(41.31, 69.28), rotateWithMap = <span class="kw">true</span>))
+
+<span class="cm">// 2.0: Bitmap + Coordinate</span>
+<span class="kw">val</span> bmp = BitmapFactory.decodeResource(resources, R.drawable.me)
+controller.addMarker(Marker(id = <span class="str">"me"</span>, image = bmp,
+                            coordinate = Coordinate(41.31, 69.28), rotatesWithMap = <span class="kw">true</span>))</pre>
+
+<table>
+<thead>
+<tr><th>1.x</th><th>2.0</th></tr>
+</thead>
+<tbody>
+<tr><td><code>addMarker(CustomMarker)</code> / <code>addMarkers</code></td><td><code>addMarker(Marker)</code> / <code>addMarkers</code></td></tr>
+<tr><td><code>removeMarker(id)</code></td><td><code>removeMarker(id)</code> / <code>removeAllMarkers()</code></td></tr>
+<tr><td><code>CustomMarker.size</code> (scale)</td><td>pre-scale the <code>Bitmap</code> (<code>Bitmap.createScaledBitmap</code>)</td></tr>
+<tr><td><code>CustomMarker.anchor</code> (string)</td><td><code>MarkerAnchor</code> enum</td></tr>
+<tr><td>-</td><td>plus <code>label</code>, <code>popIn</code>, <code>draggable</code>, <code>animateMarker</code>, marker groups &amp; clustering</td></tr>
+</tbody>
+</table>
+
+<h3 id="events">Events</h3>
+
+<table>
+<thead>
+<tr><th>1.x</th><th>2.0</th></tr>
+</thead>
+<tbody>
+<tr><td><code>addOnTapGesture { latLng -&gt; }</code></td><td><code>onTap { coord -&gt; }</code></td></tr>
+<tr><td><code>addOnPointTapGesture { props: PointProperties? -&gt; }</code></td><td><code>onPlaceTap { coord, place: PlacePoint? -&gt; }</code></td></tr>
+<tr><td><code>addOnRouteTapGesture { feature -&gt; }</code></td><td><code>onRouteTap { coord, leg: Route.Leg -&gt; }</code></td></tr>
+<tr><td><code>addOnBuildingTapGesture { feature -&gt; }</code></td><td><code>onBuildingTap { coord, building -&gt; }</code></td></tr>
+<tr><td><code>addOnScaleListener</code> / <code>addOnRotateListener</code> / <code>addOnCameraMoveListener</code></td><td><code>onCameraChange { change -&gt; }</code> (user gestures, with center/zoom/heading/pitch)</td></tr>
+<tr><td><code>addOnCameraIdleListener { latLng -&gt; }</code></td><td><code>onMapIdle { camera: CameraPosition -&gt; }</code></td></tr>
+</tbody>
+</table>
+
+<p><code>PointProperties</code> becomes <code>PlacePoint</code> (same data, camelCase names: <code>nodeType</code>, <code>reviewsCount</code>,
+<code>workingHours</code>, <code>socials: PlaceSocials</code>).</p>
+
+<h3 id="routes">Routes</h3>
+
+<pre class="code"><span class="cm">// 1.x</span>
+instance.addRoute(listOf(from, to), <span class="str">"driving"</span>) { state, response, selected -&gt; ... }
+instance.updateSelectedRoute(selectedFeature)
+instance.removeRoute()
+
+<span class="cm">// 2.0</span>
+controller.addRoute(from = from, to = to, profile = RouteProfile.CAR) { result -&gt;
+    result.onSuccess { route -&gt;
+        controller.fitRoute(route)
+        controller.onRouteTap { _, leg -&gt; controller.drawRoute(route, highlighted = leg) }
+    }
+}
+controller.clearRoutes()</pre>
+
+<p>Legacy profile strings still map: <code>RouteProfile.fromString("driving")</code>.</p>
+
+<h3 id="location">Location</h3>
+
+<table>
+<thead>
+<tr><th>1.x</th><th>2.0</th></tr>
+</thead>
+<tbody>
+<tr><td><code>getUserLocation(animate) { state, location -&gt; }</code></td><td><code>showUserLocation()</code> + <code>controller.userLocation</code></td></tr>
+<tr><td><code>trackUser(TrackingMode.FOLLOW)</code></td><td><code>setUserTracking(UserTrackingMode.FOLLOW)</code></td></tr>
+<tr><td><code>TrackingMode.FOLLOW_WITH_HEADING</code></td><td><code>UserTrackingMode.FOLLOW_WITH_HEADING</code></td></tr>
+<tr><td><code>animateToCurrentLocation()</code></td><td><code>recenterOnUser()</code></td></tr>
+<tr><td>(SDK requested permissions itself)</td><td><strong>host requests permissions</strong>; SDK never prompts</td></tr>
+</tbody>
+</table>
+
+<h3 id="services">Services</h3>
+
+<pre class="code"><span class="cm">// 1.x</span>
+instance.fetchWeather { state, forecast -&gt; ... }
+instance.fetchGeoCoding(latLng) { state, geoData -&gt; ... }
+
+<span class="cm">// 2.0</span>
+<span class="kw">val</span> forecast = WeatherManager().forecast(at = coord)          <span class="cm">// suspend</span>
+<span class="kw">val</span> address = GeocodingManager().reverse(coord)               <span class="cm">// suspend</span>
+<span class="cm">// or callback:</span>
+WeatherManager().forecast(at = coord) { result -&gt; ... }</pre>
+
+<table>
+<thead>
+<tr><th>1.x</th><th>2.0</th></tr>
+</thead>
+<tbody>
+<tr><td><code>fetchWeather</code> -&gt; <code>ForecastResponse</code></td><td><code>WeatherManager().forecast</code> -&gt; <code>YForecast</code> (<code>main.feelsLike</code> etc. camelCase)</td></tr>
+<tr><td><code>fetchGeoCoding</code> -&gt; <code>GeoData(street_address, area, ...)</code></td><td><code>GeocodingManager().reverse</code> -&gt; <code>YAddress(street, city, ..., formatted)</code></td></tr>
+<tr><td>-</td><td>plus <code>SearchManager</code>, <code>RoutingManager</code>, <code>DistanceMatrixManager</code>, <code>MapEditorManager</code>, <code>OfflineMapManager</code>, <code>GeofenceTracker</code>, <code>RouteTracker</code>, <code>TrackRecorder</code></td></tr>
+</tbody>
+</table>
+
+<h3 id="results--errors">Results &amp; errors</h3>
+
+<pre class="code"><span class="cm">// 1.x</span>
+{ state: ViewModelState, data: T? -&gt;
+    <span class="kw">if</span> (state == ViewModelState.POSITIVE &amp;&amp; data != <span class="kw">null</span>) { ... }
+}
+
+<span class="cm">// 2.0 suspend:</span>
+<span class="kw">try</span> { <span class="kw">val</span> data = manager.call() } <span class="kw">catch</span> (e: YarrowError) { ... }
+<span class="cm">// 2.0 callback:</span>
+manager.call { result -&gt; result.onSuccess { ... }.onFailure { e -&gt; ... } }</pre>
+
+<h2 id="removed-with-no-direct-replacement">Removed with no direct replacement</h2>
+
+<ul>
+<li><code>HelperVM</code> / view-model plumbing: the SDK no longer exposes ViewModels.</li>
+<li>Automatic runtime-permission requests: now the host's responsibility.</li>
+</ul>
+
+<p>Still present: <code>logLayers()</code> survives as <code>controller.logLayers()</code> for layer debugging.</p>
+
+<h2 id="see-also">See also</h2>
+
+<ul>
+<li><a href="getting-started.html">Getting Started</a> - installation and first map</li>
+<li><a href="configuration.html">Configuration</a> - tokens, language, hosts, fallback</li>
+<li><a href="features.html">FEATURES.md</a> - the full feature-to-API map</li>
+</ul>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-in">
+    YarrowMapSDK for Android &middot; Apache-2.0 License &middot; <a href="index.html">Documentation home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var s=document.getElementById("sidebar"),t=document.querySelector(".nav-toggle");
+  var a=s.querySelector('a[href="migration-guide.html"]');if(a)a.classList.add("active");
+  t.addEventListener("click",function(){var o=s.classList.toggle("open");t.setAttribute("aria-expanded",o?"true":"false")});
+})();
+</script>
+</body>
+</html>

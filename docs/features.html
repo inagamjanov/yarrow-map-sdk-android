@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Features - YarrowMapSDK</title>
+<link rel="stylesheet" href="guides.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html"><span class="logo-dot">Y</span>YarrowMapSDK</a>
+    <span class="topbar-sub">&middot; Android</span>
+    <div class="topbar-links">
+      <a href="index.html">Home</a>
+      <a href="https://github.com/inagamjanov/yarrow-map-sdk-android">GitHub</a>
+    </div>
+    <button class="nav-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Guides</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar" data-active="features.html" aria-label="Guides">
+    <div class="side-label">Guides</div>
+    <a href="getting-started.html">Getting Started</a>
+    <a href="configuration.html">Configuration</a>
+    <a href="map-and-camera.html">Map &amp; Camera</a>
+    <a href="annotations.html">Annotations &amp; Overlays</a>
+    <a href="search-and-geocoding.html">Search &amp; Geocoding</a>
+    <a href="routing-and-navigation.html">Routing &amp; Navigation</a>
+    <a href="location-and-tracking.html">Location &amp; Tracking</a>
+    <a href="offline-maps.html">Offline Maps</a>
+    <a href="map-editor.html">Map Editor</a>
+    <a href="error-handling.html">Error Handling</a>
+    <a href="features.html">Features</a>
+    <a href="migration-guide.html">Migration Guide</a>
+  </nav>
+
+  <main>
+<p class="kicker">Reference</p>
+<h1 id="yarrowmapsdk-feature-to-api-map">YarrowMapSDK: Feature to API Map</h1>
+
+<p class="sub">Every capability in the SDK and the exact call for it. <code>controller</code> is the <code>YarrowMapController</code>
+you receive from <code>YarrowMapView { controller -&gt; ... }</code>.</p>
+
+<hr>
+
+<h2 id="setup">Setup</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Configure SDK (once, at launch)</td><td><code>YarrowMaps.configure(accessToken = "...", language = "ru", fallback = FallbackPolicy.AUTOMATIC)</code></td></tr>
+<tr><td>Rotate token at runtime</td><td><code>YarrowMaps.accessToken = "..."</code></td></tr>
+<tr><td>Switch API language</td><td><code>YarrowMaps.language = "uz"</code></td></tr>
+<tr><td>Gateway/GIS fallback policy</td><td><code>YarrowMaps.fallbackPolicy = FallbackPolicy.AUTOMATIC / GATEWAY_ONLY / GIS_ONLY</code></td></tr>
+<tr><td>Check configured</td><td><code>YarrowMaps.isConfigured</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="show-a-map">Show a map</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Show map (Compose)</td><td><code>YarrowMapView(styleMode = ..., theme = ..., initialCamera = ..., gestures = ...) { controller -&gt; ... }</code></td></tr>
+<tr><td>Base style</td><td><code>styleMode = StyleMode.STANDARD / SATELLITE / HYBRID</code></td></tr>
+<tr><td>Light / dark theme</td><td><code>theme = MapTheme.LIGHT / DARK</code></td></tr>
+<tr><td>Initial camera</td><td><code>initialCamera = CameraPosition(center, zoom, pitch, heading)</code> (default <code>CameraPosition.TASHKENT</code>)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="camera">Camera</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Zoom in / out</td><td><code>controller.zoomIn()</code> / <code>controller.zoomOut()</code></td></tr>
+<tr><td>Set zoom</td><td><code>controller.setZoom(15.0)</code></td></tr>
+<tr><td>Move camera</td><td><code>controller.animateCamera(to = coord, zoom = 16.0)</code></td></tr>
+<tr><td>Full move + duration + completion</td><td><code>controller.animateCamera(to = CameraPosition(...), durationMs = 600) { }</code></td></tr>
+<tr><td>Fly-to arc</td><td><code>controller.flyTo(CameraPosition(...))</code></td></tr>
+<tr><td>Jump without animation</td><td><code>controller.setCamera(position, animated = false)</code></td></tr>
+<tr><td>Reset to north</td><td><code>controller.resetNorth()</code></td></tr>
+<tr><td>3D tilt</td><td><code>controller.setPitch(60.0)</code></td></tr>
+<tr><td>Read camera</td><td><code>controller.camera</code></td></tr>
+<tr><td>Visible region</td><td><code>controller.visibleBounds</code></td></tr>
+<tr><td>World to screen</td><td><code>controller.screenPoint(for_ = coord)</code></td></tr>
+<tr><td>Screen to world</td><td><code>controller.coordinate(x, y)</code></td></tr>
+<tr><td>Coordinate on screen?</td><td><code>controller.isVisible(coord)</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="camera-fitting--constraints">Camera fitting &amp; constraints</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Fit a bounding box</td><td><code>controller.fitBounds(bbox, padding = MapPadding.STANDARD)</code></td></tr>
+<tr><td>Fit coordinates</td><td><code>controller.fitCoordinates(listOf(a, b, c), MapPadding(all = 60))</code></td></tr>
+<tr><td>Fit a route</td><td><code>controller.fitRoute(route, MapPadding(top = 120, bottom = 360))</code></td></tr>
+<tr><td>Persistent padding (bottom sheet)</td><td><code>controller.setCameraPadding(MapPadding(bottom = 300))</code></td></tr>
+<tr><td>Zoom limits</td><td><code>controller.setZoomLimits(min = 4.0, max = 19.0)</code></td></tr>
+<tr><td>Restrict panning</td><td><code>controller.setPanBounds(cityBBox)</code>; <code>null</code> lifts it</td></tr>
+<tr><td>Configure gestures</td><td><code>controller.setGestures(GestureOptions(zoom, scroll, rotate, pitch))</code>; presets <code>GestureOptions.ALL</code> / <code>.NONE</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="markers">Markers</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Add marker</td><td><code>controller.addMarker(Marker(id, image, coordinate, anchor = MarkerAnchor.BOTTOM))</code></td></tr>
+<tr><td>Add many</td><td><code>controller.addMarkers(list)</code></td></tr>
+<tr><td>Move marker (same id)</td><td><code>controller.addMarker(Marker(id = "same-id", ...))</code></td></tr>
+<tr><td>Text label under pin</td><td><code>Marker(..., label = MarkerLabel("Chorsu Bazaar"))</code></td></tr>
+<tr><td>Pop-in animation on add</td><td><code>Marker(..., popIn = true)</code></td></tr>
+<tr><td>Rotate with map</td><td><code>Marker(..., rotatesWithMap = true)</code></td></tr>
+<tr><td>Remove</td><td><code>controller.removeMarker(id)</code> / <code>controller.removeAllMarkers()</code></td></tr>
+<tr><td>Marker tap</td><td><code>controller.onMarkerTap { marker -&gt; }</code></td></tr>
+<tr><td>Animate / glide (vehicles)</td><td><code>controller.animateMarker(id, to, durationMs = 1000, rotateAlongPath = true) { }</code></td></tr>
+<tr><td>Draggable pin</td><td><code>Marker(..., draggable = true)</code> + long-press to pick up</td></tr>
+<tr><td>Drag events</td><td><code>controller.onMarkerDragStart / onMarkerDrag / onMarkerDragEnd { id, coord -&gt; }</code></td></tr>
+<tr><td>Callout bubble</td><td><code>controller.showCallout(at = coord, text = "...")</code> / <code>controller.hideCallout()</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="marker-groups--clustering-poi-workloads">Marker groups &amp; clustering (POI workloads)</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Batched pins + per-item icons</td><td><code>controller.addMarkerGroup(MarkerGroup(id, items, icon, icons))</code></td></tr>
+<tr><td>Item titles under icons</td><td><code>MarkerGroup(..., titleStyle = MarkerLabel(""))</code>; <code>null</code> hides titles</td></tr>
+<tr><td>Clustering</td><td><code>MarkerGroup(..., clustering = MarkerGroup.Clustering(radius, maxZoom, color, textColor))</code>; <code>.STANDARD</code> preset, <code>null</code> off</td></tr>
+<tr><td>Item tap (userInfo echoed)</td><td><code>controller.onGroupItemTap { groupId, item -&gt; item.userInfo["..."] }</code></td></tr>
+<tr><td>Remove group</td><td><code>controller.removeMarkerGroup(id)</code> / <code>removeAllMarkerGroups()</code></td></tr>
+<tr><td>Show search results (one-liner)</td><td><code>controller.showPlaces(page.results)</code> / <code>controller.clearPlaces()</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="lines-polygons-circles">Lines, polygons, circles</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Polyline (dash, casing, opacity)</td><td><code>controller.addPolyline(Polyline(id, coords, color, width, dashPattern = listOf(2.0, 1.0), casing = Polyline.Casing()))</code></td></tr>
+<tr><td>Direction arrows on a line</td><td><code>Polyline(..., directionArrows = true)</code></td></tr>
+<tr><td>Polygon (with holes)</td><td><code>controller.addPolygon(Polygon(id, ring, fillColor, strokeColor, strokeWidth, opacity, interiorRings = listOf(hole)))</code></td></tr>
+<tr><td>Metric-radius circle</td><td><code>controller.addCircle(Circle(id, center, radius = 1_500.0))</code></td></tr>
+<tr><td>Remove</td><td><code>removePolyline / removePolygon / removeCircle (id)</code> + <code>removeAll...()</code></td></tr>
+<tr><td>Shape taps</td><td><code>controller.onPolylineTap / onPolygonTap / onCircleTap { }</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="zones-named-business-areas">Zones (named business areas)</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Polygon zone</td><td><code>Zone(id, coordinates, name = "Park zone", style = Zone.Style(...))?.let { controller.addZone(it) }</code></td></tr>
+<tr><td>Circular zone</td><td><code>Zone(id, center, radius = 1_500.0, name = "Delivery")</code></td></tr>
+<tr><td>Zone with holes</td><td><code>Zone(id, coordinates, holes = listOf(innerRing))</code></td></tr>
+<tr><td>Restricted look (red hatch)</td><td><code>style = Zone.Style.RESTRICTED</code></td></tr>
+<tr><td>Point-inside test</td><td><code>zone.contains(coord)</code> / <code>controller.zone(containing = coord)</code></td></tr>
+<tr><td>Route-crossing test</td><td><code>zone.intersects(route)</code> / <code>controller.zones(crossing = route)</code></td></tr>
+<tr><td>Zone tap</td><td><code>controller.onZoneTap { zone, coord -&gt; }</code></td></tr>
+<tr><td>Remove / list</td><td><code>removeZone(id)</code> / <code>removeAllZones()</code> / <code>controller.zones</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="overlays--layers">Overlays &amp; layers</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>GeoJSON overlay</td><td><code>controller.addGeoJson(GeoJsonOverlay(id, geoJsonString, style))</code> / <code>removeGeoJson(id)</code></td></tr>
+<tr><td>Data-driven styling (color by property)</td><td><code>GeoJsonOverlay.Style(fillColorProperty = "availability", fillColorMap = mapOf("free" to "#43A047", "full" to "#E53935"))</code></td></tr>
+<tr><td>GeoJSON tap</td><td><code>controller.onGeoJsonTap { overlay, coord -&gt; }</code></td></tr>
+<tr><td>Heatmap (weighted)</td><td><code>controller.addHeatmap(Heatmap(id, points, radius, intensity))</code> / <code>Heatmap.fromCoordinates(...)</code> / <code>removeHeatmap(id)</code></td></tr>
+<tr><td>Ground / image overlay (lot scheme)</td><td><code>controller.addImageOverlay(ImageOverlay.fromBounds(id, bitmap, bounds))</code> / 4-corner constructor / <code>removeImageOverlay(id)</code></td></tr>
+<tr><td>Custom raster tiles</td><td><code>controller.addRasterTileLayer(id, "https://.../{z}/{x}/{y}.png", opacity, tileSize)</code> / <code>removeRasterTileLayer(id)</code></td></tr>
+<tr><td>Hide base-map POI pins</td><td><code>controller.setBaseMapPOIsVisible(false)</code></td></tr>
+<tr><td>3D buildings toggle</td><td><code>controller.setBuildingsVisible(false)</code></td></tr>
+<tr><td>Clear every annotation</td><td><code>controller.clearAll()</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="base-style-at-runtime">Base style at runtime</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Switch style</td><td><code>controller.setStyleMode(StyleMode.SATELLITE)</code>; annotations auto-restore</td></tr>
+<tr><td>Switch theme</td><td><code>controller.setTheme(MapTheme.DARK)</code></td></tr>
+<tr><td>Reload</td><td><code>controller.reloadStyle()</code></td></tr>
+<tr><td>Read a style icon</td><td><code>place.nodeType?.let { controller.styleImage(named = it) }</code></td></tr>
+<tr><td>Style-loaded event</td><td><code>controller.onStyleLoaded { }</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="routes-on-the-map">Routes on the map</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Fetch + draw (callback)</td><td><code>controller.addRoute(from, to, profile = RouteProfile.CAR) { result -&gt; }</code></td></tr>
+<tr><td>Fetch + draw (suspend)</td><td><code>val route = controller.addRoute(from, to)</code></td></tr>
+<tr><td>Draw a fetched route</td><td><code>controller.drawRoute(route, highlighted = leg)</code></td></tr>
+<tr><td>Tap a leg to re-highlight</td><td><code>controller.onRouteTap { coord, leg -&gt; controller.drawRoute(route, leg) }</code></td></tr>
+<tr><td>Clear</td><td><code>controller.clearRoutes()</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="user-location">User location</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Show puck</td><td><code>controller.showUserLocation()</code></td></tr>
+<tr><td>Follow / compass-follow</td><td><code>controller.setUserTracking(UserTrackingMode.FOLLOW / FOLLOW_WITH_HEADING)</code></td></tr>
+<tr><td>Stop following</td><td><code>controller.stopUserTracking()</code></td></tr>
+<tr><td>Recenter</td><td><code>controller.recenterOnUser()</code></td></tr>
+<tr><td>Last position</td><td><code>controller.userLocation</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="tracking-geofencing-guidance">Tracking, geofencing, guidance</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Geofencing (enter/exit/dwell)</td><td><code>GeofenceTracker(dwellMillis).addCircular(id, center, radius)</code> / <code>.add(zone)</code>; <code>onEvent = { }</code>; feed <code>update(coord)</code></td></tr>
+<tr><td>Manage fences</td><td><code>tracker.remove(id)</code> / <code>tracker.clear()</code> / <code>tracker.fences</code></td></tr>
+<tr><td>Route progress / off-route</td><td><code>RouteTracker(route, offRouteToleranceMeters).update(location)</code> returns <code>Progress</code>: <code>distanceRemainingMeters</code>, <code>durationRemainingSeconds</code>, <code>fraction</code>, <code>nearestPoint</code>, <code>currentStep</code>, <code>isOffRoute</code></td></tr>
+<tr><td>Record a track</td><td><code>TrackRecorder().record(coord)</code>; <code>samples</code>, <code>coordinates()</code>, <code>distanceMeters</code>, <code>durationMs</code>, <code>toGeoJson()</code>, <code>clear()</code></td></tr>
+<tr><td>Play a track back</td><td><code>controller.playTrack(track, durationMs, onProgress = { }) { }</code> / <code>controller.stopTrackPlayback()</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="map-events">Map events</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Tap on empty map</td><td><code>controller.onTap { coord -&gt; }</code></td></tr>
+<tr><td>Long press</td><td><code>controller.onLongPress { coord -&gt; }</code></td></tr>
+<tr><td>Base-map POI tap</td><td><code>controller.onPlaceTap { coord, placePoint -&gt; }</code></td></tr>
+<tr><td>Building tap</td><td><code>controller.onBuildingTap { coord, building -&gt; }</code></td></tr>
+<tr><td>Camera change (user gestures only)</td><td><code>controller.onCameraChange { change -&gt; }</code></td></tr>
+<tr><td>Camera settled</td><td><code>controller.onMapIdle { camera -&gt; }</code></td></tr>
+<tr><td>Debug layer dump</td><td><code>controller.logLayers()</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="snapshot">Snapshot</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Viewport to Bitmap</td><td><code>controller.snapshot { bitmap -&gt; }</code> / <code>controller.snapshot(width = 600, height = 400) { }</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="search--geocoding-searchmanager--geocodingmanager">Search &amp; geocoding: <code>SearchManager()</code> / <code>GeocodingManager()</code></h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>POI search (paged, filters)</td><td><code>SearchManager().search("кофе", SearchOptions(near, radius, bbox, category, tags, city, country, sortBy, page, pageSize))</code></td></tr>
+<tr><td>Autosuggest</td><td><code>SearchManager().suggest("kof", near)</code></td></tr>
+<tr><td>Place detail</td><td><code>SearchManager().placeDetail(id = 47625)</code></td></tr>
+<tr><td>Place boundary polygon</td><td><code>SearchManager().boundary(id = 47625)</code></td></tr>
+<tr><td>Forward geocode (best match)</td><td><code>SearchManager().forwardGeocode("Amir Temur 1", near)</code></td></tr>
+<tr><td>Search in visible region</td><td><code>SearchManager().searchInBounds(query, controller.visibleBounds)</code></td></tr>
+<tr><td>Search along a route</td><td><code>SearchManager().searchAlongRoute("аптека", route, corridorKm = 1.0)</code></td></tr>
+<tr><td>Reverse geocode</td><td><code>GeocodingManager().reverse(coord)</code> -&gt; <code>address.formatted</code></td></tr>
+<tr><td>Forward geocode (candidates)</td><td><code>GeocodingManager().forward("Amir Temur 1", near)</code></td></tr>
+<tr><td>Batch geocode (import)</td><td><code>GeocodingManager().batchForward(queries)</code> / <code>.batchReverse(coords)</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="routing--dispatch-routingmanager--distancematrixmanager">Routing &amp; dispatch: <code>RoutingManager()</code> / <code>DistanceMatrixManager()</code></h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Route A to B</td><td><code>RoutingManager().route(from, to, RouteProfile.CAR / FOOT / BICYCLE)</code></td></tr>
+<tr><td>Multi-stop route</td><td><code>RoutingManager().route(waypoints = listOf(a, via, b), profile)</code></td></tr>
+<tr><td>Legacy string profile</td><td><code>RoutingManager().route(waypoints, "driving")</code></td></tr>
+<tr><td>Distance / ETA per leg</td><td><code>route.legs[i].distance / .duration</code>; turn-by-turn in <code>route.directions</code></td></tr>
+<tr><td>Distance matrix (dispatch)</td><td><code>DistanceMatrixManager().matrix(sources, destinations, profile)</code></td></tr>
+<tr><td>Optimize stop order (TSP)</td><td><code>DistanceMatrixManager().optimizeOrder(start, stops)</code> -&gt; visiting order (max 10 stops)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="weather-weathermanager">Weather: <code>WeatherManager()</code></h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Forecast at a point</td><td><code>WeatherManager().forecast(at = coord)</code> -&gt; <code>forecast.current?.main?.temp</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="transit-transitmanager">Transit: <code>TransitManager()</code></h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Live bus arrivals at a stop</td><td><code>TransitManager().busArrivals(busStopId)</code> -&gt; <code>List&lt;BusArrival&gt;</code> (<code>route</code>, <code>minutesToArrival</code>, <code>raw</code>)</td></tr>
+<tr><td>Bus-stop details</td><td><code>SearchManager().placeDetail(id, isBusStop = true)</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="map-editor--incidents-mapeditormanager--usertoken">Map editor / incidents: <code>MapEditorManager { userToken }</code></h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Report an incident</td><td><code>editor.reportIncident(IncidentCategory.ROAD_CLOSED, at, comment, placeId, placeName)</code></td></tr>
+<tr><td>Generic suggestion</td><td><code>editor.createSuggestion(SuggestionDraft(action = SuggestionAction.UPDATE, ...))</code></td></tr>
+<tr><td>Read</td><td><code>editor.suggestions()</code> / <code>mySuggestions()</code> / <code>suggestions(withStatus = "pending")</code> / <code>suggestion(id)</code></td></tr>
+<tr><td>Counts</td><td><code>editor.suggestionCount()</code> / <code>suggestionCounts()</code></td></tr>
+<tr><td>Update / delete</td><td><code>editor.updateSuggestion(id, draft, status, rejectReason)</code> / <code>editor.deleteSuggestion(id)</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="offline-maps-offlinemapmanagercontext">Offline maps: <code>OfflineMapManager(context)</code></h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Download a region</td><td><code>offline.download(name, bounds, minZoom, maxZoom, styleMode, theme, onProgress = { f -&gt; }) { result -&gt; }</code></td></tr>
+<tr><td>List stored regions</td><td><code>offline.regions { result -&gt; }</code> -&gt; <code>List&lt;OfflineRegionInfo&gt;</code> (<code>id</code>, <code>name</code>)</td></tr>
+<tr><td>Delete a region</td><td><code>offline.delete(regionId) { result -&gt; }</code> (the <code>Long</code> id from <code>regions</code>)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="errors">Errors</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Feature</th><th>API</th></tr>
+</thead>
+<tbody>
+<tr><td>Typed errors (suspend API throws)</td><td><code>YarrowError.NotConfigured / InvalidURL / Network / Http / Decoding / NoResults / Unsupported</code></td></tr>
+<tr><td>Callback results</td><td><code>YarrowResult&lt;T&gt;</code> -&gt; <code>.onSuccess { } .onFailure { }</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<hr>
+
+<p><strong>Not in the SDK (needs backend/vendor work):</strong> live traffic &amp; transit layers, transit/truck routing
+profiles, isochrones, server map-matching, voice turn-by-turn / Android Auto, indoor floor plans,
+street view.</p>
+
+<h2 id="see-also">See also</h2>
+
+<ul>
+<li><a href="index.html">README</a> - documentation index and reading order</li>
+<li><a href="getting-started.html">Getting Started</a> - installation and first map</li>
+<li><a href="map-and-camera.html">Map &amp; Camera</a>, <a href="annotations.html">Annotations &amp; Overlays</a> - the controller API in depth</li>
+<li><a href="error-handling.html">Error Handling</a> - <code>YarrowError</code>, <code>YarrowResult</code>, threading</li>
+</ul>
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-in">
+    YarrowMapSDK for Android &middot; Apache-2.0 License &middot; <a href="index.html">Documentation home</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var s=document.getElementById("sidebar"),t=document.querySelector(".nav-toggle");
+  var a=s.querySelector('a[href="features.html"]');if(a)a.classList.add("active");
+  t.addEventListener("click",function(){var o=s.classList.toggle("open");t.setAttribute("aria-expanded",o?"true":"false")});
+})();
+</script>
+</body>
+</html>
