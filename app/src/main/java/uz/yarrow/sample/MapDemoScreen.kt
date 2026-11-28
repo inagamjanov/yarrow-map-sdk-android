@@ -141,9 +141,10 @@ private val STOPS = listOf(
     Coordinate(40.473, 68.757), Coordinate(40.526, 68.836),
 )
 
+/** The demo catalog over a map. [onStartNavigation] opens the turn-by-turn demo (NavigationDemo). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MapDemoScreen() {
+fun MapDemoScreen(onStartNavigation: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val scaffoldState = rememberBottomSheetScaffoldState()
@@ -493,6 +494,14 @@ fun MapDemoScreen() {
                             }
                         }
                     }
+                },
+            ),
+        ),
+        DemoSection(
+            "Navigation",
+            listOf(
+                DemoItem("navigation", "Simulated trip", "Turn-by-turn drive across Guliston", Icons.Default.PlayArrow) {
+                    onStartNavigation()
                 },
             ),
         ),
