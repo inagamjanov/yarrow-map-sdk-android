@@ -3,7 +3,7 @@
 // boundaries (the tolerant BoundaryDTO, the backend `type` to AdminArea.Level mapping, and the
 // geometry helpers outerRing, contains, bounds). Port of the model and boundary-decoding cases of
 // the iOS AdminAreaTests; the cases that drive the map controller (label hits, the name pill,
-// boundary tiles, imagery names) belong to the map slice.
+// boundary tiles, imagery names) are in areas/AdminAreaMapTests.kt.
 
 package uz.yarrow.map_sdk.search
 
