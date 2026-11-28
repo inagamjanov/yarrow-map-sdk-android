@@ -2,6 +2,10 @@
 // (/api/style/get-style) currently 500s, so under AUTOMATIC / GIS_ONLY we hand MapLibre the
 // known-good GIS style (gis.yarrow.uz/styles/{,satellite/,hybrid/}). Once the backend is fixed,
 // FallbackPolicy.GATEWAY_ONLY switches to the metered tokenized style with no other code changes.
+//
+// The dark theme is the GIS style with `?dark=true`, the URL the Yarrow web app loads for its
+// dark map. Only the standard style gets it: satellite imagery has no theme, and the SDK keeps the
+// hybrid labels the style was designed with rather than rely on an unverified variant.
 
 package uz.yarrow.map_sdk.service
 
@@ -16,12 +20,13 @@ internal object StyleProvider {
         val config = YarrowMaps.configurationOrNull
         if (config?.fallback == YarrowMaps.FallbackPolicy.GATEWAY_ONLY) {
             gatewayStyleUrl(mode, theme, config)?.let { return it }
-            return gisStyleUrl(mode, config.hosts)
+            return gisStyleUrl(mode, theme, config.hosts)
         }
-        return gisStyleUrl(mode, config?.hosts ?: YarrowMaps.Hosts.DEFAULT)
+        return gisStyleUrl(mode, theme, config?.hosts ?: YarrowMaps.Hosts.DEFAULT)
     }
 
-    // Metered tokenized style, only used when FallbackPolicy == GATEWAY_ONLY.
+    // Metered tokenized style, only used when FallbackPolicy == GATEWAY_ONLY. The key is in the
+    // URL, so never log it.
 
     private fun gatewayStyleUrl(
         mode: StyleMode,
@@ -40,10 +45,10 @@ internal object StyleProvider {
 
     // Legacy GIS style, known-good today.
 
-    private fun gisStyleUrl(mode: StyleMode, hosts: YarrowMaps.Hosts): String {
+    internal fun gisStyleUrl(mode: StyleMode, theme: MapTheme = MapTheme.LIGHT, hosts: YarrowMaps.Hosts): String {
         val base = hosts.gis.let { if (it.endsWith("/")) it else "$it/" }
         val path = when (mode) {
-            StyleMode.STANDARD -> "styles/"
+            StyleMode.STANDARD -> if (theme == MapTheme.DARK) "styles/?dark=true" else "styles/"
             StyleMode.SATELLITE -> "styles/satellite/"
             StyleMode.HYBRID -> "styles/hybrid/"
         }
