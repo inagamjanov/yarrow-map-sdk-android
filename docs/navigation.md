@@ -4,8 +4,9 @@
 stream of locations, and it matches each fix to the route, publishes progress, detects leaving
 the route and reroutes, handles intermediate stops, speaks voice prompts and detects arrival.
 It has no UI of its own: observe its state from Compose or a view, or subscribe to its
-callbacks. Instructions, spoken prompts and labels are generated in Russian, Uzbek or English,
-following `YarrowMaps.language`.
+callbacks, or show it with the SDK's map rendering and drop-in screen (`startNavigation`,
+`YarrowNavigationView`; see [Navigation UI](navigation-ui.md)). Instructions, spoken prompts and
+labels are generated in Russian, Uzbek or English, following `YarrowMaps.language`.
 
 Everything here is main-thread only. Packages:
 
@@ -14,6 +15,8 @@ Everything here is main-thread only. Packages:
 | `uz.yarrow.map_sdk.navigation.core` | `NavigationManager`, the location providers, `LocationPermissionRequester` |
 | `uz.yarrow.map_sdk.navigation.models` | `NavigationRoute`, `Maneuver`, `RouteProgress`, `NavigationLocation` |
 | `uz.yarrow.map_sdk.navigation.guidance` | `VoiceGuidance`, `NavigationFormatter` |
+| `uz.yarrow.map_sdk.navigation.ui` | the drop-in Compose UI: `YarrowNavigationView`, `NavigationOverlay`, ... ([Navigation UI](navigation-ui.md)) |
+| `uz.yarrow.map_sdk.map` | the session on the map: `startNavigation`, `NavigationCamera`, `NavigationMapOptions` ([Navigation UI](navigation-ui.md)) |
 
 ## Quick start
 
@@ -562,10 +565,11 @@ with the session.
 - **Uzbek speech** needs an Uzbek text-to-speech voice on the device; without one, Uzbek sessions
   speak Russian prompts (the on-screen text stays Uzbek).
 - The map rendering of a session (route progress, puck, following camera) and the drop-in UI are
-  not part of this engine.
+  not part of this engine: see [Navigation UI](navigation-ui.md).
 
 ## See also
 
+- [Navigation UI](navigation-ui.md) - the session on the map, and the drop-in Compose screen
 - [Routing & Navigation](routing-and-navigation.md) - `RoutingManager`, the `Route` model, `RouteTracker`
 - [Location & Tracking](location-and-tracking.md) - the map's user location
 - [Error Handling](error-handling.md) - `YarrowError`, `YarrowResult`, threading conventions
