@@ -19,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -101,6 +102,9 @@ fun YarrowMapView(
     val iconLoader = remember { IconLoader(context.resources.displayMetrics.density) }
     val options = remember { MapViewOptions().apply { this.gestures = gestures } }
     val controllerRef = remember { mutableStateOf<YarrowMapController?>(null) }
+    val currentStyleMode by rememberUpdatedState(styleMode)
+    val currentTheme by rememberUpdatedState(theme)
+    val currentGestures by rememberUpdatedState(gestures)
 
     // Initialize MapLibre once, then create the MapView.
     val mapView = remember {
@@ -179,6 +183,10 @@ fun YarrowMapView(
                             )
                             onReady(controller)
                             controller.handleStyleLoaded(style)
+                            // Parameters that changed while the first style was loading.
+                            if (controller.styleMode != currentStyleMode) controller.setStyleMode(currentStyleMode)
+                            if (controller.theme != currentTheme) controller.setTheme(currentTheme)
+                            if (options.gestures != currentGestures) controller.setGestures(currentGestures)
                         } else {
                             existing.handleStyleLoaded(style)
                         }
