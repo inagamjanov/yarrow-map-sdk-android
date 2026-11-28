@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -240,10 +241,12 @@ internal fun NavigationCapsuleButton(
     val interactive = LocalChromeInteractive.current
     Row(
         modifier
+            // Not an offscreen layer while pressed: it would clip the floating shadow.
             .graphicsLayer {
                 this.alpha = alpha
                 scaleX = scale
                 scaleY = scale
+                compositingStrategy = CompositingStrategy.ModulateAlpha
             }
             .then(
                 if (floating) {

@@ -30,7 +30,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -166,7 +166,7 @@ private fun radians(degrees: Double): Double = degrees * PI / 180
  */
 internal fun Modifier.softShadow(shape: Shape, radius: Dp, offsetY: Dp, color: Color): Modifier =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        drawBehind {
+        drawWithCache {
             val outline = shape.createOutline(size, layoutDirection, this)
             val path = Path().apply {
                 when (outline) {
@@ -174,15 +174,17 @@ internal fun Modifier.softShadow(shape: Shape, radius: Dp, offsetY: Dp, color: C
                     is Outline.Rounded -> addRoundRect(outline.roundRect)
                     is Outline.Rectangle -> addRect(outline.rect)
                 }
-            }
-            // Skia's blur radius for a standard deviation: sigma = 0.57735 x radius + 0.5.
+            }.asAndroidPath()
+            // Skia's blur radius for a standard deviation: sigma = 0.57735 x radius + 0.5. The shape
+            // itself is transparent: only its shadow shows. (A shadow layer's alpha is its colour's,
+            // whatever the paint's: fade such a shadow with an offscreen layer, not ModulateAlpha.)
             val sigma = radius.toPx()
             val blur = max((sigma - 0.5f) / 0.57735f, 0.1f)
             val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 this.color = android.graphics.Color.TRANSPARENT
                 setShadowLayer(blur, 0f, offsetY.toPx(), color.toArgb())
             }
-            drawIntoCanvas { it.nativeCanvas.drawPath(path.asAndroidPath(), paint) }
+            onDrawBehind { drawIntoCanvas { it.nativeCanvas.drawPath(path, paint) } }
         }
     } else {
         shadow(elevation = radius / 2, shape = shape, clip = false)

@@ -50,7 +50,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -162,11 +161,8 @@ fun NavigationOverlay(
                     controlsModifier = Modifier.reportsSize { controlsSize = it },
                     modifier = Modifier
                         .fillMaxSize()
-                        // SwiftUI's `.opacity` fades each drawn element, not a flattened layer.
-                        .graphicsLayer {
-                            alpha = chromeAlpha
-                            compositingStrategy = CompositingStrategy.ModulateAlpha
-                        }
+                        // Faded as one layer: the cards' shadows must fade with them.
+                        .graphicsLayer { alpha = chromeAlpha }
                         .then(if (listOpen) Modifier.clearAndSetSemantics { } else Modifier),
                 )
             }
