@@ -164,7 +164,75 @@ The original `busArrivals(busStopId)` call reads the same endpoint into raw `Bus
 (`route`, `minutesToArrival`, `raw`). It keeps working but is deprecated in favour of
 `arrivalsForBus` and `arrivals(atStation)`.
 
+## On the map
+
+Stops and live vehicles go on the map through four `YarrowMapController` extension functions in
+`uz.yarrow.map_sdk.map`. They are built on [marker groups](annotations.md#marker-groups--clustering),
+so they cluster, survive style and theme switches and report taps through `onGroupItemTap`:
+
+```kotlin
+import uz.yarrow.map_sdk.map.clearTransitStations
+import uz.yarrow.map_sdk.map.clearTransitVehicles
+import uz.yarrow.map_sdk.map.showTransitStations
+import uz.yarrow.map_sdk.map.showTransitVehicles
+
+scope.launch {                                               // a CoroutineScope you own
+    controller.showTransitStations(transit.stations(bounds = controller.visibleBounds))   // clustered, built-in badge
+    controller.showTransitVehicles(transit.vehicles(routeId = 3015))   // route numbers + heading pointer
+}
+
+controller.onGroupItemTap { groupId, item ->
+    if (groupId != "yarrow-transit-stations") return@onGroupItemTap
+    val stationId = item.userInfo["stationID"]?.toIntOrNull() ?: return@onGroupItemTap
+    scope.launch { showBoard(transit.arrivals(atStation = stationId)) }
+}
+
+controller.clearTransitStations()
+controller.clearTransitVehicles()
+```
+
+Full signatures:
+
+```kotlin
+fun YarrowMapController.showTransitStations(
+    stations: List<TransitStation>,
+    groupId: String = "yarrow-transit-stations",
+    icon: Bitmap? = null,
+    showTitles: Boolean = false,
+    clustering: MarkerGroup.Clustering? = MarkerGroup.Clustering.STANDARD,
+)
+fun YarrowMapController.showTransitVehicles(
+    vehicles: List<TransitVehicle>,
+    groupId: String = "yarrow-transit-vehicles",
+    icon: Bitmap? = null,
+    showRouteNumbers: Boolean = true,
+    clustering: MarkerGroup.Clustering? = null,
+)
+fun YarrowMapController.clearTransitStations(groupId: String = "yarrow-transit-stations")
+fun YarrowMapController.clearTransitVehicles(groupId: String = "yarrow-transit-vehicles")
+```
+
+- **Tap data.** Station items (ids `"<groupId>-<station id>"`) carry `userInfo["stationID"]` and
+  `["stationName"]`. Vehicle items (ids `"<groupId>-<vehicle id>"`) carry `userInfo["vehicleID"]`,
+  plus `["routeID"]` and `["plateNumber"]` when known; their title is the route number.
+- **Look.** By default stops are a 20 dp blue badge with a white bus, centred on the stop, clustered
+  with the standard bubbles, without names (`showTitles = true` draws them; stop names are long and
+  dense in city centres). Vehicles are a 22 dp green badge labelled with the route number
+  (`showRouteNumbers = false` hides it), never clustered unless you pass a `clustering`. A custom
+  `icon` replaces the badge: a stop icon is anchored at its bottom, a vehicle icon at its centre.
+- **Heading pointer.** With the built-in vehicle badge, a vehicle's `heading` puts a pointer on it,
+  quantized to 45°. It is drawn relative to the screen, so it is exact only while the map is
+  north-up. A vehicle with no heading, or a NaN or infinite one, gets the plain badge. A custom
+  `icon` has no pointer.
+- **Refreshing.** Calling `showTransitVehicles` again with fresh `vehicles(routeId)` results moves
+  the buses: reusing a `groupId` replaces the previous set in one pass. Use your own `groupId` to
+  show several sets at once (say, two routes in different groups).
+- The built-in badges are drawn in code at the screen density, once per process, so polling every
+  few seconds redraws no bitmaps. A highlighted area's name pill
+  ([Administrative Areas](admin-areas.md)) stays above them as they update.
+
 ## See also
 
 - [Search & Geocoding](search-and-geocoding.md) - finding bus stops by name
+- [Annotations & Overlays](annotations.md) - marker groups, clustering and `onGroupItemTap`
 - [Error Handling](error-handling.md) - `YarrowError` cases, `YarrowResult`, coroutine conventions
