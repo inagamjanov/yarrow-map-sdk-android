@@ -29,8 +29,9 @@ class TransportTest {
 
     @Test
     fun blankTokenSendsNothing() {
+        // Like iOS: only a token that is blank after trimming sends no credentials.
         assertTrue(authorizationHeaders("   ").isEmpty())
-        assertTrue(authorizationHeaders("Bearer ").isEmpty())
+        assertTrue(authorizationHeaders("").isEmpty())
     }
 
     @Test
