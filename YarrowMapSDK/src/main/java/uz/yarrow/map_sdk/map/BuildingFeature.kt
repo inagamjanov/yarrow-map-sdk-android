@@ -14,6 +14,7 @@ import com.google.gson.JsonObject
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.MultiPolygon
 import uz.yarrow.map_sdk.model.Coordinate
+import uz.yarrow.map_sdk.model.PlaceAttributes
 import uz.yarrow.map_sdk.support.JsonValue
 import org.maplibre.geojson.Polygon as GeoPolygon
 
@@ -81,7 +82,7 @@ data class BuildingFeature(
             houseNumber: String?,
             outline: List<Coordinate>,
         ): BuildingFeature {
-            val a = TileAttributes
+            val a = PlaceAttributes
             val text = LinkedHashMap<String, String>()
             for ((key, value) in attributes) {
                 val string = a.text(value)
@@ -126,11 +127,11 @@ data class BuildingFeature(
             val identifier = feature.id()
             if (identifier != null && identifier.startsWith("yarrow-")) return null
             val attributes = jsonAttributes(feature.properties())
-            val type = TileAttributes.string(attributes, "polygon_type")
+            val type = PlaceAttributes.string(attributes, "polygon_type")
             if (type != null && type.lowercase() !in buildingKinds) return null
             val outline = polygon.coordinates().firstOrNull().orEmpty()
                 .map { Coordinate(it.latitude(), it.longitude()) }
-            val ownNumber = TileAttributes.string(attributes, "addr:housenumber", "housenumber", "house_number", "number")
+            val ownNumber = PlaceAttributes.string(attributes, "addr:housenumber", "housenumber", "house_number", "number")
             return fromAttributes(
                 identifier = identifier,
                 attributes = attributes,
@@ -183,75 +184,3 @@ data class BuildingFeature(
 
 /** The name the building-tap API is also known by on iOS. */
 typealias BuildingInfo = BuildingFeature
-
-/**
- * Lenient lookups in tile attributes (the iOS SDK's `PlaceAttributes`, the parts buildings use): a
- * key is found under its exact name first, then in any spelling (lower-cased, `_` `-` and spaces
- * removed), and placeholder strings ("null", "none", "-", ...) read as absent.
- */
-internal object TileAttributes {
-
-    /** Key spelling folded away: `building_levels` and `BuildingLevels` both become `buildinglevels`. */
-    fun normalize(key: String): String = key.lowercase().filter { it != '_' && it != '-' && it != ' ' }
-
-    /** The first present, non-null value among [names], in any spelling. */
-    fun value(attributes: Map<String, JsonValue>, names: List<String>): JsonValue? {
-        for (name in names) {
-            val exact = attributes[name]
-            if (exact != null && exact != JsonValue.Null) return exact
-        }
-        val folded = HashMap<String, JsonValue>()
-        for ((key, value) in attributes) {
-            if (value == JsonValue.Null) continue
-            folded.putIfAbsent(normalize(key), value)
-        }
-        for (name in names) folded[normalize(name)]?.let { return it }
-        return null
-    }
-
-    /** The first of [names] holding usable text: trimmed and non-empty; numbers are written out. */
-    fun string(attributes: Map<String, JsonValue>, vararg names: String): String? {
-        for (name in names) {
-            val value = value(attributes, listOf(name)) ?: continue
-            text(value)?.let { return it }
-        }
-        return null
-    }
-
-    /** A value as text: a trimmed, non-placeholder string or a finite number (whole ones without `.0`). */
-    fun text(value: JsonValue): String? = when (value) {
-        is JsonValue.Str -> value.value.trim().takeIf {
-            it.isNotEmpty() && it.lowercase() !in setOf("null", "none", "nil", "-", "undefined")
-        }
-        is JsonValue.Num -> {
-            val number = value.value
-            when {
-                !number.isFinite() -> null
-                number == Math.rint(number) && kotlin.math.abs(number) < 9.2e18 -> number.toLong().toString()
-                else -> number.toString()
-            }
-        }
-        else -> null
-    }
-
-    /** A whole number, from a JSON number without a fraction or an integer string. */
-    fun int(attributes: Map<String, JsonValue>, vararg names: String): Int? =
-        when (val value = value(attributes, names.toList())) {
-            is JsonValue.Num -> {
-                val number = value.value
-                val whole = number.isFinite() && number == Math.rint(number) &&
-                    number >= Int.MIN_VALUE && number <= Int.MAX_VALUE
-                if (whole) number.toInt() else null
-            }
-            is JsonValue.Str -> value.value.trim().toIntOrNull()
-            else -> null
-        }
-
-    /** A finite number, from a JSON number or a numeric string ("4.5", "4,5"). */
-    fun double(attributes: Map<String, JsonValue>, vararg names: String): Double? =
-        when (val value = value(attributes, names.toList())) {
-            is JsonValue.Num -> value.value.takeIf { it.isFinite() }
-            is JsonValue.Str -> value.value.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
-            else -> null
-        }
-}

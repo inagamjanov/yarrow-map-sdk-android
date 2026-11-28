@@ -139,6 +139,7 @@ import uz.yarrow.map_sdk.map.annotations.renderPolyline
 import uz.yarrow.map_sdk.map.annotations.renderZone
 import uz.yarrow.map_sdk.model.BBox
 import uz.yarrow.map_sdk.model.Coordinate
+import uz.yarrow.map_sdk.model.PlaceAttributes
 import uz.yarrow.map_sdk.model.PlacePoint
 import uz.yarrow.map_sdk.model.Route
 import uz.yarrow.map_sdk.model.RouteProfile
@@ -2113,7 +2114,7 @@ class YarrowMapController internal constructor(
             val anchor = map.projection.toScreenLocation((label.geometry() as Point).toCoordinate().toLatLng())
             hypot(anchor.x - point.x, anchor.y - point.y)
         } ?: return null
-        return TileAttributes.string(
+        return PlaceAttributes.string(
             BuildingFeature.jsonAttributes(nearest.properties()), "number", "housenumber", "addr:housenumber",
         )
     }
