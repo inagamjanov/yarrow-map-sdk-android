@@ -9,10 +9,12 @@ Two conventions apply across all annotation types:
 - **Ids are the identity.** Adding an annotation whose `id` already exists replaces (or, for
   single markers, updates in place) the existing one. Removing is always by id.
 - **`clearAll()` wipes every SDK-added annotation** (markers, groups, shapes, zones, GeoJSON,
-  heatmaps, image overlays, and drawn routes) and stops track playback. Custom raster tile
-  layers are the one exception; see [Raster tile layers](#raster-tile-layers).
+  heatmaps, image overlays, drawn routes, and the ruler) and stops track playback. Custom raster
+  tile layers are the one exception; see [Raster tile layers](#raster-tile-layers).
 
-All annotation types are in `uz.yarrow.map_sdk.map.annotations`.
+All annotation types are in `uz.yarrow.map_sdk.map.annotations`. The drag, route-marker and ruler
+types (`MarkerDragPhase`, `RouteMarkerRole`, `RouteMarkerStyle`, `MeasurementStyle`) and their
+controller functions are in `uz.yarrow.map_sdk.map`.
 
 ## Markers
 
@@ -31,7 +33,7 @@ updates it in place (position, rotation, label, and so on), so you can reuse one
 | `allowsOverlap` | `Boolean` | `true` | `false` lets the renderer hide the icon when it collides with others. |
 | `label` | `MarkerLabel?` | `null` | Optional text rendered beneath the icon. |
 | `popIn` | `Boolean` | `false` | Grows the marker from its anchor when first added (about 0.26 s, ease-out-back). Initial add only; updates and style-switch restores render at full size. |
-| `draggable` | `Boolean` | `false` | Long-press picks the marker up; see [Draggable markers](#draggable-markers). |
+| `draggable` | `Boolean` | `false` | Long-press picks the marker up; see [Dragging markers](#dragging-markers). |
 
 `MarkerAnchor` values: `CENTER`, `TOP`, `BOTTOM`, `LEFT`, `RIGHT`, `TOP_LEFT`, `TOP_RIGHT`,
 `BOTTOM_LEFT`, `BOTTOM_RIGHT`. The anchor names the part of the image that sits on the
@@ -120,17 +122,56 @@ controller.playTrack(
 controller.stopTrackPlayback()   // cancels playback; completion is not called
 ```
 
-### Draggable markers
+## Dragging markers
 
-Long-press picks a `draggable = true` marker up, dragging moves it, releasing drops it. Map
-panning is suspended for the duration of the drag. The classic pickup-pin adjustment:
+Let the user move markers by **long-pressing one and dragging it**: single markers, the items of
+a marker group, or the start / stop / end markers `drawRoute` draws. Each is opted in by id; the
+marker follows the finger, the map doesn't pan meanwhile, and a haptic marks the pick-up and the
+drop. Your handler hears every step and decides what the new position means:
 
 ```kotlin
-controller.addMarker(Marker(id = "pickup", image = pinBitmap, coordinate = position, draggable = true))
-controller.onMarkerDragStart { id, coordinate -> }
-controller.onMarkerDrag { id, coordinate -> }       // fires continuously
-controller.onMarkerDragEnd { id, coordinate -> updatePickup(coordinate) }
+// Single markers (addMarker): one handler for all, with the marker id.
+controller.setMarkerDraggable("pin", true)          // or Marker(..., draggable = true)
+controller.onMarkerDrag { markerId, phase, coordinate ->
+    when (phase) {
+        MarkerDragPhase.BEGAN, MarkerDragPhase.CHANGED -> Unit   // the marker already follows the finger
+        MarkerDragPhase.ENDED -> updatePickup(coordinate)          // re-route, re-geocode...
+        MarkerDragPhase.CANCELLED -> Unit                          // not moved / interrupted: back where it stood
+    }
+}
+
+// The items of a marker group (e.g. the points of a planner):
+controller.setMarkerGroupDraggable("plan", true)
+controller.onMarkerDrag(groupId = "plan") { itemId, phase, coordinate ->
+    if (phase == MarkerDragPhase.ENDED) plan.move(itemId, coordinate)
+}
+
+// The markers of the route drawn with drawRoute / addRoute (the line doesn't follow: re-route):
+controller.setRouteMarkersDraggable(true)
+controller.onRouteMarkerDrag { role, phase, coordinate ->   // Origin / Stop(index) / Destination
+    if (phase != MarkerDragPhase.ENDED) return@onRouteMarkerDrag
+    // ...
+}
+controller.isDraggingMarker                                 // Boolean
 ```
+
+- The press becomes a drag after 0.3 s, a shade before the map's own long press (`onLongPress`),
+  and **only on a draggable marker**: anywhere else the long press drops a pin and taps behave
+  exactly as before. A press that picks a marker up never also fires `onLongPress`, a tap or a pan.
+  A finger that wanders more than about 10 dp first, or a second finger, is a map gesture.
+- A dropped group item or single marker stays where it was dropped (its registry entry moves too,
+  so a style switch keeps it there); re-add it to put it elsewhere. A dropped route marker stays
+  until you redraw the route. `CANCELLED` puts it back and reports where it stood: an interruption,
+  the marker removed mid-drag, or **a press lifted without moving**. The marker only follows
+  (`CHANGED`) once the finger has left the pick-up spot (3 dp), so holding a marker a moment too
+  long never reports a "drop" at its own position.
+- The setting belongs to the id: it applies to a group or marker added later under it and outlives
+  `removeMarkerGroup` / `removeMarker`. `Marker.draggable = true` opts in that marker instance.
+  Cluster bubbles are never dragged.
+
+The 2.0 callbacks keep working for single markers: `onMarkerDragStart` (`BEGAN`),
+`onMarkerDrag { id, coordinate -> }` (`CHANGED`) and `onMarkerDragEnd` (`ENDED`, or `CANCELLED` with
+the position the marker stands at again).
 
 ## Callouts
 
@@ -210,6 +251,11 @@ controller.removeMarkerGroup("branches")
 controller.removeAllMarkerGroups()
 ```
 
+Groups stack in the order they're added: a group added (or replaced) later draws above the earlier
+ones, and a style switch keeps that order. Within one group overlapping icons are ordered by their
+position on screen, not by the items' order; to keep one pin over its neighbours (a selected one),
+give it a one-item group of its own, added after the rest.
+
 ### Showing search results: showPlaces / clearPlaces
 
 `showPlaces` turns a list of `YPlace` (from [SearchManager](search-and-geocoding.md)) into a
@@ -229,7 +275,8 @@ fun clearPlaces(groupId: String = "yarrow-places")
 
 Places without a coordinate are skipped. Reusing the same `groupId` replaces the previous set,
 so calling `showPlaces` again with new results just works. When `icon` is `null` the SDK draws
-an orange disc at runtime. Each item carries the place id in `userInfo["placeID"]`:
+a 22 dp orange disc with a white ring at runtime, centered on the place. Each item carries the
+place id in `userInfo["placeID"]`:
 
 ```kotlin
 // In a coroutine scope:
@@ -432,9 +479,12 @@ render as small circles.
 `addGeoJson` validates the document and throws
 [`YarrowError.Decoding`](error-handling.md) for malformed or non-GeoJSON input. Validation runs
 before anything is touched, so a failed re-add leaves the previously rendered overlay intact.
+Before the first style has loaded there is nothing to validate against: the overlay is kept and
+drawn (or, if invalid, skipped) once the style arrives.
 
 `GeoJsonOverlay(id, geoJson, style = GeoJsonOverlay.Style.STANDARD)` where `geoJson` is the raw
-JSON string. `GeoJsonOverlay.Style`:
+JSON string, or `GeoJsonOverlay(id, data, style)` with UTF-8 bytes (a file, a response body);
+`overlay.data` gives the bytes back. `GeoJsonOverlay.Style`:
 
 | Field | Type | Default | Description |
 |---|---|---|---|
@@ -567,6 +617,77 @@ controller.addRasterTileLayer(
 controller.removeRasterTileLayer("radar")
 ```
 
+## Route markers
+
+A route drawn with `drawRoute` / `addRoute` (see [Routing & Navigation](routing-and-navigation.md))
+gets its markers drawn in code at screen density, in the brand orange by default: a hollow ring at
+the start (distinct from the solid user-location dot), a drop pin with a checkered finish flag at
+the end (its tip on the last point), and, on a multi-stop route, a small numbered disc where the
+highlighted leg reaches each stop. Restyle them with `routeMarkerStyle`; setting it redraws the
+current route:
+
+```kotlin
+controller.routeMarkerStyle = RouteMarkerStyle(color = "#0A84FF")                          // re-tint
+controller.routeMarkerStyle = controller.routeMarkerStyle.copy(destinationImage = finishPin)  // tip at bottom center
+controller.routeMarkerStyle = controller.routeMarkerStyle.copy(originImage = startPin)         // centered on the first point
+controller.routeMarkerStyle = controller.routeMarkerStyle.copy(showsDestination = false)      // you show a place pin already
+```
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `color` | `String` | `"#FE6D00"` | Fill color of the default markers (hex). |
+| `originImage` | `Bitmap?` | `null` | Custom start artwork, centered on the route's first point. |
+| `destinationImage` | `Bitmap?` | `null` | Custom end artwork; its bottom center sits on the route's last point. |
+| `showsOrigin` | `Boolean` | `true` | Mark the route's first point. |
+| `showsDestination` | `Boolean` | `true` | Mark the route's last point. |
+| `showsStops` | `Boolean` | `true` | Number the intermediate stops 1, 2, ... in route order. |
+
+The route markers are not `onMarkerTap` markers; let the user drag them with
+`setRouteMarkersDraggable(true)` (see [Dragging markers](#dragging-markers)).
+
+## Measuring distances (ruler)
+
+Collect the points yourself (taps, a crosshair) and let the SDK draw the measured path: a dashed
+line over a white casing, a dot at every vertex and, optionally, the distance at each vertex, over
+the map's lines, shapes and routes and **under its markers** (so markers you draw on the vertices,
+e.g. to drag them, stay on top). Call `setMeasurement` again as points are added or moved: once
+drawn, an update only swaps the path's data in place, cheap enough for every frame of a drag,
+without the path flickering. It survives style and theme switches like any annotation.
+
+```kotlin
+val ruler = mutableListOf<Coordinate>()
+controller.onTap { coordinate ->                           // taps on the drawn path reach onTap too
+    ruler += coordinate
+    controller.setMeasurement(ruler, MeasurementStyle.LABELED)   // STANDARD = no labels
+    totalMeters = YarrowMapController.pathLength(ruler)
+}
+controller.clearMeasurement()
+controller.measurementPoints                               // List<Coordinate> on the map now
+
+// Geodesic lengths (WGS-84 ellipsoid, Vincenty), usable from any thread:
+YarrowMapController.pathLength(listOf(a, b, c))            // meters, sum of the segments
+YarrowMapController.geodesicDistance(a, b)                 // meters
+```
+
+`MeasurementStyle`:
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `color` | `String` | `"#FE6D00"` | Line and vertex ring color (hex). |
+| `lineWidth` | `Double` | `3.0` | Line width in dp. |
+| `dashPattern` | `List<Double>` | `[2.0, 1.5]` | Dashes in multiples of the line width; empty draws a solid line. |
+| `casingColor` | `String?` | `"#FFFFFF"` | A solid line under the dashes; `null` draws none. |
+| `casingWidth` | `Double` | `1.5` | Added on each side of the line. |
+| `vertexRadius` | `Double` | `5.0` | Radius of the vertex dots in dp; 0 hides them. |
+| `vertexFillColor` | `String` | `"#FFFFFF"` | Dot fill (hex). |
+| `vertexStrokeWidth` | `Double` | `2.5` | Dot ring width. |
+| `labels` | `Labels` | `NONE` | `NONE`, `CUMULATIVE` (running total, the `LABELED` preset) or `SEGMENT` (each segment's length). The first point is never labeled. |
+| `labelColor`, `labelHaloColor`, `labelFontSize` | | `"#1A1A1A"`, `"#FFFFFF"`, `12.0` | Label text. |
+| `language` | `String?` | `null` | Language of the distances ("ru": "1,2 км", "uz" / "en": "1,2 km" / "1.2 km"); `null` uses `YarrowMaps.language`. |
+
+One point draws just its dot; an empty list clears. Invalid coordinates are skipped. `clearAll()`
+clears the measurement too.
+
 ## Clearing
 
 ```kotlin
@@ -574,7 +695,7 @@ controller.clearAll()
 ```
 
 Removes markers, marker groups, polylines, polygons, circles, zones, heatmaps, image overlays,
-GeoJSON overlays, and drawn routes, and stops track playback. Raster tile layers remain.
+GeoJSON overlays, drawn routes and the ruler, and stops track playback. Raster tile layers remain.
 
 ## Tap handling
 
@@ -585,6 +706,7 @@ annotation types fall through. The full dispatch order is documented in
 
 Reserved ids used by controller conveniences: `"yarrow-callout"` (callout marker),
 `"yarrow-track-puck"` (track playback puck), and `"yarrow-places"` (default `showPlaces` group).
+Ids starting with `yarrow-` are the SDK's own (route markers, the ruler); avoid them for yours.
 
 ## See also
 
