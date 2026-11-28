@@ -171,8 +171,12 @@ internal class AdminAreaLabelHit(val label: AdminAreaLabel, val feature: Feature
  * Whether a tapped point feature is an admin-area label (one of [hits], or shaped like one) and so
  * never a POI.
  */
-internal fun isAdminAreaLabel(point: Feature, hits: List<AdminAreaLabelHit>): Boolean =
-    hits.any { it.matches(point) } || AdminAreaLabel.looksLikeLabel(point.properties()?.asMap() ?: emptyMap<String, Any>())
+internal fun isAdminAreaLabel(point: Feature, hits: List<AdminAreaLabelHit>): Boolean {
+    if (hits.any { it.matches(point) }) return true
+    // Only the keys count (`looksLikeLabel` reads key presence).
+    val keys = point.properties()?.keySet() ?: return false
+    return AdminAreaLabel.looksLikeLabel(keys.associateWith { true })
+}
 
 /**
  * One tap's admin-area label hits, for the POI step: computed by the label step when its handler is

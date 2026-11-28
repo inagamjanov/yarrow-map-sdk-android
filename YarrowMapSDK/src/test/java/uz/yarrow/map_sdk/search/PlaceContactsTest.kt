@@ -1,7 +1,8 @@
 // Place contacts (phones, website, hours, socials, rating), bus-stop station ids and address lines,
 // from tapped map POIs (PlacePoint, vector-tile attributes) and from /api/search (YPlace),
 // including the GeoJSON detail shape the Yarrow web app also reads. Port of the iOS
-// PlaceContactsTests (the station resolver, dark-style and compass cases belong to other slices).
+// PlaceContactsTests (the station resolver is in areas/TransitMapTests.kt; the dark-style and
+// compass cases belong to other slices).
 //
 // Tile attributes are flat scalars, so the POI samples serialize lists and objects into strings
 // the way an MVT feature has to.

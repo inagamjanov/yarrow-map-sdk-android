@@ -4,8 +4,8 @@
 // request tests run the real Transport against StubServer, so paths, query parameters, envelope
 // handling and error mapping are exercised end to end without the network.
 //
-// Skipped: testVehicleMarkersSurviveAnyHeading (YarrowMapController.transitVehicleItems, the map
-// slice's transit layer).
+// testVehicleMarkersSurviveAnyHeading (YarrowMapController.transitVehicleItems, the map's transit
+// layer) is in areas/TransitMapTests.kt.
 
 package uz.yarrow.map_sdk.services
 
