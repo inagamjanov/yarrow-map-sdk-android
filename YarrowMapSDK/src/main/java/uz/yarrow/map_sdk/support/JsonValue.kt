@@ -1,6 +1,7 @@
 // Type-safe representation of an arbitrary JSON value, used where the API accepts or returns
-// free-form JSON (map-editor suggestion geometry and properties). Bridges to Gson's tree model
-// for encoding request bodies and decoding untyped responses.
+// free-form JSON (map-editor suggestion geometry and properties) and by the tolerant decoders
+// (search rows, tile attributes, boundaries). Bridges to Gson's tree model for encoding request
+// bodies and decoding untyped responses.
 
 package uz.yarrow.map_sdk.support
 
@@ -8,12 +9,19 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonNull
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
+import com.google.gson.Strictness
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
+import java.io.StringReader
 
 /** An arbitrary JSON value: `null`, boolean, number, string, array, or object. */
 sealed class JsonValue {
 
-    object Null : JsonValue()
+    object Null : JsonValue() {
+        override fun toString(): String = "Null"
+    }
     data class Bool(val value: Boolean) : JsonValue()
     data class Num(val value: Double) : JsonValue()
     data class Str(val value: String) : JsonValue()
@@ -26,9 +34,8 @@ sealed class JsonValue {
     /** The numeric payload as [Double], or `null` when the value is not a number. */
     val doubleValue: Double? get() = (this as? Num)?.value
 
-    /** The numeric payload as [Int], or `null` when it is not a whole number. */
-    val intValue: Int?
-        get() = (this as? Num)?.value?.let { if (it % 1.0 == 0.0) it.toInt() else null }
+    /** The numeric payload as [Int], or `null` when it is not a whole number or does not fit in [Int]. */
+    val intValue: Int? get() = (this as? Num)?.value?.exactInt()
 
     /** The boolean payload, or `null` when the value is not a boolean. */
     val boolValue: Boolean? get() = (this as? Bool)?.value
@@ -58,7 +65,13 @@ sealed class JsonValue {
         fun of(value: Double): JsonValue = Num(value)
         fun of(value: Boolean): JsonValue = Bool(value)
 
-        /** Builds a [JsonValue] tree from a Gson element (or `null`). */
+        /** An array value (Swift's array literal). */
+        fun of(value: List<JsonValue>): JsonValue = Arr(value)
+
+        /** An object value (Swift's dictionary literal). */
+        fun of(value: Map<String, JsonValue>): JsonValue = Obj(value)
+
+        /** Builds a [JsonValue] tree from a Gson element (or `null`). Object keys keep their order. */
         fun from(element: JsonElement?): JsonValue = when {
             element == null || element.isJsonNull -> Null
             element.isJsonObject -> Obj(
@@ -74,6 +87,22 @@ sealed class JsonValue {
                 }
             }
             else -> Null
+        }
+
+        /**
+         * The value [json] encodes, read strictly (RFC 8259: no comments, unquoted names or
+         * trailing text); `null` when it is not valid JSON, an empty text included.
+         */
+        fun parse(json: String): JsonValue? {
+            // Gson reads an empty document as JSON null; JSON itself has no empty value.
+            if (json.all { it == ' ' || it == '\t' || it == '\n' || it == '\r' }) return null
+            return try {
+                val reader = JsonReader(StringReader(json)).apply { strictness = Strictness.STRICT }
+                val element = JsonParser.parseReader(reader)
+                if (reader.peek() == JsonToken.END_DOCUMENT) from(element) else null
+            } catch (e: Exception) {
+                null
+            }
         }
     }
 }
