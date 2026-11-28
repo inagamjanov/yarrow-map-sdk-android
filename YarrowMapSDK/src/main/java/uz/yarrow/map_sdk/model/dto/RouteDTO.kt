@@ -4,9 +4,11 @@
 
 package uz.yarrow.map_sdk.model.dto
 
+import com.google.gson.JsonArray
 import com.google.gson.JsonDeserializationContext
 import com.google.gson.JsonDeserializer
 import com.google.gson.JsonElement
+import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.annotations.JsonAdapter
 import com.google.gson.annotations.SerializedName
@@ -23,13 +25,13 @@ internal class RouteResponseDTO(
 ) {
     fun mapped(): Route {
         val legs = path.features.mapIndexed { index, feature ->
+            val steps = stepsForLeg(feature.properties?.description, index)
+            val distance = feature.properties?.distance ?: 0.0
             Route.Leg(
                 id = feature.properties?.id ?: index,
                 coordinates = feature.geometry.coordinates.map { it.coordinate },
-                distance = feature.properties?.distance ?: 0.0,
-                // Leg duration is in minutes while step durations are seconds (production
-                // response: leg 3.1617 min, steps summing to 189.7 s). Normalize to seconds.
-                duration = (feature.properties?.duration ?: 0.0) * 60.0,
+                distance = distance,
+                duration = legDurationSeconds(feature.properties?.duration, distance, steps),
                 summary = feature.properties?.description,
             )
         }
@@ -48,15 +50,49 @@ internal class RouteResponseDTO(
                 },
             )
         }
+        // The waypoints are set by RoutingManager, which knows what it asked for.
         return Route(legs = legs, directions = directions)
+    }
+
+    /**
+     * The turn-by-turn steps belonging to a leg: matched by identifier (`"Route 1"` on both the
+     * feature and its direction), falling back to position.
+     */
+    private fun stepsForLeg(name: String?, index: Int): List<StepDTO> {
+        if (name != null) {
+            directions.firstOrNull { it.identifier == name }?.let { return it.properties ?: emptyList() }
+        }
+        return directions.getOrNull(index)?.properties ?: emptyList()
+    }
+
+    companion object {
+        /**
+         * Normalises a leg duration to seconds. Both hosts report the leg duration in MINUTES
+         * while step durations are in seconds (e.g. 3.87 for a leg whose steps sum to 232 s), so
+         * the step sum is preferred when available. Otherwise the reported value is converted
+         * from minutes, unless that reading implies a speed under 1 km/h: then it already is
+         * seconds (guards against the backend switching units).
+         */
+        fun legDurationSeconds(reported: Double?, distance: Double, steps: List<StepDTO>): Double {
+            val stepSum = steps.sumOf { it.duration ?: 0.0 }
+            if (stepSum > 0) return stepSum
+            if (reported == null || reported <= 0) return 0.0
+            val asMinutes = reported * 60
+            if (distance > 0 && distance / asMinutes < 0.28) return reported
+            return asMinutes
+        }
     }
 }
 
 /**
- * Decodes the route envelope. `directions` is a bare array on the legacy GIS host, but the live
- * gateway wraps it in an object: `{"directions": {"routes": [{identifier, properties: [...]}]}}`
- * (seen in a production response). Anything else degrades to an empty list rather than failing
- * the route.
+ * Decodes the route envelope's `data`. `path` is required and strict: a missing or malformed
+ * geometry fails the decode (so `Transport` can fall back to the legacy host, and an error body
+ * such as `{"detail": "Routing service unavailable"}` never becomes an empty route).
+ *
+ * `directions` is a bare array on the legacy GIS host, but the live gateway wraps it in an
+ * object: `{"directions": {"routes": [{identifier, properties: [...]}]}}`. Any other shape, or a
+ * malformed direction, degrades to fewer (or no) turn-by-turn steps rather than failing the
+ * route: the renderer only needs the leg geometry.
  */
 internal class RouteResponseDeserializer : JsonDeserializer<RouteResponseDTO> {
     override fun deserialize(
@@ -64,17 +100,20 @@ internal class RouteResponseDeserializer : JsonDeserializer<RouteResponseDTO> {
         typeOfT: Type,
         context: JsonDeserializationContext,
     ): RouteResponseDTO {
+        if (!json.isJsonObject) throw JsonParseException("A route response must be an object: $json")
         val obj = json.asJsonObject
-        val path = context.deserialize<PathDTO>(obj.get("path"), PathDTO::class.java)
+        val path = decodePath(obj.get("path"), context)
 
         val directionsEl = obj.get("directions")
-        val directionsArray = when {
-            directionsEl == null -> null
+        val directionsArray: JsonArray? = when {
+            directionsEl == null || directionsEl.isJsonNull -> null
             directionsEl.isJsonArray -> directionsEl.asJsonArray
-            // Gateway shape: the array sits under "routes" (matched by value so a key rename
-            // doesn't silently drop the instructions).
-            directionsEl.isJsonObject ->
-                directionsEl.asJsonObject.entrySet().firstOrNull { it.value.isJsonArray }?.value?.asJsonArray
+            // Gateway shape: the array sits under "routes"; any array-valued key is accepted so a
+            // key rename doesn't silently drop the instructions.
+            directionsEl.isJsonObject -> directionsEl.asJsonObject.let { wrapper ->
+                wrapper.get("routes")?.takeIf { it.isJsonArray }?.asJsonArray
+                    ?: wrapper.entrySet().firstOrNull { it.value.isJsonArray }?.value?.asJsonArray
+            }
             else -> null
         }
         val directions = directionsArray?.mapNotNull {
@@ -83,6 +122,34 @@ internal class RouteResponseDeserializer : JsonDeserializer<RouteResponseDTO> {
 
         return RouteResponseDTO(path, directions)
     }
+
+    private fun decodePath(element: JsonElement?, context: JsonDeserializationContext): PathDTO {
+        val path = element.objectOrThrow("path")
+        val features = path.get("features")?.takeIf { it.isJsonArray }?.asJsonArray
+            ?: throw JsonParseException("'path.features' is not an array")
+        return PathDTO(features.mapIndexed { index, feature -> decodeFeature(feature, "path.features.$index", context) })
+    }
+
+    private fun decodeFeature(element: JsonElement, at: String, context: JsonDeserializationContext): FeatureDTO {
+        val feature = element.objectOrThrow(at)
+        val geometry = feature.get("geometry").objectOrThrow("$at.geometry")
+        val coordinates = geometry.get("coordinates")?.takeIf { it.isJsonArray }?.asJsonArray
+            ?: throw JsonParseException("'$at.geometry.coordinates' is not an array")
+        val points = coordinates.mapIndexed { index, point ->
+            context.deserialize<WireCoordinate?>(point, WireCoordinate::class.java)
+                ?: throw JsonParseException("'$at.geometry.coordinates.$index' is null")
+        }
+        val propertiesEl = feature.get("properties")
+        val properties = when {
+            propertiesEl == null || propertiesEl.isJsonNull -> null
+            propertiesEl.isJsonObject -> context.deserialize<PropertiesDTO>(propertiesEl, PropertiesDTO::class.java)
+            else -> throw JsonParseException("'$at.properties' is not an object")
+        }
+        return FeatureDTO(GeometryDTO(points), properties)
+    }
+
+    private fun JsonElement?.objectOrThrow(at: String): JsonObject =
+        this?.takeIf { it.isJsonObject }?.asJsonObject ?: throw JsonParseException("'$at' is not an object")
 }
 
 internal data class PathDTO(val features: List<FeatureDTO>)

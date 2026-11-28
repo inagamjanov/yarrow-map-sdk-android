@@ -48,9 +48,15 @@ internal object Endpoint {
     }
 
     /**
-     * `POST /api/routing/route` with body `{profile, coordinates:[{lat,lng}]}`, falling back to the
+     * `POST /api/routing/route` with the spec's `RoutingRequest` body
+     * `{profile: "CAR"|"FOOT"|"BICYCLE", coordinates: [{lat,lng}]}`: the schema has no other fields
+     * (no alternatives or language flag; the language rides `Accept-Language`). Falls back to the
      * legacy `POST gis.yarrow.uz/route/` with body `{profile, coordinates:[[lat,lng]]}`. Both return
      * the `{success,message,data:{path,directions}}` envelope; `RouteDTO` normalizes the geometry.
+     *
+     * The gateway answers 502 to more than two coordinates, so `RoutingManager` sends one request
+     * per stretch. Coordinates must be finite and in range: `RoutingManager` validates waypoints
+     * before calling this.
      *
      * @param coordinates ordered waypoints as (latitude, longitude) pairs.
      */
