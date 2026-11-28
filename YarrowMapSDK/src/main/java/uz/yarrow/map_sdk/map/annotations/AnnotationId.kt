@@ -25,6 +25,16 @@ internal object AnnotationId {
     /** Route legs use a separate polyline namespace for the same reason. */
     const val ROUTE_LINE_PREFIX = "yarrow-route-line-"
 
+    /** The markers `drawRoute` puts at the ends of the highlighted leg. */
+    const val ROUTE_ORIGIN_MARKER = "yarrow-route-origin"
+    const val ROUTE_DESTINATION_MARKER = "yarrow-route-destination"
+
+    /** Prefix of the numbered stop markers `drawRoute` puts on a multi-stop route. */
+    const val ROUTE_STOP_MARKER_PREFIX = "yarrow-route-stop-"
+
+    /** The numbered marker `drawRoute` puts at intermediate stop [number] (1-based). */
+    fun routeStopMarker(number: Int) = "$ROUTE_STOP_MARKER_PREFIX$number"
+
     fun groupSource(id: String) = "yarrow-group-src-$id"
     fun groupSymbols(id: String) = "yarrow-group-sym-$id"
     fun groupClusters(id: String) = "yarrow-group-cluster-$id"

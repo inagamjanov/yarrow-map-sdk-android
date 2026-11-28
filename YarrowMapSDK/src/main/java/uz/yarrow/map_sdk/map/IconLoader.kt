@@ -111,6 +111,8 @@ internal class IconLoader(
         val downloaded = LinkedHashMap<String, Bitmap>()
         val failures = mutableListOf<IconEntry>()
         for (entry in entries) {
+            // An entry whose URL can't be parsed is skipped, not retried (iOS: `URL(string:)` nil).
+            if (runCatching { URL(entry.iconImageUrl) }.isFailure) continue
             val bitmap = loadBitmap(entry.iconImageUrl)
             if (bitmap != null) {
                 downloaded[entry.iconImageName] = bitmap

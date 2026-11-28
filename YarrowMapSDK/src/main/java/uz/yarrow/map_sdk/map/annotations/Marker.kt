@@ -36,7 +36,8 @@ data class Marker(
     val popIn: Boolean = false,
     /**
      * Long-press the marker to pick it up, drag to move, release to drop (pickup-pin adjustment).
-     * Drag events are delivered through `YarrowMapController.onMarkerDrag*`.
+     * The same as `YarrowMapController.setMarkerDraggable(id, true)` for as long as this marker is
+     * on the map. Drag events are delivered through `YarrowMapController.onMarkerDrag`.
      */
     val draggable: Boolean = false,
 )
@@ -97,9 +98,11 @@ internal fun renderMarker(style: Style?, marker: Marker) {
 
 /**
  * Grows a newly added marker from its anchor to full size (~0.26 s, ease-out-back). MapLibre has no
- * built-in layer-add animation, so the icon scale is stepped manually on the main thread.
+ * built-in layer-add animation, so the icon scale is stepped manually on the main thread. A step
+ * that fires after a style switch finds the old style dead and does nothing. Internal so other
+ * symbol layers (the area highlight's name pill) can spring in the same way.
  */
-private fun popInMarker(style: Style, layerId: String) {
+internal fun popInMarker(style: Style, layerId: String) {
     val handler = Handler(Looper.getMainLooper())
     val steps = 13
     val durationMs = 260.0
@@ -146,6 +149,9 @@ private fun applyMarkerProperties(marker: Marker, layer: SymbolLayer) {
     }
     layer.setProperties(*props.toTypedArray())
 }
+
+/** The marker at another coordinate, at full size (a moved marker doesn't pop in again). */
+internal fun Marker.moved(to: Coordinate): Marker = copy(coordinate = to, popIn = false)
 
 /** Removes a marker's layer, source, and registered style image. */
 internal fun removeMarkerArtifacts(style: Style?, id: String) {

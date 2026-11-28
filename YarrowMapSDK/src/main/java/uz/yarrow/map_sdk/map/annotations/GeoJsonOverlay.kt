@@ -26,6 +26,14 @@ data class GeoJsonOverlay(
     val geoJson: String,
     val style: Style = Style.STANDARD,
 ) {
+    /** An overlay from UTF-8 GeoJSON bytes (a file or a network response body). */
+    constructor(id: String, data: ByteArray, style: Style = Style.STANDARD) :
+        this(id, String(data, Charsets.UTF_8), style)
+
+    /** The document as UTF-8 bytes. */
+    val data: ByteArray
+        get() = geoJson.toByteArray(Charsets.UTF_8)
+
     /** One style for the whole document, split by geometry type. */
     data class Style(
         // Polygons
