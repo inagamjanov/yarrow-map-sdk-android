@@ -5,11 +5,20 @@ package uz.yarrow.map_sdk.core
 
 internal object Endpoint {
 
-    /** `GET /api/search/` - POI search, suggestions, and forward geocoding. Raw response body. */
+    /**
+     * `GET /api/search/` - POI search, suggestions, category browsing and forward geocoding. Raw
+     * `{total, page, pageSize, results, aggregations}` body. [query] carries the spec's parameters
+     * (`q` is required, `""` browses); `SearchOptions.queryParameters` builds it.
+     */
     fun search(query: Map<String, String?>): ApiRequest =
         ApiRequest(host = TransportHost.GATEWAY, path = "search/", query = query, unwrap = Unwrap.Raw)
 
-    /** `GET /api/search/{id}` - place detail; payload is nested under `search.data`. */
+    /**
+     * `GET /api/search/{id}?is_bus_stop=` - place detail. The body is
+     * `{search:{success,message,data:Place}, bus, boundary}`, so the payload is `search.data`.
+     * Transport throws `Http(200, message)` for `search.success == false` and `Decoding` when
+     * `search.data` is `null` or not an object.
+     */
     fun placeDetail(id: Int, isBusStop: Boolean): ApiRequest =
         ApiRequest(
             host = TransportHost.GATEWAY,
@@ -18,7 +27,12 @@ internal object Endpoint {
             unwrap = Unwrap.KeyPath(listOf("search", "data")),
         )
 
-    /** `GET /api/search/boundary/{id}` - polygon boundary for a place (may be approximate). */
+    /**
+     * `GET /api/search/boundary/{id}` - an administrative area's outline by its label id
+     * (mahallas and districts): a flat `{success, name, type, district?, centroid, geometry_json}`
+     * body whose `geometry_json` is a stringified (Multi)Polygon (`BoundaryDTO`). Answers 404
+     * `{"detail":"Boundary not found"}` for ids without one (regions, the country, POIs).
+     */
     fun boundary(id: Int): ApiRequest =
         ApiRequest(host = TransportHost.GATEWAY, path = "search/boundary/$id", unwrap = Unwrap.Raw)
 
