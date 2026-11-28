@@ -152,6 +152,19 @@ data class MapSuggestion @JvmOverloads constructor(
     /** The raw `geometry_data` object as stored by the backend. */
     val geometryData: Map<String, JsonValue> = emptyMap(),
 ) {
+    /** The v2.0 `copy`, kept for binary compatibility. */
+    @Deprecated("Kept for binary compatibility.", level = DeprecationLevel.HIDDEN)
+    fun copy(
+        id: Int = this.id, objectId: Int? = this.objectId, action: String? = this.action,
+        geometryType: String? = this.geometryType, coordinate: Coordinate? = this.coordinate,
+        properties: Map<String, JsonValue> = this.properties, status: String? = this.status,
+        rejectReason: String? = this.rejectReason, createdAt: String? = this.createdAt,
+    ): MapSuggestion = copy(
+        id = id, objectId = objectId, action = action, geometryType = geometryType, coordinate = coordinate,
+        properties = properties, status = status, rejectReason = rejectReason, createdAt = createdAt,
+        geometryData = geometryData,
+    )
+
     /** The incident category, when the suggestion was created as an incident report. */
     val category: IncidentCategory?
         get() = IncidentCategory.fromWire(properties["category"]?.stringValue)

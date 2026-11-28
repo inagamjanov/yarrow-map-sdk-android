@@ -84,11 +84,11 @@ internal object WireValues {
     /**
      * A wire value for [uz.yarrow.map_sdk.core.ApiRequest.sortedJsonBody]: whole numbers become
      * `Long` so they are written as integers (`2`, not `2.0`), the way iOS's encoder writes them.
-     * `JsonValue.Null` becomes `null`, which the sorted encoder omits inside objects. NaN and
+     * `JsonValue.Null` becomes an explicit JSON `null`, as iOS encodes `JSONValue.null`. NaN and
      * infinity stay `Double` so the encoder rejects them with `YarrowError.Unsupported`.
      */
     fun wire(value: JsonValue): Any? = when (value) {
-        JsonValue.Null -> null
+        JsonValue.Null -> com.google.gson.JsonNull.INSTANCE
         is JsonValue.Bool -> value.value
         is JsonValue.Num -> value.value.let { number ->
             if (number.isFinite() && number == floor(number) && abs(number) < EXACT_DOUBLE_LIMIT) number.toLong() else number

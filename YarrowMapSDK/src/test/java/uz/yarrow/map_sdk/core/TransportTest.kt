@@ -52,6 +52,14 @@ class TransportTest {
     }
 
     @Test
+    fun explicitJsonNullIsWrittenWhileAbsentFieldsAreOmitted() {
+        val body = ApiRequest.sortedJsonBody(
+            mapOf("absent" to null, "properties" to mapOf("note" to com.google.gson.JsonNull.INSTANCE, "n" to 1))
+        ).toString(Charsets.UTF_8)
+        assertEquals("""{"properties":{"n":1,"note":null}}""", body)
+    }
+
+    @Test
     fun nonFiniteNumberIsRejectedNamingTheField() {
         try {
             ApiRequest.sortedJsonBody(mapOf("properties" to mapOf("speed" to Double.NaN)))

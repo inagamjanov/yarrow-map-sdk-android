@@ -72,8 +72,9 @@ internal data class ApiRequest(
 
         /**
          * Serializes maps / lists / primitives with sorted object keys and without HTML escaping,
-         * so the wire bytes are deterministic (stable logs, byte-exact tests). `null` map values
-         * are omitted, like Swift's `encodeIfPresent`.
+         * so the wire bytes are deterministic (stable logs, byte-exact tests). A Kotlin `null` map
+         * value is omitted, like Swift's `encodeIfPresent` for an absent optional field; pass
+         * `JsonNull.INSTANCE` for an explicit JSON `null` (Swift's `JSONValue.null`).
          *
          * A NaN or infinite number cannot be represented in JSON: it throws
          * [YarrowError.Unsupported] naming the field, so nothing is sent.
@@ -111,7 +112,9 @@ internal data class ApiRequest(
 }
 
 private val GSON = Gson()
-private val SORTED_GSON: Gson = GsonBuilder().disableHtmlEscaping().create()
+// serializeNulls so an explicit JsonNull is written; absent (Kotlin null) fields are already
+// dropped by normalizedForJson before serialization.
+private val SORTED_GSON: Gson = GsonBuilder().disableHtmlEscaping().serializeNulls().create()
 
 // --- User authorization ---
 

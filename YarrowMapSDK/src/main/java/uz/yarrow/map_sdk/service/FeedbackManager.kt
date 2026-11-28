@@ -74,7 +74,7 @@ class FeedbackManager(
      * @param text optional review text.
      * @param properties optional free-form attributes stored with the review. Numbers must be
      *   finite: JSON has no NaN or infinity, so such a value throws `YarrowError.Unsupported`. A
-     *   `JsonValue.Null` member is left out of the request.
+     *   `JsonValue.Null` member is sent as JSON `null`, as on iOS.
      * @return the new review (the response's fields, completed from the request when the backend
      *   echoes only the new id), or `null` when the response carries no id at all.
      */
