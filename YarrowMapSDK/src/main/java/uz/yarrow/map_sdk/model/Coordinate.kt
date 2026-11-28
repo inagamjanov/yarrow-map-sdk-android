@@ -13,6 +13,9 @@ data class Coordinate(
     val latitude: Double,
     val longitude: Double,
 ) {
+    /** Creates a coordinate from an Android [android.location.Location] fix. */
+    constructor(location: android.location.Location) : this(location.latitude, location.longitude)
+
     /** Whether the coordinate is within valid latitude/longitude ranges. */
     val isValid: Boolean
         get() = latitude in -90.0..90.0 && longitude in -180.0..180.0 &&
@@ -49,8 +52,8 @@ data class Coordinate(
 }
 
 /**
- * A geographic bounding box for search constraints and camera fitting. Serialized as
- * `minLng,minLat,maxLng,maxLat` (GeoJSON order).
+ * A geographic bounding box for search constraints and camera fitting. To restrict a search to a
+ * box, set `SearchOptions.boundingBox`, which serializes it in the search backend's own order.
  */
 data class BBox(
     val minLatitude: Double,
@@ -58,7 +61,12 @@ data class BBox(
     val maxLatitude: Double,
     val maxLongitude: Double,
 ) {
-    /** `minLng,minLat,maxLng,maxLat`, for the search `bbox` parameter. */
+    /**
+     * The box as `minLng,minLat,maxLng,maxLat`: GeoJSON / OGC order, for services that expect it.
+     * It is NOT the order `GET /api/search/` accepts (that backend answers 502 to it): to restrict
+     * a search to a box, set `SearchOptions.boundingBox` instead of passing this string as
+     * `SearchOptions.bbox`.
+     */
     val queryString: String
         get() = "$minLongitude,$minLatitude,$maxLongitude,$maxLatitude"
 
@@ -69,7 +77,7 @@ data class BBox(
         coordinate.latitude in minLatitude..maxLatitude &&
             coordinate.longitude in minLongitude..maxLongitude
 
-    /** A box scaled about its center by [factor] (values below 1 shrink it). */
+    /** A box scaled about its center by the factor [by] (values below 1 shrink it), e.g. padding before fitting the camera. */
     fun scaled(by: Double): BBox {
         val halfLat = (maxLatitude - minLatitude) / 2 * by
         val halfLng = (maxLongitude - minLongitude) / 2 * by
@@ -81,7 +89,10 @@ data class BBox(
     }
 
     companion object {
-        /** The smallest box containing all [coordinates], or `null` if the list is empty. */
+        /**
+         * The smallest box containing all [coordinates], or `null` if the list is empty. Does not
+         * handle geometry that spans the antimeridian.
+         */
         fun containing(coordinates: List<Coordinate>): BBox? {
             val first = coordinates.firstOrNull() ?: return null
             var minLat = first.latitude
