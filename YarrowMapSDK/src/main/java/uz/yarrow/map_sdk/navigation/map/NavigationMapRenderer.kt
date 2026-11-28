@@ -253,12 +253,14 @@ internal class NavigationMapRenderer(
     private val density: Float
         get() = controller?.density ?: 1f
 
-    /** Whether the map is on screen: in the background nothing is drawn, so style and camera writes are skipped. */
+    /**
+     * Whether the map is on screen (its activity at least started): in the background nothing is
+     * drawn, so style and camera writes are skipped.
+     */
     private val isVisible: Boolean
         get() {
+            observedLifecycle?.let { return it.currentState.isAtLeast(Lifecycle.State.STARTED) }
             val view = controller?.mapView ?: return false
-            val owner = view.findViewTreeLifecycleOwner()
-            if (owner != null) return owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
             return view.windowVisibility == View.VISIBLE
         }
 
