@@ -430,7 +430,9 @@ Mute through `navigator.setVoiceMuted(...)` (`voice.isMuted` is read-only), so t
   installed voices are only known once a `TextToSpeech` engine has started, so the first prompts
   after the app starts wait for it (a few hundred milliseconds).
 - **Your own TTS or captions.** Prompts reach `onPrompt` even while muted: mute the navigator and
-  speak the text yourself.
+  speak the text yourself. A muted voice starts no `TextToSpeech` engine, so its prompts are worded
+  in the voice's language once the app has spoken before (the installed voices are known), and in
+  the preferred language otherwise.
 - The voice releases its `TextToSpeech` engine when the session ends. A `VoiceGuidance(context)`
   you create yourself is released with `shutdown()`.
 

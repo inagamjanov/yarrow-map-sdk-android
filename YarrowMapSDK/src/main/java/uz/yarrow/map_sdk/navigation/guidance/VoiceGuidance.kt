@@ -83,7 +83,9 @@ class VoiceGuidance(context: Context?) {
 
     /**
      * Called with the text of every prompt, whether or not it is spoken: for captions or a custom
-     * text-to-speech engine.
+     * text-to-speech engine. The text is in the language of the voice that speaks it; a muted
+     * voice (which starts no engine) uses the preferred language until the installed voices are
+     * known.
      */
     var onPrompt: ((String) -> Unit)? = null
 
