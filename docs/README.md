@@ -49,8 +49,11 @@ Read them in this order the first time; after that each guide stands alone.
 | 2 | [Configuration](configuration.md) | `YarrowMaps`, tokens, language, hosts, gateway/GIS fallback |
 | 3 | [Map & Camera](map-and-camera.md) | `YarrowMapView`, `YarrowMapController`, camera moves, fitting, constraints, gestures, styles & themes, events, snapshots |
 | 4 | [Annotations & Overlays](annotations.md) | Markers (labels, animation, dragging, callouts), clustering, polylines, polygons, circles, zones, GeoJSON, heatmaps, ground overlays, custom tiles |
-| 5 | [Search & Geocoding](search-and-geocoding.md) | POI search, autosuggest, place details, forward/reverse/batch geocoding, bounds & corridor search, bus arrivals |
-| 6 | [Routing & Navigation](routing-and-navigation.md) | Routes, drawing, route progress & off-route detection, distance matrix, stop-order optimization |
+| 5 | [Search & Geocoding](search-and-geocoding.md) | POI search, categories, autosuggest, place details, contacts & opening hours, links, administrative areas, forward/reverse/batch geocoding, bounds & corridor search |
+| 6 | [Routing & Navigation](routing-and-navigation.md) | Routes, multi-stop routing, coverage, drawing, route progress & off-route detection, distance matrix, stop-order optimization |
+| 6a | [Turn-by-turn Navigation](navigation.md) | `NavigationManager`, states & events, multi-stop trips, rerouting, arrival, voice guidance, host app requirements |
+| 6b | [Public Transport](public-transport.md) | Stations, live vehicles, arrival boards |
+| 6c | [User Services](user-services.md) | Saved places & folders, reviews & ratings |
 | 7 | [Location & Tracking](location-and-tracking.md) | User-location puck, follow modes, geofencing, track recording & playback |
 | 8 | [Offline Maps](offline-maps.md) | Downloading, listing and deleting offline regions |
 | 9 | [Map Editor](map-editor.md) | Incident reports and map-edit suggestions |

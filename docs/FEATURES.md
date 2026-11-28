@@ -178,6 +178,20 @@ you receive from `YarrowMapView { controller -> ... }`.
 |---|---|
 | Viewport to Bitmap | `controller.snapshot { bitmap -> }` / `controller.snapshot(width = 600, height = 400) { }` |
 
+## Map tools (2.1)
+
+| Feature | API |
+|---|---|
+| Camera bearing & pitch | `controller.bearing` / `controller.pitch` / `controller.orientation` (`isNorthUp`), `controller.onBearingChange { orientation -> }` |
+| North up and flat | `controller.resetNorth(animated = true)` |
+| Measuring ruler | `controller.setMeasurement(points, MeasurementStyle.LABELED)` / `controller.clearMeasurement()`; `YarrowMapController.pathLength(points)` |
+| Drag markers and groups | `controller.setMarkerDraggable(id, true)` / `setMarkerGroupDraggable(id, true)`, `controller.onMarkerDrag { id, phase, coordinate -> }` |
+| Drag route start / stops / end | `controller.setRouteMarkersDraggable(true)`, `controller.onRouteMarkerDrag { role, phase, coordinate -> }` |
+| Route marker look | `controller.routeMarkerStyle = RouteMarkerStyle(color, originImage, destinationImage, ...)` |
+| Simulated user location | `controller.setSimulatedUserLocation(coord)` (no permission needed; `null` clears) |
+| Logo placement | `controller.setLogoPlacement(LogoPlacement.BelowFloatingCard(cardGap, leading))` |
+| Building details on tap | `controller.onBuildingTap { coord, building -> building?.formattedAddress }` |
+
 ## Search & geocoding: `SearchManager()` / `GeocodingManager()`
 
 | Feature | API |
@@ -192,13 +206,22 @@ you receive from `YarrowMapView { controller -> ... }`.
 | Reverse geocode | `GeocodingManager().reverse(coord)` -> `address.formatted` |
 | Forward geocode (candidates) | `GeocodingManager().forward("Amir Temur 1", near)` |
 | Batch geocode (import) | `GeocodingManager().batchForward(queries)` / `.batchReverse(coords)` |
+| Top-level categories | `SearchManager().categories()` -> `List<YSearchCategory>` |
+| Browse a category | `SearchManager().browse(categoryID, SearchOptions(near = coord))` |
+| "Did you mean" | `page.didYouMean` |
+| Administrative area outline | `SearchManager().adminArea(id)` -> `AdminArea` (`level`, `polygons`, `contains`, `labelCoordinate`) |
+| Contacts | `place.phones` / `place.website` / `place.socials`, `PlaceContact.phoneURL(...)` |
+| Opening hours | `place.openingHours?.isOpen(now, zone)` / `.status(...)` / `.weekLines(language)` |
+| Deep links | `YarrowLink.parse(url)` -> `Place` / `Point` / `Route` / `Search`; `link.webURL` / `link.appURL` |
+| Typed coordinates | `CoordinateParser.parse("40.4995, 68.7813")` |
 
 ## Routing & dispatch: `RoutingManager()` / `DistanceMatrixManager()`
 
 | Feature | API |
 |---|---|
 | Route A to B | `RoutingManager().route(from, to, RouteProfile.CAR / FOOT / BICYCLE)` |
-| Multi-stop route | `RoutingManager().route(waypoints = listOf(a, via, b), profile)` |
+| Multi-stop route | `RoutingManager().route(from = a, via = listOf(stop1, stop2), to = b, profile)` (up to 8 stops; `route.stops`) |
+| Outside the routing area | throws `YarrowError.OutsideCoverage`; `RoutingManager(maxEndpointGap = null)` returns the raw answer |
 | Legacy string profile | `RoutingManager().route(waypoints, "driving")` |
 | Distance / ETA per leg | `route.legs[i].distance / .duration`; turn-by-turn in `route.directions` |
 | Distance matrix (dispatch) | `DistanceMatrixManager().matrix(sources, destinations, profile)` |
@@ -210,12 +233,46 @@ you receive from `YarrowMapView { controller -> ... }`.
 |---|---|
 | Forecast at a point | `WeatherManager().forecast(at = coord)` -> `forecast.current?.main?.temp` |
 
+## Turn-by-turn navigation: `NavigationManager(context)`
+
+| Feature | API |
+|---|---|
+| Navigate to a destination | `navigator.start(to = coord)` (routes from the device location) |
+| Navigate a planned route | `navigator.start(route)` / `navigator.start(navigationRoute)` |
+| Multi-stop trip | `navigator.start(to = destination, via = listOf(stop1, stop2))` |
+| Observe | `navigator.state` / `progress` / `route` / `isOffRoute` (StateFlow) |
+| Events | `navigator.onManeuverChange { }`, `onOffRoute { }`, `onReroute { }`, `onStopReached { }`, `onArrive { }` |
+| Voice prompts (ru / uz / en) | on by default; `navigator.setVoiceMuted(true)` |
+| Simulated drive (QA, demos) | `NavigationManager(NavigationManager.Options(locationSource = LocationSource.Simulation()))` |
+| Stop | `navigator.stop()` |
+| Display formatting | `NavigationFormatter.distance(m)` / `.duration(s)` / `.time(date)` / `.speed(mps)` |
+
 ## Transit: `TransitManager()`
 
 | Feature | API |
 |---|---|
-| Live bus arrivals at a stop | `TransitManager().busArrivals(busStopId)` -> `List<BusArrival>` (`route`, `minutesToArrival`, `raw`) |
-| Bus-stop details | `SearchManager().placeDetail(id, isBusStop = true)` |
+| All stations (cached 10 min) | `TransitManager().stations()` |
+| Stations nearby / in view | `TransitManager().stations(near = coord, radius = 500.0)` / `.stations(bounds)` |
+| Resolve a stop by name | `TransitManager().station(near = coord, named = "...")` |
+| Live vehicles | `TransitManager().vehicles(routeId)` |
+| Arrival board of a stop | `TransitManager().arrivals(atStation = id)` -> `TransitStationArrivals` |
+| Arrivals of one bus | `TransitManager().arrivalsForBus(busId)` |
+| 2.0 bus arrivals (deprecated) | `TransitManager().busArrivals(busStopId)` |
+
+## Saved places: `SavedPlacesManager(token)`
+
+| Feature | API |
+|---|---|
+| Folders | `saved.folders()` / `createFolder(name)` / `updateFolder(id, ...)` / `deleteFolder(id)` |
+| Places | `saved.places(inFolder = id)` / `savePlace(name, at, type, address, folderId)` / `updatePlace(id, ...)` / `deletePlace(id)` |
+
+## Reviews & ratings: `FeedbackManager(token)`
+
+| Feature | API |
+|---|---|
+| Review an object | `feedback.submitFeedback(FeedbackTarget.place(id), rating = 5, text = "...")` |
+| Read reviews / average | `feedback.feedback(target)` / `feedback.rating(target)` |
+| Own reviews | `feedback.myFeedback()`, `updateFeedback(id, rating, text)`, `deleteFeedback(id)` |
 
 ## Map editor / incidents: `MapEditorManager { userToken }`
 

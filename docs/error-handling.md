@@ -29,6 +29,8 @@ viewModelScope.launch {
             is YarrowError.Decoding      -> {}  // 2xx body did not match the model; e.detail
             is YarrowError.NoResults     -> {}  // succeeded but empty; show an empty state
             is YarrowError.Unsupported   -> {}  // input the SDK refuses; e.detail
+            is YarrowError.LocationUnavailable -> {}  // no usable device location; e.detail
+            is YarrowError.OutsideCoverage     -> {}  // a point lies outside the routing area; e.detail
         }
         show(e.message)                         // always presentable
     }
@@ -97,7 +99,9 @@ The callback bridge maps any non-`YarrowError` exception escaping the underlying
 | `Http` | `status: Int`, `serverMessage: String?` | Non-2xx response, or a 2xx envelope that reported `success: false` (then `status` is 200). `serverMessage` is extracted from the body's `detail` or `message` field when present; `message` falls back to `"HTTP error <status>."`. |
 | `Decoding` | `detail: String` | A 2xx body that does not match the expected model. Also thrown by `controller.addGeoJson` for an invalid GeoJSON document. |
 | `NoResults` | none | The call succeeded but there is nothing to return: `RoutingManager.route` with zero legs, `SearchManager.boundary` with no ring, `MapEditorManager.suggestion(id)` or `suggestionCount()` with an empty response, `OfflineMapManager.delete` with an unknown region id. |
-| `Unsupported` | `detail: String` | Input the SDK refuses up front: `route` with fewer than two waypoints, `DistanceMatrixManager.optimizeOrder` with more than 10 stops, an offline download that exceeds the tile limit. |
+| `Unsupported` | `detail: String` | Input the SDK refuses up front: `route` with fewer than two waypoints, `DistanceMatrixManager.optimizeOrder` with more than 10 stops, an offline download that exceeds the tile limit, a request body with a NaN or infinite number. |
+| `LocationUnavailable` | `detail: String` | Navigation must route from the user's position but has none: location permission denied, or no fix arrived in time. |
+| `OutsideCoverage` | `detail: String` | `RoutingManager` (and navigation's `start(to)`) when the returned route starts or ends more than `RoutingManager.DEFAULT_MAX_ENDPOINT_GAP` (2 km) from the requested points: the routing service covers the Guliston / Syrdarya area and silently snaps points outside it to its nearest covered road. `RoutingManager(maxEndpointGap = null)` returns the raw answer instead. |
 
 Two decoding details worth knowing:
 

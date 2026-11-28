@@ -1438,6 +1438,8 @@ class YarrowMapController internal constructor(
     /** Whether the user-location puck is on (iOS `mapView.showsUserLocation`). Turning it off ends tracking. */
     internal var showsUserLocation: Boolean
         get() = userLocationRequested
+        // Only switches the puck off; turning it on goes through showUserLocation, which checks the permission.
+        @SuppressLint("MissingPermission")
         set(value) {
             if (value == userLocationRequested) return
             if (value) {

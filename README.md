@@ -12,7 +12,9 @@
 
 A MapLibre-based Android map SDK with a token-initialized, manager-based API in the style of
 MapBox / Yandex MapKit. Configure once with your project key, then use a Jetpack Compose map view and
-a set of service managers for search, geocoding, routing, distance matrices and weather.
+a set of service managers for search, geocoding, multi-stop routing, turn-by-turn navigation, public
+transport, distance matrices and weather, plus signed-in user features (saved places, reviews and
+ratings, map reports).
 
 - One token: configure once and every request is authenticated. No key threading through call sites.
 - No MapLibre (`org.maplibre.*`) types leak out; your app never needs to `import org.maplibre.*`.
@@ -29,13 +31,61 @@ Requires **Android 8.0+ (API 26)**, Kotlin 2.0, Jetpack Compose.
 > [Configuration](docs/configuration.md) · [Map & Camera](docs/map-and-camera.md) ·
 > [Annotations & Overlays](docs/annotations.md) · [Search & Geocoding](docs/search-and-geocoding.md) ·
 > [Routing & Navigation](docs/routing-and-navigation.md) · [Location & Tracking](docs/location-and-tracking.md) ·
-> [Offline Maps](docs/offline-maps.md) · [Map Editor](docs/map-editor.md) ·
+> [Turn-by-turn Navigation](docs/navigation.md) · [Public Transport](docs/public-transport.md) ·
+> [User Services](docs/user-services.md) · [Offline Maps](docs/offline-maps.md) · [Map Editor](docs/map-editor.md) ·
 > [Error Handling](docs/error-handling.md) · [Migration 1.x → 2.0](docs/migration-guide.md) ·
 > [Feature → API map](docs/FEATURES.md)
 
 This is a Kotlin port of the YarrowMapSDK for iOS; the public API mirrors
 it one-to-one, adapted to Android idioms (`Bitmap` instead of `UIImage`, `suspend` instead of
-`async`, `YarrowResult` instead of `Result`).
+`async`, `YarrowResult` instead of `Result`). The 2.1 update brings it back to parity with the iOS
+SDK as of October 2026: see [What's new in 2.1](#whats-new-in-21).
+
+## What's new in 2.1
+
+The features below match the iOS SDK one-to-one, ported with its unit tests (JVM tests in
+`YarrowMapSDK/src/test`, using the same captured API responses as fixtures).
+
+- **Turn-by-turn navigation** ([guide](docs/navigation.md)): `NavigationManager` with states,
+  route progress and maneuvers, off-route detection and rerouting, multi-stop trips and arrival;
+  device and simulated location providers; ru / uz / en voice guidance on Android TextToSpeech.
+- **Multi-stop routing**: `RoutingManager().route(from, via, to)` with waypoint validation, and
+  `YarrowError.OutsideCoverage` when a point lies outside the area the routing service covers.
+- **Signed-in user services** ([guide](docs/user-services.md)): saved places and folders
+  (`SavedPlacesManager`), reviews and ratings (`FeedbackManager`).
+- **Public transport** ([guide](docs/public-transport.md)): stations, live vehicles and arrival
+  boards (`TransitManager.stations / vehicles / arrivals`).
+- **Places** ([guide](docs/search-and-geocoding.md)): contacts (phones, website, socials),
+  `OpeningHours` (open now, next change, weekly schedule), `YarrowLink` deep links,
+  `CoordinateParser`, search categories and browsing, "did you mean", administrative areas
+  (`SearchManager.adminArea`, `AdminArea`).
+- **Map** ([guide](docs/map-and-camera.md)): camera orientation and `onBearingChange`, automatic
+  content inset, soft pan bounds, logo placement, building details, route markers with numbered
+  stops, marker and route-marker dragging with phases, a measuring ruler (`setMeasurement`), a
+  simulated user location, and GeoJSON overlays from raw bytes.
+
+### Behaviour changes for 2.0 apps
+
+The 2.0 API stays source- and binary-compatible. Some behaviour changes to match iOS:
+
+- Routing covers the Guliston / Syrdarya area. A route whose ends land more than 2 km from the
+  requested points now throws `YarrowError.OutsideCoverage`; `RoutingManager(maxEndpointGap = null)`
+  returns the raw answer. Routes with three or more waypoints are requested stretch by stretch and
+  merged (the backend rejects more than two coordinates).
+- `searchInBounds` / `searchAlongRoute` send the bounding box in the corner order the backend
+  accepts (it used to answer 502), and `SearchManager.boundary` reads the live response shape.
+- Map-editor edits send the stored `created_at` (the backend rejected every edit with 422 before).
+  Request bodies are sorted JSON, and a user token travels as `Authorization: Bearer` and as the
+  `access_token` cookie.
+- The dark theme loads the dark GIS style; weather decoding is strict.
+- Camera: an edge-to-edge map centres in the area outside the system bars until you call
+  `setCameraPadding`, padding applies at once, pan bounds are soft, and `animateCamera` /
+  `setCamera` ease instead of flying (`flyTo` is unchanged). Snapshots render at screen density.
+- Visuals: the Yarrow logo shows bottom-left (`setLogoPlacement`), the user puck is brand orange,
+  route ends are a ring and a finish pin, and the default `showPlaces` pin is 22 dp.
+- Marker drag picks up after 0.3 s through the SDK's own touch handling.
+- `TransitManager.busArrivals` is deprecated in favour of `arrivals(atStation)` and
+  `arrivalsForBus(busId)`.
 
 ---
 

@@ -531,25 +531,12 @@ places (`YPlace?`, full POI records), `batchReverse` returns addresses (`YAddres
 
 ## Bus arrivals: `TransitManager`
 
-Live arrival estimates for a bus stop (`GET /api/bus/{bus_id}`). Bus stops are places: find them
-via search, read details with `placeDetail(id, isBusStop = true)`; the place id is the stop id.
+Public transport has its own guide, [Public Transport](public-transport.md): stations, live
+vehicles and the arrival board of a stop (`TransitManager().arrivals(atStation = ...)`). A bus
+stop found by search carries `YPlace.stationID`, so it can go straight to its arrival board.
 
-```kotlin
-val arrivals: List<BusArrival> = TransitManager().busArrivals(busStopId = 1234)
-arrivals.forEach { show("${it.route}: ${it.minutesToArrival} min") }
-
-TransitManager().busArrivals(1234) { result -> /* callback form */ }
-```
-
-The backend publishes no response schema for this endpoint yet, so `BusArrival` decodes
-tolerantly: `route` and `minutesToArrival` are best-effort extractions from common key names,
-and `raw` (`Map<String, JsonValue>`) always carries the full record. Read extra fields through
-`JsonValue` accessors:
-
-```kotlin
-val direction: String? = arrival.raw["direction"]?.stringValue
-// also: intValue, doubleValue, boolValue, arrayValue, objectValue
-```
+`TransitManager().busArrivals(busStopId)` from 2.0 still works but is deprecated in favour of
+`arrivals(atStation)` and `arrivalsForBus(busId)`.
 
 ## Models
 
