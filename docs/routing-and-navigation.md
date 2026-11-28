@@ -1,18 +1,20 @@
 # Routing & Navigation
 
-Four pieces cover routing: `RoutingManager` fetches routes, `YarrowMapController` draws them,
-`RouteTracker` turns location updates into progress and off-route signals, and
+Five pieces cover routing: `RoutingManager` fetches routes, `YarrowMapController` draws them,
+`NavigationManager` drives a route with turn-by-turn guidance (see [Navigation](navigation.md)),
+`RouteTracker` turns location updates into lightweight progress and off-route signals, and
 `DistanceMatrixManager` computes many-to-many travel costs and stop ordering. The managers are
 lightweight; create them where needed, they read the token set by
 [`YarrowMaps.configure`](configuration.md). The primary API is `suspend`; common calls also have
 callback overloads delivering a [`YarrowResult`](error-handling.md) on the main thread.
 
-All snippets assume coordinates like:
+All snippets assume coordinates like these, inside the area routing covers (Guliston /
+Syrdarya, see [Coverage](#coverage)):
 
 ```kotlin
-val pickup = Coordinate(41.311081, 69.240562)
-val via = Coordinate(41.316700, 69.234800)
-val dropoff = Coordinate(41.326540, 69.228840)
+val pickup = Coordinate(40.4995, 68.7813)
+val via = Coordinate(40.4950, 68.7760)
+val dropoff = Coordinate(40.4891, 68.7703)
 ```
 
 ## Fetching routes: `RoutingManager`
@@ -20,16 +22,20 @@ val dropoff = Coordinate(41.326540, 69.228840)
 | Function | Returns | Notes |
 |---|---|---|
 | `suspend route(from, to, profile = RouteProfile.CAR)` | `Route` | Two-point convenience |
-| `suspend route(waypoints: List<Coordinate>, profile = RouteProfile.CAR)` | `Route` | Through all waypoints, in order; needs at least two |
+| `suspend route(from, via: List<Coordinate>, to, profile = RouteProfile.CAR)` | `Route` | Through intermediate stops, in order |
+| `suspend route(waypoints: List<Coordinate>, profile = RouteProfile.CAR)` | `Route` | The same as one list: origin, stops, destination |
 | `suspend route(waypoints: List<Coordinate>, profile: String)` | `Route` | Maps legacy strings (`"driving"`, `"walking"`, ...) onto the enum |
 | `route(from, to, profile = RouteProfile.CAR) { result -> }` | `Unit` | Callback form; `YarrowResult<Route>` on the main thread |
+| `route(from, via, to, profile = RouteProfile.CAR) { result -> }` | `Unit` | Callback form of the via-stops call |
+| `route(waypoints, profile) { result -> }` | `Unit` | Callback form of the waypoints call |
 
 ```kotlin
-val router = RoutingManager()
+val router = RoutingManager()                    // RoutingManager(maxEndpointGap = null) skips the coverage check
 
 val route: Route = router.route(from = pickup, to = dropoff)                       // CAR by default
 val walk = router.route(from = pickup, to = dropoff, profile = RouteProfile.FOOT)
-val multi = router.route(waypoints = listOf(pickup, via, dropoff))
+val viaStop = router.route(from = pickup, via = listOf(via), to = dropoff)
+val multi = router.route(waypoints = listOf(pickup, via, dropoff))                 // the same route
 val legacy = router.route(waypoints = listOf(pickup, dropoff), profile = "driving")
 ```
 
@@ -43,8 +49,60 @@ router.route(from = pickup, to = dropoff) { result ->
 }
 ```
 
-Errors: fewer than two waypoints throws `YarrowError.Unsupported` before any network call; a
-response with no legs throws `YarrowError.NoResults`. See [Error Handling](error-handling.md).
+The request is exactly the gateway spec's `RoutingRequest`: a profile plus two coordinates. It
+has no alternatives or language field; the language travels as the `Accept-Language` header
+(`YarrowMaps.language`).
+
+### Multi-stop routes
+
+The gateway answers `502` to a routing request with more than two coordinates, so for three or
+more waypoints `RoutingManager` requests every consecutive pair (each a normal two-point
+request, all at once) and merges the answers:
+
+- **One leg**: the stretches' geometries end to end (a stop's joint point once), distances and
+  durations summed, `summary` the stretches' summaries (joined with `" · "` when they differ).
+  Only each stretch's primary alternative is used, so a multi-stop route has no alternatives.
+- **One step list**, in order. Where a stretch arrives at a stop and the next departs from it,
+  the two steps become one **waypoint step**: `RouteStep.isWaypoint` (`modifierKey ==
+  RouteStep.WAYPOINT_MODIFIER_KEY`, `"waypoint"`), whose `toStreet`, `distance` and `duration`
+  describe the stretch after the stop. Navigation turns it into a stop maneuver. Each stretch is
+  routed without a heading, so the next one may leave the stop back the way the previous one
+  came (more than 150 degrees apart): the waypoint step is then zero-length and a `"uturn"` step
+  at the same point describes the stretch after the stop.
+- If **any stretch fails, the route fails** with that stretch's error and the other requests are
+  cancelled.
+- At most `RoutingManager.MAX_WAYPOINTS` (10) waypoints: origin, 8 stops, destination.
+
+Two waypoints stay a single request, with every alternative the backend returns.
+
+### Errors
+
+Waypoints are checked before anything is sent; each of these throws `YarrowError.Unsupported`:
+
+- fewer than two waypoints, or more than `RoutingManager.MAX_WAYPOINTS` (10);
+- a NaN or infinite coordinate (an uninitialised location fix), which cannot be encoded as JSON;
+- a latitude outside +-90 or a longitude outside +-180, which the gateway would reject with `422`.
+
+A response with no legs throws `YarrowError.NoResults`, and a route outside the covered area
+throws `YarrowError.OutsideCoverage` (below). Network and server failures are
+`YarrowError.Network` / `YarrowError.Http`. See [Error Handling](error-handling.md).
+
+### Coverage
+
+Routing currently covers the Guliston / Syrdarya area, not Tashkent. Outside it the backend does
+not fail: it snaps the point to its nearest covered road, tens of kilometres away (or answers
+with a degenerate stub a few metres long). `RoutingManager` catches this: a primary leg that
+starts more than `RoutingManager.DEFAULT_MAX_ENDPOINT_GAP` (2 km) from the origin, or ends that
+far from the destination, throws `YarrowError.OutsideCoverage`. `RoutingManager(maxEndpointGap
+= null)` returns the raw answer; another value changes the limit.
+
+```kotlin
+try {
+    val route = RoutingManager().route(from = pickup, to = dropoff)
+} catch (e: YarrowError.OutsideCoverage) {
+    showMessage("Routing isn't available here")
+}
+```
 
 ### Profiles
 
@@ -63,6 +121,8 @@ migrating from string-based APIs keeps working:
 route.primary       // Route.Leg? - legs.firstOrNull(), the leg drawn highlighted by default
 route.legs          // List<Route.Leg> - one polyline each; alternatives arrive as extra legs
 route.directions    // List<RouteDirection> - turn-by-turn steps, when the server provides them
+route.waypoints     // List<Coordinate> - as requested: origin, stops..., destination (empty for a hand-made Route)
+route.stops         // List<Coordinate> - the intermediate stops (waypoints without both ends)
 ```
 
 `Route.Leg`:
@@ -72,18 +132,19 @@ route.directions    // List<RouteDirection> - turn-by-turn steps, when the serve
 | `id` | `Int` | Identifies the leg within the route (highlight tracking, tap resolution) |
 | `coordinates` | `List<Coordinate>` | Decoded geometry; lat/lng order is normalized regardless of which host produced it |
 | `distance` | `Double` | Meters |
-| `duration` | `Double` | Seconds. The wire value is minutes; the SDK multiplies by 60 during mapping |
+| `duration` | `Double` | Seconds. The wire value is minutes, so the SDK uses the sum of the step durations (seconds) when the steps carry them, and converts the leg value from minutes otherwise |
 | `summary` | `String?` | Human-readable description, when provided |
 
 `RouteDirection` is `identifier` plus `steps: List<RouteStep>`. `RouteStep`:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `instruction` | `String` | Maneuver text |
+| `instruction` | `String` | Maneuver text from the backend (mixed languages, placeholder street names; navigation generates its own) |
 | `toStreet` | `String` | Street the maneuver leads onto |
 | `modifier`, `modifierKey` | `String` | Maneuver qualifier ("left", "slight right", ...) |
 | `distance` | `Double` | Meters for this step |
 | `duration` | `Double` | Seconds (already seconds on the wire; no conversion) |
+| `isWaypoint` | `Boolean` | The step reaches an intermediate stop of a merged multi-stop route |
 
 All durations on the public model are seconds after mapping, so `leg.duration` and a sum of
 `step.duration` values are directly comparable.
@@ -132,10 +193,27 @@ casing, with start and end markers; the other legs get distinct palette colors. 
 survives style and theme switches and is removed by `clearRoutes()` or `clearAll()`.
 `MapPadding(top, leading, bottom, trailing)` is in pixels; see [Map & Camera](map-and-camera.md).
 
+## Turn-by-turn navigation
+
+To drive a route with guidance (snapped progress, maneuvers placed on the line, off-route
+detection and automatic rerouting, multi-stop trips, arrival, spoken prompts in ru / uz / en),
+hand it to `NavigationManager`:
+
+```kotlin
+val navigator = NavigationManager(context)
+navigator.start(route, profile = RouteProfile.CAR)          // a Route from RoutingManager
+// or route and start in one go, from the device location:
+navigator.start(to = dropoff, via = listOf(via))
+```
+
+See [Navigation](navigation.md) for the engine, its states and events, and what the host app
+must declare on Android. `RouteTracker` below stays for lightweight progress without the engine.
+
 ## Route progress & off-route detection: `RouteTracker`
 
 Pure client-side logic: feed it location samples, drive your own guidance UI. It is the building
-block for lightweight navigation without a full nav engine.
+block for lightweight navigation without the full engine (`NavigationManager`, see
+[Navigation](navigation.md)).
 
 ```kotlin
 val tracker = RouteTracker(route, offRouteToleranceMeters = 50.0)
@@ -184,8 +262,9 @@ suspend fun onLocation(location: Coordinate) {
 }
 ```
 
-For "has the user arrived" logic, prefer geofencing; see
-[Location & Tracking](location-and-tracking.md).
+For "has the user arrived" logic, prefer geofencing (see
+[Location & Tracking](location-and-tracking.md)), or `NavigationManager`, which detects arrival
+itself.
 
 ## Distance matrix: `DistanceMatrixManager`
 
@@ -252,8 +331,12 @@ val route = RoutingManager().route(waypoints = listOf(depot) + ordered)
 controller.drawRoute(route)
 ```
 
+A route takes at most `RoutingManager.MAX_WAYPOINTS` (10) waypoints, so the depot plus up to 9
+ordered stops fit one route; split a longer tour into several routes.
+
 ## See also
 
+- [Navigation](navigation.md) - turn-by-turn guidance with `NavigationManager`
 - [Map & Camera](map-and-camera.md) - `fitRoute` padding, camera moves, `MapPadding`
 - [Search & Geocoding](search-and-geocoding.md) - `searchAlongRoute` ("pharmacies on the way")
 - [Location & Tracking](location-and-tracking.md) - geofencing arrival detection, track playback
