@@ -428,6 +428,11 @@ class YarrowMapController internal constructor(
         Log.i(logTag, "initialized")
     }
 
+    init {
+        // Admin-area names, label taps and the area highlight (YarrowMapController+AdminAreaLabels.kt).
+        installAdminAreas()
+    }
+
     internal val style: Style?
         get() = map.style
 
