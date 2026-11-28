@@ -30,6 +30,19 @@ sealed class YarrowError(message: String) : Exception(message) {
     /** The request succeeded but returned no results. */
     object NoResults : YarrowError("No results.")
 
-    /** The requested capability has no backing endpoint yet. */
+    /** The requested capability has no backing endpoint yet, or a request body cannot be encoded. */
     data class Unsupported(val detail: String) : YarrowError(detail)
+
+    /**
+     * No usable device location: permission denied, or no fix arrived in time. Raised by
+     * navigation when it must route from the user's position.
+     */
+    data class LocationUnavailable(val detail: String) : YarrowError(detail)
+
+    /**
+     * Routing has no route between these points: one of them lies outside the area the routing
+     * service covers. The service does not say so (it snaps such a point to its nearest covered
+     * road, kilometres away), so `RoutingManager` detects it from the returned route's ends.
+     */
+    data class OutsideCoverage(val detail: String) : YarrowError(detail)
 }

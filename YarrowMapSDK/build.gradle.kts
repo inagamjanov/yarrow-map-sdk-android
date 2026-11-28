@@ -26,6 +26,12 @@ android {
     kotlinOptions {
         jvmTarget = "11"
     }
+
+    testOptions {
+        // JVM unit tests run against the android.jar stubs: let android.util.Log & co. return
+        // defaults instead of throwing, so pure-Kotlin logic that logs stays testable.
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -48,6 +54,11 @@ dependencies {
     // Lifecycle (LocalLifecycleOwner for the Compose map view) & location puck
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+
+    // JVM unit tests (src/test): fixtures are real API responses shared with the iOS SDK's tests.
+    testImplementation(libs.junit)
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
 }
 
 // The vanniktech plugin builds the release AAR + sources jar + javadoc jar publication

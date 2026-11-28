@@ -1,0 +1,1218 @@
+{
+ "components": {
+  "schemas": {
+   "Coordinates": {
+    "properties": {
+     "lat": {
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Lat",
+      "type": "number"
+     },
+     "lng": {
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Lng",
+      "type": "number"
+     }
+    },
+    "required": [
+     "lat",
+     "lng"
+    ],
+    "title": "Coordinates",
+    "type": "object"
+   },
+   "FeedbackObjectType": {
+    "enum": [
+     "FEEDBACK_OBJECT_TYPE_PLACE",
+     "FEEDBACK_OBJECT_TYPE_ROUTE",
+     "FEEDBACK_OBJECT_TYPE_STOP",
+     "FEEDBACK_OBJECT_TYPE_TRIP"
+    ],
+    "title": "FeedbackObjectType",
+    "type": "string"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "PlaceType": {
+    "enum": [
+     "PLACE_TYPE_HOME",
+     "PLACE_TYPE_WORK",
+     "PLACE_TYPE_CUSTOM"
+    ],
+    "title": "PlaceType",
+    "type": "string"
+   },
+   "SaveFeedbackSchema": {
+    "properties": {
+     "object_id": {
+      "title": "Object Id",
+      "type": "integer"
+     },
+     "object_type": {
+      "$ref": "#/components/schemas/FeedbackObjectType"
+     },
+     "properties": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Properties"
+     },
+     "rating": {
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Rating",
+      "type": "integer"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     }
+    },
+    "required": [
+     "object_id",
+     "object_type",
+     "rating"
+    ],
+    "title": "SaveFeedbackSchema",
+    "type": "object"
+   },
+   "SaveFolderSchema": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "is_show_up": {
+      "default": true,
+      "title": "Is Show Up",
+      "type": "boolean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "title": "SaveFolderSchema",
+    "type": "object"
+   },
+   "SavePlaceSchema": {
+    "properties": {
+     "address": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Address"
+     },
+     "folder_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Folder Id"
+     },
+     "lat": {
+      "maximum": 90.0,
+      "minimum": -90.0,
+      "title": "Lat",
+      "type": "number"
+     },
+     "lng": {
+      "maximum": 180.0,
+      "minimum": -180.0,
+      "title": "Lng",
+      "type": "number"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "type": {
+      "$ref": "#/components/schemas/PlaceType"
+     }
+    },
+    "required": [
+     "type",
+     "name",
+     "lat",
+     "lng"
+    ],
+    "title": "SavePlaceSchema",
+    "type": "object"
+   },
+   "UpdateFeedbackSchema": {
+    "properties": {
+     "rating": {
+      "anyOf": [
+       {
+        "maximum": 5.0,
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rating"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     }
+    },
+    "title": "UpdateFeedbackSchema",
+    "type": "object"
+   },
+   "UpdateFolderSchema": {
+    "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "is_show_up": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Is Show Up"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     }
+    },
+    "title": "UpdateFolderSchema",
+    "type": "object"
+   },
+   "UpdatePlaceSchema": {
+    "properties": {
+     "address": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Address"
+     },
+     "folder_id": {
+      "title": "Folder Id",
+      "type": "integer"
+     },
+     "lat": {
+      "anyOf": [
+       {
+        "maximum": 90.0,
+        "minimum": -90.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lat"
+     },
+     "lng": {
+      "anyOf": [
+       {
+        "maximum": 180.0,
+        "minimum": -180.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lng"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "type": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PlaceType"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "folder_id"
+    ],
+    "title": "UpdatePlaceSchema",
+    "type": "object"
+   },
+   "UserIDSchema": {
+    "properties": {
+     "first_name": {
+      "description": "First Name of the User",
+      "title": "First Name",
+      "type": "string"
+     },
+     "id": {
+      "description": "User ID",
+      "title": "Id",
+      "type": "integer"
+     },
+     "last_name": {
+      "description": "Last Name of the User",
+      "title": "Last Name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "first_name",
+     "last_name"
+    ],
+    "title": "UserIDSchema",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "paths": {
+  "/api/map-service/feedback": {
+   "get": {
+    "operationId": "get_all_feedback_api_map_service_feedback_get",
+    "parameters": [
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Get All Feedback",
+    "tags": [
+     "map-service"
+    ]
+   },
+   "post": {
+    "operationId": "save_feedback_api_map_service_feedback_post",
+    "parameters": [
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SaveFeedbackSchema"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Save Feedback",
+    "tags": [
+     "map-service"
+    ]
+   }
+  },
+  "/api/map-service/feedback/me": {
+   "get": {
+    "operationId": "get_my_feedback_api_map_service_feedback_me_get",
+    "parameters": [
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Get My Feedback",
+    "tags": [
+     "map-service"
+    ]
+   }
+  },
+  "/api/map-service/feedback/object": {
+   "get": {
+    "operationId": "get_feedbacks_by_object_api_map_service_feedback_object_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "object_type",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/FeedbackObjectType"
+      }
+     },
+     {
+      "in": "query",
+      "name": "object_id",
+      "required": true,
+      "schema": {
+       "title": "Object Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Get Feedbacks By Object",
+    "tags": [
+     "map-service"
+    ]
+   }
+  },
+  "/api/map-service/feedback/rating": {
+   "get": {
+    "operationId": "get_average_rating_api_map_service_feedback_rating_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "object_type",
+      "required": true,
+      "schema": {
+       "$ref": "#/components/schemas/FeedbackObjectType"
+      }
+     },
+     {
+      "in": "query",
+      "name": "object_id",
+      "required": true,
+      "schema": {
+       "title": "Object Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Get Average Rating",
+    "tags": [
+     "map-service"
+    ]
+   }
+  },
+  "/api/map-service/feedback/{feedback_id}": {
+   "delete": {
+    "operationId": "delete_feedback_api_map_service_feedback__feedback_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "feedback_id",
+      "required": true,
+      "schema": {
+       "title": "Feedback Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Delete Feedback",
+    "tags": [
+     "map-service"
+    ]
+   },
+   "patch": {
+    "operationId": "update_feedback_api_map_service_feedback__feedback_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "feedback_id",
+      "required": true,
+      "schema": {
+       "title": "Feedback Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateFeedbackSchema"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Update Feedback",
+    "tags": [
+     "map-service"
+    ]
+   }
+  },
+  "/api/map-service/folders": {
+   "get": {
+    "operationId": "get_folders_api_map_service_folders_get",
+    "parameters": [
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Get Folders",
+    "tags": [
+     "map-service"
+    ]
+   },
+   "post": {
+    "operationId": "save_folder_api_map_service_folders_post",
+    "parameters": [
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SaveFolderSchema"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Save Folder",
+    "tags": [
+     "map-service"
+    ]
+   }
+  },
+  "/api/map-service/folders/{folder_id}": {
+   "delete": {
+    "operationId": "delete_folder_api_map_service_folders__folder_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Delete Folder",
+    "tags": [
+     "map-service"
+    ]
+   },
+   "patch": {
+    "operationId": "update_folder_api_map_service_folders__folder_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "folder_id",
+      "required": true,
+      "schema": {
+       "title": "Folder Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdateFolderSchema"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Update Folder",
+    "tags": [
+     "map-service"
+    ]
+   }
+  },
+  "/api/map-service/places": {
+   "get": {
+    "operationId": "get_places_api_map_service_places_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "folder_id",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Folder Id"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Get Places",
+    "tags": [
+     "map-service"
+    ]
+   },
+   "post": {
+    "operationId": "save_place_api_map_service_places_post",
+    "parameters": [
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SavePlaceSchema"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Save Place",
+    "tags": [
+     "map-service"
+    ]
+   }
+  },
+  "/api/map-service/places/{place_id}": {
+   "delete": {
+    "operationId": "delete_place_api_map_service_places__place_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "place_id",
+      "required": true,
+      "schema": {
+       "title": "Place Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Delete Place",
+    "tags": [
+     "map-service"
+    ]
+   },
+   "patch": {
+    "operationId": "update_place_api_map_service_places__place_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "place_id",
+      "required": true,
+      "schema": {
+       "title": "Place Id",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "access_token",
+      "required": false,
+      "schema": {
+       "title": "Access Token",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpdatePlaceSchema"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Update Place",
+    "tags": [
+     "map-service"
+    ]
+   }
+  }
+ },
+ "source": "Yarrow API Gateway OpenAPI 3 spec (openapi-3.json), map-service tag subset"
+}

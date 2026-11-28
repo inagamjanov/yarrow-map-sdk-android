@@ -1,0 +1,7 @@
+{"success": true, "message": "OK", "data": {"feedbacks": [
+  {"id": "201", "objectId": "19257", "objectType": "FEEDBACK_OBJECT_TYPE_STOP", "rating": 4,
+   "text": "Avtobus tez keladi", "createdAt": "2026-09-22T08:00:00Z", "properties": {"name": "Xalq banki"},
+   "userId": "77", "userFirstName": "Ali", "userLastName": "Valiyev"},
+  {"id": "202", "objectId": "133847", "objectType": "FEEDBACK_OBJECT_TYPE_PLACE", "rating": 5,
+   "userId": "77", "userFirstName": "Ali", "userAvatar": "media/avatars/77 new.png", "isAccepted": true}
+]}}

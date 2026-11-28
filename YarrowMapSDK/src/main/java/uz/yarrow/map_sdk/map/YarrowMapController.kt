@@ -101,19 +101,66 @@ import com.google.gson.Gson
 import org.maplibre.android.camera.CameraPosition as MlCameraPosition
 
 class YarrowMapController internal constructor(
-    private val mapView: MapView,
-    private val map: MapLibreMap,
+    internal val mapView: MapView,
+    internal val map: MapLibreMap,
     styleMode: StyleMode,
     theme: MapTheme,
-    private val options: MapViewOptions,
-    private val iconLoader: IconLoader,
+    internal val options: MapViewOptions,
+    internal val iconLoader: IconLoader,
 ) {
 
-    private val context: Context = mapView.context
+    internal val context: Context = mapView.context
     private val logTag = "YarrowSDK-Controller"
     private val gson = Gson()
-    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
-    private val mainHandler = Handler(Looper.getMainLooper())
+    internal val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    internal val mainHandler = Handler(Looper.getMainLooper())
+
+    // --- Extension plumbing (internal) ---
+    //
+    // Features that live in their own files (`YarrowMapController+<Feature>.kt`, mirroring the
+    // iOS SDK's Swift extensions) keep their state in a per-controller holder obtained through
+    // [feature], and plug into the controller's lifecycle through these hook lists instead of
+    // editing the dispatch code. Hooks run on the main thread, in registration order.
+
+    private val featureStates = HashMap<kotlin.reflect.KClass<*>, Any>()
+
+    /** The per-controller state object of a feature, created on first use. */
+    @Suppress("UNCHECKED_CAST")
+    internal fun <T : Any> feature(key: kotlin.reflect.KClass<T>, create: () -> T): T =
+        featureStates.getOrPut(key) { create() } as T
+
+    /** The per-controller state object of a feature, or `null` if it was never created. */
+    @Suppress("UNCHECKED_CAST")
+    internal fun <T : Any> featureOrNull(key: kotlin.reflect.KClass<T>): T? = featureStates[key] as T?
+
+    /** Run after every style load (initial and each style / theme switch), after the built-in annotations are restored, before `onStyleLoaded`. */
+    internal val styleLoadedHooks = mutableListOf<(Style) -> Unit>()
+
+    /** Consulted first on every map tap; the first interceptor that returns `true` consumes the tap. */
+    internal val tapInterceptors = mutableListOf<(coordinate: Coordinate, point: PointF) -> Boolean>()
+
+    /** Consulted on every long-press that did not pick up a draggable marker; `true` consumes it. */
+    internal val longPressInterceptors = mutableListOf<(coordinate: Coordinate, point: PointF) -> Boolean>()
+
+    /** Run on every camera move; the flag says whether a user gesture moved it. */
+    internal val cameraMoveHooks = mutableListOf<(byGesture: Boolean) -> Unit>()
+
+    /** Run whenever the camera comes to rest. */
+    internal val cameraIdleHooks = mutableListOf<() -> Unit>()
+
+    /** Run first when the map view is torn down. */
+    internal val destroyHooks = mutableListOf<() -> Unit>()
+
+    /** Runs each hook, logging (not propagating) a failure so one feature cannot break the others. */
+    internal inline fun <H> runHooks(hooks: List<H>, invoke: (H) -> Unit) {
+        for (hook in hooks.toList()) {
+            try {
+                invoke(hook)
+            } catch (e: Exception) {
+                Log.e("YarrowSDK-Controller", "extension hook failed: ${e.message}", e)
+            }
+        }
+    }
 
     /** Palette for the non-highlighted legs of a multi-route result. */
     private val routeColors = listOf("#C68EFD", "#9FB3DF", "#B2A5FF")
@@ -183,7 +230,7 @@ class YarrowMapController internal constructor(
         Log.i(logTag, "initialized")
     }
 
-    private val style: Style?
+    internal val style: Style?
         get() = map.style
 
     // --- Camera ---
@@ -988,6 +1035,8 @@ class YarrowMapController internal constructor(
         if (userLocationRequested) showUserLocation(animated = false)
         if (userTrackingMode != UserTrackingMode.NONE) applyTrackingMode(userTrackingMode)
 
+        runHooks(styleLoadedHooks) { it(style) }
+
         onStyleLoadedHandler?.invoke()
         Log.i(logTag, "style loaded, annotations restored")
     }
@@ -1061,15 +1110,30 @@ class YarrowMapController internal constructor(
             true
         }
         map.addOnMapLongClickListener { latLng ->
-            // A long-press on a draggable marker picks it up; otherwise it is a plain long-press.
-            if (!startMarkerDragIfHit(latLng)) onLongPressHandler?.invoke(latLng.toCoordinate())
+            // A long-press on a draggable marker picks it up; otherwise extension features get
+            // first refusal, then it is a plain long-press.
+            if (!startMarkerDragIfHit(latLng)) {
+                val coordinate = latLng.toCoordinate()
+                val point = map.projection.toScreenLocation(latLng)
+                val consumed = longPressInterceptors.toList().any { interceptor ->
+                    try {
+                        interceptor(coordinate, point)
+                    } catch (e: Exception) {
+                        Log.e(logTag, "long-press interceptor failed: ${e.message}", e)
+                        false
+                    }
+                }
+                if (!consumed) onLongPressHandler?.invoke(coordinate)
+            }
             true
         }
         // While a marker is being dragged, touch events move it instead of panning the map.
         mapView.setOnTouchListener { _, event -> handleDragTouch(event) }
         map.addOnCameraMoveStartedListener { reason -> lastCameraMoveReason = reason }
         map.addOnCameraMoveListener {
-            if (lastCameraMoveReason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+            val byGesture = lastCameraMoveReason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE
+            runHooks(cameraMoveHooks) { it(byGesture) }
+            if (byGesture) {
                 onCameraChangeHandler?.invoke(
                     CameraChange(
                         center = camera.center, zoom = camera.zoom,
@@ -1078,7 +1142,10 @@ class YarrowMapController internal constructor(
                 )
             }
         }
-        map.addOnCameraIdleListener { onMapIdleHandler?.invoke(camera) }
+        map.addOnCameraIdleListener {
+            runHooks(cameraIdleHooks) { it() }
+            onMapIdleHandler?.invoke(camera)
+        }
     }
 
     // --- Marker dragging ---
@@ -1138,6 +1205,17 @@ class YarrowMapController internal constructor(
     private fun dispatchMapTap(latLng: LatLng) {
         val coord = latLng.toCoordinate()
         val point = map.projection.toScreenLocation(latLng)
+
+        // 0. Extension features (measurement, area highlight, navigation, ...) get first refusal.
+        for (interceptor in tapInterceptors.toList()) {
+            val consumed = try {
+                interceptor(coord, point)
+            } catch (e: Exception) {
+                Log.e(logTag, "tap interceptor failed: ${e.message}", e)
+                false
+            }
+            if (consumed) return
+        }
 
         // 1. Cluster: zoom to expand.
         if (expandClusterIfTapped(point)) return
@@ -1345,6 +1423,7 @@ class YarrowMapController internal constructor(
             PackageManager.PERMISSION_GRANTED
 
     internal fun onDestroy() {
+        runHooks(destroyHooks) { it() }
         cancelAllMarkerAnimators()
         stopTrackPlayback()
         // Kill in-flight addRoute coroutines so their callbacks can't touch the torn-down map.

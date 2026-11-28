@@ -120,7 +120,7 @@ internal object Endpoint {
     /** `GET /api/map-editor/status/{status}` - suggestions filtered by moderation status. */
     fun suggestions(status: String, token: String?): ApiRequest =
         ApiRequest(
-            host = TransportHost.GATEWAY, path = "map-editor/status/$status",
+            host = TransportHost.GATEWAY, path = "map-editor/status/${pathSegment(status)}",
             bearerToken = token, unwrap = Unwrap.Raw,
         )
 
@@ -152,4 +152,22 @@ internal object Endpoint {
             host = TransportHost.GATEWAY, path = "map-editor/$id", method = HttpMethod.DELETE,
             bearerToken = token, unwrap = Unwrap.Raw,
         )
+
+    // --- Helpers ---
+
+    /**
+     * Percent-encodes a caller-supplied string for use as ONE path segment: a `/`, `?`, `#`, `;`
+     * or space in it would otherwise re-route the request or make the URL unbuildable. Keeps the
+     * RFC 3986 path characters iOS's `urlPathAllowed` keeps, minus `/?#;`.
+     */
+    fun pathSegment(value: String): String {
+        val allowed = "!$&'()*+,-.:=@_~"
+        val out = StringBuilder()
+        for (byte in value.toByteArray(Charsets.UTF_8)) {
+            val c = (byte.toInt() and 0xFF).toChar()
+            if (c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || allowed.indexOf(c) >= 0) out.append(c)
+            else out.append('%').append(String.format("%02X", byte.toInt() and 0xFF))
+        }
+        return out.toString()
+    }
 }

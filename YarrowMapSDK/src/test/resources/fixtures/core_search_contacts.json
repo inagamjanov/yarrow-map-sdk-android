@@ -1,0 +1,7 @@
+{"total":"2","page":1,"pageSize":15,"results":[
+ {"id":19257,"name":"Xalq banki","score":332.6,"category":{"id":1830,"name":"Bus"},"tags":["bus_stop","sirdaryo_station"],
+  "address":{"country":"Uzbekistan","fullAddress":" , , , , Uzbekistan","location":{"lat":40.4916327,"lng":68.7776123}},"distance":0.93},
+ {"id":36980,"name":"Uchrashuv bekati","category":{"id":1830,"name":"Bus"},"tags":["bus_stop"],"station_id":"36979",
+  "address":{"street":"Uchrashuv ko'chasi","building":"12","city":"Guliston","country":"Uzbekistan","location":{"lat":40.494238,"lng":68.775995}},
+  "phones":["+998 67 000 00 00"],"workingHours":"24/7","socials":{"telegram":"https://t.me/guliston_bus"},"rating":4.5,"reviewsCount":"8"}
+]}

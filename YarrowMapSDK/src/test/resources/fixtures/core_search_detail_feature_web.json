@@ -1,0 +1,11 @@
+{"success": true, "message": "Data retrieved successfully", "data": {"type": "FeatureCollection", "features": [
+  {"type": "Feature", "id": 291988,
+   "geometry": {"type": "Point", "coordinates": [68.779913, 40.496352]},
+   "properties": {"name": "IPOTEKA-BANK", "node_type": "bank", "description": "Bank filiali",
+     "address": "Shodlik MFY Alisher Navoiy shoh ko'chasi 59-uy",
+     "phone": "[\"+998 67 225-00-00\", \"+998 (67) 225 11 11\"]",
+     "website": "ipotekabank.uz",
+     "working_hours": "Mo-Fr 09:00-18:00; Sa 09:00-14:00; Su off",
+     "socials": "{\"telegram\": \"@ipotekabank\", \"instagram\": \"https://instagram.com/ipotekabank\", \"whatsapp\": \"+998 90 123 45 67\"}",
+     "rating": "4.6", "reviews_count": 12}}
+]}}

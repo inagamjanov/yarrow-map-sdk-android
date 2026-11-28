@@ -1,12 +1,15 @@
 // Networking core. A single suspend `send` primitive: injects the project api_key as a query
-// parameter (never a bearer header), picks the gateway or legacy GIS host, and on a 5xx or decode
-// failure retries the attached legacy GIS variant (some gateway endpoints still 500 and rely on
-// this). Managers wrap it for their callback overloads.
+// parameter (never a bearer header), attaches a signed-in user's token as both
+// `Authorization: Bearer` and the `access_token` cookie for user-authorized endpoints, picks the
+// gateway or legacy GIS host, and on a 5xx or decode failure retries the attached legacy GIS
+// variant (some gateway endpoints still 500 and rely on this). Managers wrap it for their
+// callback overloads.
 
 package uz.yarrow.map_sdk.core
 
 import android.util.Log
 import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -53,7 +56,11 @@ internal data class ApiRequest(
     val query: Map<String, String?> = emptyMap(),
     val bodyData: ByteArray? = null,
     val includeApiKey: Boolean = true,
-    /** User access token sent as `Authorization: Bearer ...` for user-authorized endpoints. */
+    /**
+     * The signed-in user's access token, for endpoints that act on behalf of a user (map-editor,
+     * map-service, user). Sent both as `Authorization: Bearer ...` and as the `access_token`
+     * cookie, see [authorizationHeaders]. `null` for key-only endpoints.
+     */
     val bearerToken: String? = null,
     val unwrap: Unwrap = Unwrap.Raw,
     /** The legacy GIS variant to retry when this (gateway) request fails under AUTOMATIC. */
@@ -62,6 +69,39 @@ internal data class ApiRequest(
     companion object {
         /** Serializes any object (maps / lists / primitives) to a JSON body. */
         fun jsonBody(obj: Any?): ByteArray = GSON.toJson(obj).toByteArray(Charsets.UTF_8)
+
+        /**
+         * Serializes maps / lists / primitives with sorted object keys and without HTML escaping,
+         * so the wire bytes are deterministic (stable logs, byte-exact tests). `null` map values
+         * are omitted, like Swift's `encodeIfPresent`.
+         *
+         * A NaN or infinite number cannot be represented in JSON: it throws
+         * [YarrowError.Unsupported] naming the field, so nothing is sent.
+         */
+        fun sortedJsonBody(obj: Any?): ByteArray =
+            SORTED_GSON.toJson(normalizedForJson(obj, path = "")).toByteArray(Charsets.UTF_8)
+
+        private fun normalizedForJson(value: Any?, path: String): Any? = when (value) {
+            null -> null
+            is Map<*, *> -> java.util.TreeMap<String, Any?>().also { sorted ->
+                for ((key, item) in value) {
+                    if (item == null) continue
+                    val name = key.toString()
+                    sorted[name] = normalizedForJson(item, if (path.isEmpty()) name else "$path.$name")
+                }
+            }
+            is Iterable<*> -> value.mapIndexed { index, item -> normalizedForJson(item, "$path[$index]") }
+            is Array<*> -> value.mapIndexed { index, item -> normalizedForJson(item, "$path[$index]") }
+            is Double -> value.also { checkFinite(it.isNaN() || it.isInfinite(), path, it) }
+            is Float -> value.also { checkFinite(it.isNaN() || it.isInfinite(), path, it) }
+            else -> value
+        }
+
+        private fun checkFinite(invalid: Boolean, path: String, value: Any) {
+            if (!invalid) return
+            val field = path.ifEmpty { "a value" }
+            throw YarrowError.Unsupported("The request cannot be sent: $field = $value is not valid JSON.")
+        }
     }
 
     // Requests are never compared; identity equals/hashCode just silence the
@@ -71,6 +111,35 @@ internal data class ApiRequest(
 }
 
 private val GSON = Gson()
+private val SORTED_GSON: Gson = GsonBuilder().disableHtmlEscaping().create()
+
+// --- User authorization ---
+
+/**
+ * The headers that carry a signed-in user's access token.
+ *
+ * The gateway's OpenAPI spec declares every user-authorized operation (map-editor, map-service,
+ * user) with BOTH an `HTTPBearer` scheme and an optional `access_token` cookie, and the gateway
+ * reads either one, so the token is sent both ways. A caller that passes the full header value
+ * ("Bearer eyJ...") is tolerated. A token with characters outside RFC 6265's cookie-octet set
+ * (space, quote, comma, semicolon, backslash, controls) would corrupt the Cookie header, so it
+ * travels in the bearer header alone. A blank token sends nothing. OkHttp keeps no cookie jar
+ * here, so a stored cookie can never stand in for the token supplied.
+ */
+internal fun authorizationHeaders(userToken: String): Map<String, String> {
+    var token = userToken.trim()
+    if (token.lowercase().startsWith("bearer ")) token = token.substring("bearer ".length).trim()
+    if (token.isEmpty()) return emptyMap()
+    val headers = linkedMapOf("Authorization" to "Bearer $token")
+    if (token.all { isCookieOctet(it) }) headers["Cookie"] = "access_token=$token"
+    return headers
+}
+
+/** RFC 6265 `cookie-octet`: visible US-ASCII except `"`, `,`, `;` and `\`. */
+private fun isCookieOctet(c: Char): Boolean = when (c.code) {
+    0x21, in 0x23..0x2B, in 0x2D..0x3A, in 0x3C..0x5B, in 0x5D..0x7E -> true
+    else -> false
+}
 
 // --- Transport ---
 internal class Transport {
@@ -97,8 +166,8 @@ internal class Transport {
             .header("Content-Type", "application/json")
             .header("Accept", "application/json")
             .header("Accept-Language", config.language)
-        request.bearerToken?.takeIf { it.isNotEmpty() }?.let {
-            builder.header("Authorization", "Bearer $it")
+        request.bearerToken?.let { token ->
+            authorizationHeaders(token).forEach { (name, value) -> builder.header(name, value) }
         }
         val emptyBody = ByteArray(0).toRequestBody(mediaType)
         val body = request.bodyData?.toRequestBody(mediaType)
@@ -107,7 +176,8 @@ internal class Transport {
             HttpMethod.POST -> builder.post(body ?: emptyBody)
             HttpMethod.PUT -> builder.put(body ?: emptyBody)
             HttpMethod.PATCH -> builder.patch(body ?: emptyBody)
-            HttpMethod.DELETE -> if (body != null) builder.delete(body) else builder.delete()
+            // Like the iOS transport, only POST / PUT / PATCH carry a body.
+            HttpMethod.DELETE -> builder.delete()
         }
 
         try {
@@ -188,6 +258,8 @@ internal class Transport {
         if (unwrap is Unwrap.KeyPath && unwrap.keys.isNotEmpty()) {
             try {
                 return GSON.fromJson(dig(root, unwrap.keys), type)
+            } catch (e: YarrowError.Http) {
+                throw e
             } catch (e: Exception) {
                 lastError = e
             }
@@ -224,13 +296,33 @@ internal class Transport {
         }
     }
 
-    /** Descends `keys` in a JSON object and returns that subtree. */
+    /**
+     * Descends `keys` in a JSON object and returns that subtree.
+     *
+     * Throws [YarrowError.Http] (status 200) when an object on the path reports `success:false`
+     * (e.g. `{"search":{"success":false,"message":"...","data":null}}`), and
+     * [YarrowError.Decoding] when a key is missing or the subtree is `null` or a bare primitive.
+     */
     private fun dig(root: JsonElement, keys: List<String>): JsonElement {
         var current = root
-        for (key in keys) {
-            val obj = current as? JsonObject ?: (current.takeIf { it.isJsonObject }?.asJsonObject)
-                ?: throw YarrowError.Decoding("missing key '$key'")
+        keys.forEachIndexed { depth, key ->
+            if (!current.isJsonObject) {
+                val path = keys.take(depth).joinToString(".")
+                throw YarrowError.Decoding("'$path' is not an object")
+            }
+            val obj = current.asJsonObject
+            val success = obj.get("success")
+            if (success != null && success.isJsonPrimitive && success.asJsonPrimitive.isBoolean &&
+                !success.asBoolean
+            ) {
+                val message = obj.get("message")?.takeIf { it.isJsonPrimitive }?.asString
+                throw YarrowError.Http(200, message)
+            }
             current = obj.get(key) ?: throw YarrowError.Decoding("missing key '$key'")
+        }
+        if (!current.isJsonObject && !current.isJsonArray) {
+            val kind = if (current.isJsonNull) "null" else "not an object or array"
+            throw YarrowError.Decoding("'${keys.joinToString(".")}' is $kind")
         }
         return current
     }
