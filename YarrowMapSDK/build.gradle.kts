@@ -5,7 +5,7 @@ plugins {
     id("com.vanniktech.maven.publish") version "0.34.0"
 }
 
-version = "2.0.0"
+version = "2.1.0"
 
 android {
     namespace = "uz.yarrow.map_sdk"

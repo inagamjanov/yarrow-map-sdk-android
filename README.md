@@ -31,7 +31,8 @@ Requires **Android 8.0+ (API 26)**, Kotlin 2.0, Jetpack Compose.
 > [Configuration](docs/configuration.md) · [Map & Camera](docs/map-and-camera.md) ·
 > [Annotations & Overlays](docs/annotations.md) · [Search & Geocoding](docs/search-and-geocoding.md) ·
 > [Routing & Navigation](docs/routing-and-navigation.md) · [Location & Tracking](docs/location-and-tracking.md) ·
-> [Turn-by-turn Navigation](docs/navigation.md) · [Public Transport](docs/public-transport.md) ·
+> [Turn-by-turn Navigation](docs/navigation.md) · [Navigation UI](docs/navigation-ui.md) ·
+> [Administrative Areas](docs/admin-areas.md) · [Public Transport](docs/public-transport.md) ·
 > [User Services](docs/user-services.md) · [Offline Maps](docs/offline-maps.md) · [Map Editor](docs/map-editor.md) ·
 > [Error Handling](docs/error-handling.md) · [Migration 1.x → 2.0](docs/migration-guide.md) ·
 > [Feature → API map](docs/FEATURES.md)
@@ -49,12 +50,20 @@ The features below match the iOS SDK one-to-one, ported with its unit tests (JVM
 - **Turn-by-turn navigation** ([guide](docs/navigation.md)): `NavigationManager` with states,
   route progress and maneuvers, off-route detection and rerouting, multi-stop trips and arrival;
   device and simulated location providers; ru / uz / en voice guidance on Android TextToSpeech.
+- **Drop-in navigation UI** ([guide](docs/navigation-ui.md)): `YarrowNavigationView`, a Compose
+  screen with the maneuver banner and list, speed indicator, trip progress and controls; or
+  `controller.startNavigation(navigator)` on your own map for the route progress line, the puck and
+  the following / overview camera.
 - **Multi-stop routing**: `RoutingManager().route(from, via, to)` with waypoint validation, and
   `YarrowError.OutsideCoverage` when a point lies outside the area the routing service covers.
 - **Signed-in user services** ([guide](docs/user-services.md)): saved places and folders
   (`SavedPlacesManager`), reviews and ratings (`FeedbackManager`).
 - **Public transport** ([guide](docs/public-transport.md)): stations, live vehicles and arrival
-  boards (`TransitManager.stations / vehicles / arrivals`).
+  boards (`TransitManager.stations / vehicles / arrivals`), and on the map with
+  `controller.showTransitStations` / `showTransitVehicles`.
+- **Administrative areas on the map** ([guide](docs/admin-areas.md)): area-name taps
+  (`onAdminAreaLabelTap`), `highlightArea` with its outline, fit and tap handler, areas from the
+  base map, and area names on satellite imagery.
 - **Places** ([guide](docs/search-and-geocoding.md)): contacts (phones, website, socials),
   `OpeningHours` (open now, next change, weekly schedule), `YarrowLink` deep links,
   `CoordinateParser`, search categories and browsing, "did you mean", administrative areas
@@ -63,6 +72,9 @@ The features below match the iOS SDK one-to-one, ported with its unit tests (JVM
   content inset, soft pan bounds, logo placement, building details, route markers with numbered
   stops, marker and route-marker dragging with phases, a measuring ruler (`setMeasurement`), a
   simulated user location, and GeoJSON overlays from raw bytes.
+
+Version 2.1.0 is not on Maven Central yet. Until it is released (see [Publishing](PUBLISHING.md)),
+use the SDK from this repository, as the sample app does.
 
 ### Behaviour changes for 2.0 apps
 

@@ -54,6 +54,8 @@ Read them in this order the first time; after that each guide stands alone.
 | 6a | [Turn-by-turn Navigation](navigation.md) | `NavigationManager`, states & events, multi-stop trips, rerouting, arrival, voice guidance, host app requirements |
 | 6b | [Public Transport](public-transport.md) | Stations, live vehicles, arrival boards |
 | 6c | [User Services](user-services.md) | Saved places & folders, reviews & ratings |
+| 6d | [Navigation UI](navigation-ui.md) | `YarrowNavigationView`, navigation on the map, camera modes, the drop-in Compose components |
+| 6e | [Administrative Areas](admin-areas.md) | Area-name taps, highlighting an area, base-map areas, area names on imagery |
 | 7 | [Location & Tracking](location-and-tracking.md) | User-location puck, follow modes, geofencing, track recording & playback |
 | 8 | [Offline Maps](offline-maps.md) | Downloading, listing and deleting offline regions |
 | 9 | [Map Editor](map-editor.md) | Incident reports and map-edit suggestions |

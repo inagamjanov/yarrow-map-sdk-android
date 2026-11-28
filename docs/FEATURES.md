@@ -191,6 +191,12 @@ you receive from `YarrowMapView { controller -> ... }`.
 | Simulated user location | `controller.setSimulatedUserLocation(coord)` (no permission needed; `null` clears) |
 | Logo placement | `controller.setLogoPlacement(LogoPlacement.BelowFloatingCard(cardGap, leading))` |
 | Building details on tap | `controller.onBuildingTap { coord, building -> building?.formattedAddress }` |
+| Area-name taps | `controller.onAdminAreaLabelTap { label, coordinate -> }` |
+| Highlight an area | `controller.highlightArea(area)` / `controller.clearAreaHighlight()`, `controller.onAreaHighlightTap { area -> }` |
+| Frame an area | `controller.fitArea(area)` |
+| Area from the base map | `controller.baseMapArea(label)` |
+| Area names on imagery | `controller.setImageryAreaNamesVisible(true)` |
+| Transit stops and vehicles | `controller.showTransitStations(stations)` / `controller.showTransitVehicles(vehicles)`, `clearTransitStations()` / `clearTransitVehicles()` |
 
 ## Search & geocoding: `SearchManager()` / `GeocodingManager()`
 
@@ -246,6 +252,17 @@ you receive from `YarrowMapView { controller -> ... }`.
 | Simulated drive (QA, demos) | `NavigationManager(NavigationManager.Options(locationSource = LocationSource.Simulation()))` |
 | Stop | `navigator.stop()` |
 | Display formatting | `NavigationFormatter.distance(m)` / `.duration(s)` / `.time(date)` / `.speed(mps)` |
+
+## Navigation UI (Compose)
+
+| Feature | API |
+|---|---|
+| Whole navigation screen | `YarrowNavigationView(navigator, onEnd = { })` |
+| Navigation on your own map | `val camera = controller.startNavigation(navigator, NavigationMapOptions())` / `controller.stopNavigation()` |
+| Camera modes | `camera.follow()` / `camera.showOverview()` / `camera.toggleOverview()`, `camera.mode` (StateFlow) |
+| Overlay on your own map | `NavigationOverlay(navigator, camera, onEnd = { })` |
+| Single components | `ManeuverBanner(navigator)`, `ManeuverList(navigator)`, `TripProgressBar(navigator)`, `SpeedIndicator(navigator)`, `NavigationControls(navigator, camera)` |
+| Route preview steps | `ManeuverList(route = navigationRoute, destinationName = "...")` |
 
 ## Transit: `TransitManager()`
 

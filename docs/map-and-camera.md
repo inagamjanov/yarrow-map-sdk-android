@@ -413,19 +413,21 @@ controller.onStyleLoaded { /* re-apply anything you manage outside the SDK */ }
 
 A tap fires exactly one handler, the most specific match, checked in this order:
 
-1. Cluster: consumed by the SDK, which zooms to the cluster's expansion level. No handler fires.
-2. Marker-group item -> `onGroupItemTap`
-3. Single marker -> `onMarkerTap`
-4. GeoJSON overlay -> `onGeoJsonTap`
-5. Base-map POI -> `onPlaceTap` (a house number drawn on a building is not a POI)
-6. Route leg -> `onRouteTap`
-7. Custom polyline -> `onPolylineTap`
-8. Zone (its fill or its name) -> `onZoneTap`
-9. Circle -> `onCircleTap`
-10. Custom polygon -> `onPolygonTap`
-11. Base-map building -> `onBuildingTap`
-12. Zone containing the tap point (geometric fallback) -> `onZoneTap`
-13. Bare map -> `onTap`
+1. The highlighted area's name pill -> `onAreaHighlightTap` (see [Administrative Areas](admin-areas.md))
+2. Cluster: consumed by the SDK, which zooms to the cluster's expansion level. No handler fires.
+3. Marker-group item -> `onGroupItemTap`
+4. Single marker -> `onMarkerTap`
+5. Area name (mahalla, district, region label) -> `onAdminAreaLabelTap`
+6. GeoJSON overlay -> `onGeoJsonTap`
+7. Base-map POI -> `onPlaceTap` (a house number drawn on a building, or an area name, is not a POI)
+8. Route leg -> `onRouteTap`
+9. Custom polyline -> `onPolylineTap`
+10. Zone (its fill or its name) -> `onZoneTap`
+11. Circle -> `onCircleTap`
+12. Custom polygon -> `onPolygonTap`
+13. Base-map building -> `onBuildingTap`
+14. Zone containing the tap point (geometric fallback) -> `onZoneTap`
+15. Bare map -> `onTap`
 
 If a category's handler is not registered, taps on that content fall through to the next category.
 One exception: a tap that hits a GeoJSON overlay is always consumed there; without an

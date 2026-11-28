@@ -1219,7 +1219,8 @@ class YarrowMapController internal constructor(
 
     /**
      * Removes every SDK-added annotation: markers, groups, shapes, zones, heatmaps, image and GeoJSON
-     * overlays, routes and the measurement; stops track playback. Raster tile layers stay.
+     * overlays, routes, the measurement and the area highlight; stops track playback. Raster tile
+     * layers stay.
      */
     fun clearAll() {
         stopTrackPlayback()
