@@ -92,7 +92,10 @@ internal object Endpoint {
         )
     }
 
-    /** `GET /api/bus/{bus_id}` - live arrival estimates for a bus stop. Raw response body. */
+    /**
+     * `GET /api/bus/{bus_id}` - upcoming arrivals of one bus. Raw response body. NO trailing slash
+     * (with one the backend answers 404); the other transit endpoints are in `Endpoint+Transit.kt`.
+     */
     fun busArrivals(busStopId: Int): ApiRequest =
         ApiRequest(host = TransportHost.GATEWAY, path = "bus/$busStopId", unwrap = Unwrap.Raw)
 
@@ -114,9 +117,14 @@ internal object Endpoint {
         ApiRequest(host = TransportHost.GIS, path = "icons-image/", includeApiKey = false, unwrap = Unwrap.Raw)
 
     // Map-editor suggestion endpoints act on behalf of a signed-in user, so every request carries
-    // the user's bearer token in addition to the project api_key.
+    // the user's bearer token in addition to the project api_key. Without a token the gateway
+    // answers 401 {"detail":"Not authenticated"}.
 
-    /** `POST /api/map-editor/` - create a suggestion (incident report, map correction). */
+    /**
+     * `POST /api/map-editor/` - create a suggestion (incident report, map correction). Body: the
+     * spec's `MapEditorSchema` `{object_id, action, geometry_type, geometry_data, properties}`, all
+     * required.
+     */
     fun createSuggestion(body: ByteArray?, token: String?): ApiRequest =
         ApiRequest(
             host = TransportHost.GATEWAY, path = "map-editor/", method = HttpMethod.POST,
@@ -153,7 +161,11 @@ internal object Endpoint {
     fun suggestion(id: Int, token: String?): ApiRequest =
         ApiRequest(host = TransportHost.GATEWAY, path = "map-editor/$id", bearerToken = token, unwrap = Unwrap.Raw)
 
-    /** `PUT /api/map-editor/{id}` - edit a suggestion (fields + moderation status). */
+    /**
+     * `PUT /api/map-editor/{id}` - edit a suggestion. Body: the spec's `EditSuggestionSchema`, every
+     * `MapEditorSchema` field plus `status` and `created_at` (both required) and an optional
+     * `reject_reason`.
+     */
     fun editSuggestion(id: Int, body: ByteArray?, token: String?): ApiRequest =
         ApiRequest(
             host = TransportHost.GATEWAY, path = "map-editor/$id", method = HttpMethod.PUT,
