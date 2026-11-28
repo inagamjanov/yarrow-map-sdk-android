@@ -1,19 +1,31 @@
 // Compose map view backed by MapLibre; delivers a YarrowMapController once the map is ready.
 // YarrowMaps.configure(...) must be called first, the style URL and all services read the
-// global configuration.
+// global configuration. Port of the iOS SDK's Map/YarrowMapView.swift.
 
 package uz.yarrow.map_sdk.map
 
 import android.content.ComponentCallbacks2
 import android.content.res.Configuration as AndroidConfiguration
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -23,14 +35,25 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import uz.yarrow.map_sdk.R
 import uz.yarrow.map_sdk.service.StyleProvider
+import kotlin.math.max
 import org.maplibre.android.camera.CameraPosition as MlCameraPosition
 
-/** Mutable view configuration shared between the Compose wrapper and the controller. */
+/**
+ * Mutable view configuration shared between the Compose wrapper and the controller: every change
+ * (gestures, zoom limits, a marker drag) is re-applied from this one source, so none undoes another.
+ */
 internal class MapViewOptions {
     var minZoom: Double = 4.0
     var maxZoom: Double = 19.0
     var gestures = GestureOptions()
+
+    /**
+     * A marker is being dragged (YarrowMapController+MarkerDrag.kt): the map must not pan under the
+     * finger, whatever [gestures] allows.
+     */
+    var suspendsPanning = false
 
     fun apply(map: MapLibreMap) {
         map.setMinZoomPreference(minZoom)
@@ -39,7 +62,8 @@ internal class MapViewOptions {
         map.uiSettings.apply {
             isZoomGesturesEnabled = gestures.zoom
             isDoubleTapGesturesEnabled = gestures.zoom
-            isScrollGesturesEnabled = gestures.scroll
+            isQuickZoomGesturesEnabled = gestures.zoom
+            isScrollGesturesEnabled = gestures.scroll && !suspendsPanning
             isRotateGesturesEnabled = gestures.rotate
             isTiltGesturesEnabled = gestures.pitch
             isCompassEnabled = false
@@ -50,13 +74,15 @@ internal class MapViewOptions {
 }
 
 /**
- * A MapLibre-backed map. Renders the map and calls [onReady] once with a [YarrowMapController] to
- * drive it imperatively.
+ * A MapLibre-backed map with the Yarrow logo in its bottom-left corner. Renders the map and calls
+ * [onReady] once with a [YarrowMapController] to drive it imperatively, when the map and its first
+ * style have loaded.
  *
  * @param styleMode base style (standard / satellite / hybrid); changes on recomposition are applied.
- * @param theme light or dark base-map theme; changes on recomposition are applied.
- * @param initialCamera initial camera position (default: Tashkent). Initial-only; move the camera
- *   afterwards through the controller.
+ * @param theme light or dark base-map theme; changes on recomposition are applied, keeping everything
+ *   drawn (e.g. pass `if (isSystemInDarkTheme()) MapTheme.DARK else MapTheme.LIGHT`).
+ * @param initialCamera initial camera position (default: Tashkent). The map opens three zoom levels
+ *   out and zooms in to it. Initial-only; move the camera afterwards through the controller.
  * @param gestures which user gestures the map responds to; changes on recomposition are applied.
  * @param onReady called once with the controller when the map is ready.
  */
@@ -120,34 +146,67 @@ fun YarrowMapView(
         if (options.gestures != gestures) controller.setGestures(gestures)
     }
 
-    AndroidView(
-        modifier = modifier.fillMaxSize(),
-        factory = {
-            mapView.getMapAsync { map ->
-                options.apply(map)
-                // Frame the initial camera before the style URL loads, so the style-load
-                // interval never shows MapLibre's default world view at (0,0).
-                map.moveCamera(
-                    CameraUpdateFactory.newCameraPosition(
-                        MlCameraPosition.Builder()
-                            .target(initialCamera.center.toLatLng())
-                            .zoom(initialCamera.zoom)
-                            .build()
+    Box(modifier = modifier.fillMaxSize()) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = {
+                mapView.getMapAsync { map ->
+                    options.apply(map)
+                    // Frame the initial camera before the style URL loads, so the style-load
+                    // interval never shows MapLibre's default world view at (0,0). It starts three
+                    // zoom levels out, so the move to initialCamera once ready animates as a zoom-in.
+                    map.moveCamera(
+                        CameraUpdateFactory.newCameraPosition(
+                            MlCameraPosition.Builder()
+                                .target(initialCamera.center.toLatLng())
+                                .zoom(max(initialCamera.zoom - 3, 1.0))
+                                .build()
+                        )
                     )
-                )
-                map.setStyle(Style.Builder().fromUri(StyleProvider.styleUrl(styleMode, theme))) { style ->
-                    val existing = controllerRef.value
-                    if (existing == null) {
-                        val controller = YarrowMapController(mapView, map, styleMode, theme, options, iconLoader)
-                        controllerRef.value = controller
-                        onReady(controller)
-                        controller.handleStyleLoaded(style)
-                    } else {
-                        existing.handleStyleLoaded(style)
+                    val launchStyleUrl = StyleProvider.styleUrl(styleMode, theme)
+                    map.setStyle(Style.Builder().fromUri(launchStyleUrl)) { style ->
+                        val existing = controllerRef.value
+                        if (existing == null) {
+                            val controller = YarrowMapController(
+                                mapView, map, styleMode, theme, options, iconLoader, launchStyleUrl,
+                            )
+                            controllerRef.value = controller
+                            // Before the ready callback, so a camera move the host makes in onReady
+                            // takes precedence over the default framing.
+                            map.easeCamera(
+                                CameraUpdateFactory.newLatLngZoom(initialCamera.center.toLatLng(), initialCamera.zoom),
+                                YarrowMapController.ANIMATION_MS,
+                            )
+                            onReady(controller)
+                            controller.handleStyleLoaded(style)
+                        } else {
+                            existing.handleStyleLoaded(style)
+                        }
                     }
                 }
-            }
-            mapView
-        },
+                mapView
+            },
+        )
+        controllerRef.value?.let { YarrowLogo(it) }
+    }
+}
+
+/** The Yarrow logo, placed by the controller (`setLogoPlacement`, camera padding). Never takes touches. */
+@Composable
+private fun BoxScope.YarrowLogo(controller: YarrowMapController) {
+    val layout by controller.logoLayout.collectAsState()
+    val density = LocalDensity.current
+    Image(
+        painter = painterResource(R.drawable.yarrow_sdk_logo),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        // Bottom-left whatever the layout direction, like the camera padding's `leading`.
+        modifier = Modifier
+            .align(AbsoluteAlignment.BottomLeft)
+            .absolutePadding(
+                left = with(density) { layout.start.toDp() },
+                bottom = with(density) { layout.bottom.toDp() },
+            )
+            .size(width = LOGO_WIDTH_DP.dp, height = LOGO_HEIGHT_DP.dp),
     )
 }

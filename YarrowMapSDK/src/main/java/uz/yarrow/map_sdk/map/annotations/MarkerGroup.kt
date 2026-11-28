@@ -4,6 +4,7 @@
 
 package uz.yarrow.map_sdk.map.annotations
 
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -23,6 +24,7 @@ import uz.yarrow.map_sdk.map.removeLayersAndSource
 import uz.yarrow.map_sdk.map.toPoint
 import uz.yarrow.map_sdk.model.Coordinate
 import uz.yarrow.map_sdk.support.colorFromHex
+import kotlin.math.roundToInt
 
 data class MarkerGroup(
     val id: String,
@@ -79,22 +81,7 @@ internal fun renderMarkerGroup(style: Style?, group: MarkerGroup) {
     s.addImage(defaultIconName, group.icon)
     group.icons.forEach { (name, image) -> s.addImage(AnnotationId.groupIcon(group.id, name), image) }
 
-    // One feature per item. The resolved icon name is stored as a feature attribute so a single
-    // symbol layer renders all icon variants.
-    val features = group.items.map { item ->
-        val iconName = if (item.icon != null && group.icons.containsKey(item.icon)) {
-            AnnotationId.groupIcon(group.id, item.icon)
-        } else {
-            defaultIconName
-        }
-        Feature.fromGeometry(item.coordinate.toPoint()).apply {
-            addStringProperty(GroupAttribute.GROUP, group.id)
-            addStringProperty(GroupAttribute.ITEM, item.id)
-            addStringProperty(GroupAttribute.ICON, iconName)
-            addStringProperty(GroupAttribute.TITLE, item.title ?: "")
-        }
-    }
-    val collection = FeatureCollection.fromFeatures(features)
+    val collection = FeatureCollection.fromFeatures(markerGroupFeatures(group))
 
     val source = if (group.clustering != null) {
         val options = GeoJsonOptions()
@@ -154,6 +141,36 @@ internal fun renderMarkerGroup(style: Style?, group: MarkerGroup) {
     s.addLayer(counts)
 }
 
+/**
+ * One feature per item. The resolved icon name is stored as a feature attribute so a single symbol
+ * layer renders all icon variants. Also used to move an item while it is dragged
+ * (YarrowMapController+MarkerDrag.kt), without re-registering the icons.
+ */
+internal fun markerGroupFeatures(group: MarkerGroup): List<Feature> {
+    val defaultIconName = AnnotationId.groupIcon(group.id, "default")
+    return group.items.map { item ->
+        // Icon keys that don't match a registered variant fall back to the group default rather
+        // than rendering nothing.
+        val iconName = if (item.icon != null && group.icons.containsKey(item.icon)) {
+            AnnotationId.groupIcon(group.id, item.icon)
+        } else {
+            defaultIconName
+        }
+        Feature.fromGeometry(item.coordinate.toPoint()).apply {
+            addStringProperty(GroupAttribute.GROUP, group.id)
+            addStringProperty(GroupAttribute.ITEM, item.id)
+            addStringProperty(GroupAttribute.ICON, iconName)
+            addStringProperty(GroupAttribute.TITLE, item.title ?: "")
+        }
+    }
+}
+
+/** The group with one item moved; unchanged when it has no such item. */
+internal fun MarkerGroup.movingItem(itemId: String, to: Coordinate): MarkerGroup {
+    if (items.none { it.id == itemId }) return this
+    return copy(items = items.map { if (it.id == itemId) it.copy(coordinate = to) else it })
+}
+
 internal fun removeMarkerGroupArtifacts(style: Style?, group: MarkerGroup) {
     val s = style ?: return
     removeLayersAndSource(
@@ -169,10 +186,13 @@ internal fun removeMarkerGroupArtifacts(style: Style?, group: MarkerGroup) {
 }
 
 /**
- * Default marker image used by `showPlaces` when the host doesn't provide an icon: an orange disc
- * with a white ring, drawn at runtime so no bundled asset is required.
+ * Default marker image used by `showPlaces` when the host doesn't provide an icon: a 22 dp orange
+ * disc with a 3 dp white ring, drawn at runtime at the screen density so no bundled asset is
+ * required.
  */
-internal fun defaultPoiPinBitmap(diameter: Int = 44): Bitmap {
+internal fun defaultPoiPinBitmap(diameterDp: Float = 22f): Bitmap {
+    val density = Resources.getSystem().displayMetrics.density.takeIf { it > 0f } ?: 1f
+    val diameter = (diameterDp * density).roundToInt().coerceAtLeast(1)
     val bitmap = Bitmap.createBitmap(diameter, diameter, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -180,7 +200,6 @@ internal fun defaultPoiPinBitmap(diameter: Int = 44): Bitmap {
     paint.color = Color.WHITE
     canvas.drawCircle(radius, radius, radius, paint)
     paint.color = colorFromHex("#FE6D00")
-    val inset = diameter * 0.14f
-    canvas.drawCircle(radius, radius, radius - inset, paint)
+    canvas.drawCircle(radius, radius, radius - 3f * density, paint)
     return bitmap
 }
