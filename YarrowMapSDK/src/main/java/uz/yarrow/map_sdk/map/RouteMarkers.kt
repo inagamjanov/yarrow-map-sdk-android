@@ -63,13 +63,12 @@ data class RouteMarkerStyle(
 }
 
 /**
- * Where `drawRoute` puts the numbered stop markers of [route] on [leg]: the route's intermediate stops
- * snapped onto the leg (iOS `NavigationRoute.stopPoints(of:leg:)`).
- *
- * The 2.0 `Route` model carries no stops yet, so there are none to draw. Once the navigation engine
- * adds `Route.stops` and `NavigationRoute`, this returns `NavigationRoute.stopPoints(route, leg)`.
+ * The intermediate stops of [leg] to draw as numbered markers: where the leg reaches each stop,
+ * snapped onto the line exactly as navigation places them, so the markers of a planned route and
+ * of the trip coincide. The requested stop points when the leg has no usable geometry.
  */
-internal fun routeStopPoints(route: Route, leg: Route.Leg): List<Coordinate> = emptyList()
+internal fun routeStopPoints(route: Route, leg: Route.Leg): List<Coordinate> =
+    uz.yarrow.map_sdk.navigation.models.NavigationRoute.stopPoints(route, leg)
 
 /** The default route markers, drawn at the screen density. */
 internal object RouteMarkerImages {

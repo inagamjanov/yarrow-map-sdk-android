@@ -29,7 +29,6 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
-import uz.yarrow.map_sdk.core.YarrowMaps
 import uz.yarrow.map_sdk.map.annotations.AnnotationId
 import uz.yarrow.map_sdk.model.Coordinate
 import uz.yarrow.map_sdk.support.colorFromHex
@@ -39,7 +38,6 @@ import kotlin.math.asin
 import kotlin.math.atan
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -331,25 +329,9 @@ private fun measurementVertices(points: List<Coordinate>, style: MeasurementStyl
  */
 internal object MeasurementFormat {
 
-    fun distance(meters: Double, language: String?): String {
-        val code = (language ?: YarrowMaps.language).lowercase().take(2)
-        val lang = if (code == "uz" || code == "en") code else "ru"
-        val m = max(meters, 0.0)
-        val metreUnit = if (lang == "ru") "м" else "m"
-        val kmUnit = if (lang == "ru") "км" else "km"
-        if (m < 995) {
-            val rounded = if (m < 100) Math.round(m / 5) * 5 else Math.round(m / 10) * 10
-            return "$rounded $metreUnit"
-        }
-        val km = m / 1000
-        if (km < 10) {
-            val tenths = Math.round(km * 10)
-            if (tenths % 10 == 0L) return "${tenths / 10} $kmUnit"
-            val separator = if (lang == "en") "." else ","
-            return "${tenths / 10}$separator${tenths % 10} $kmUnit"
-        }
-        return "${Math.round(km)} $kmUnit"
-    }
+    /** The ruler's distance labels use the navigation formatter, like iOS's `NavigationFormatter.distance`. */
+    fun distance(meters: Double, language: String?): String =
+        uz.yarrow.map_sdk.navigation.guidance.NavigationFormatter.distance(meters, language)
 }
 
 // --- Geodesy ---

@@ -92,20 +92,21 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-// Demo geometry around Tashkent.
-private val CENTER = Coordinate(41.3111, 69.2797)
-private val ROUTE_A = Coordinate(41.2995, 69.2401)
-private val ROUTE_B = Coordinate(41.3275, 69.2817)
+// Demo geometry around Guliston: routing and map data cover the Guliston / Syrdarya area,
+// not Tashkent (a route between Tashkent points throws YarrowError.OutsideCoverage).
+private val CENTER = Coordinate(40.4995, 68.7813)
+private val ROUTE_A = Coordinate(40.4879, 68.7417)
+private val ROUTE_B = Coordinate(40.5159, 68.7833)
 private val LINE = listOf(
-    Coordinate(41.305, 69.270), Coordinate(41.312, 69.280), Coordinate(41.320, 69.290),
+    Coordinate(40.493, 68.772), Coordinate(40.500, 68.782), Coordinate(40.508, 68.792),
 )
 private val POLY = listOf(
-    Coordinate(41.300, 69.260), Coordinate(41.300, 69.275),
-    Coordinate(41.310, 69.275), Coordinate(41.310, 69.260),
+    Coordinate(40.488, 68.762), Coordinate(40.488, 68.777),
+    Coordinate(40.498, 68.777), Coordinate(40.498, 68.762),
 )
 private val ZONE_RING = listOf(
-    Coordinate(41.315, 69.295), Coordinate(41.315, 69.310),
-    Coordinate(41.325, 69.310), Coordinate(41.325, 69.295),
+    Coordinate(40.503, 68.797), Coordinate(40.503, 68.812),
+    Coordinate(40.513, 68.812), Coordinate(40.513, 68.797),
 )
 private const val GEOJSON =
     """{"type":"FeatureCollection","features":[
@@ -115,9 +116,9 @@ private const val GEOJSON =
 
 /** A short drive used by track playback and the directional polyline. */
 private val TRACK = listOf(
-    Coordinate(41.295, 69.255), Coordinate(41.300, 69.262), Coordinate(41.303, 69.270),
-    Coordinate(41.308, 69.274), Coordinate(41.311, 69.280), Coordinate(41.316, 69.286),
-    Coordinate(41.321, 69.292),
+    Coordinate(40.483, 68.757), Coordinate(40.488, 68.764), Coordinate(40.491, 68.772),
+    Coordinate(40.496, 68.776), Coordinate(40.499, 68.782), Coordinate(40.504, 68.788),
+    Coordinate(40.509, 68.794),
 )
 
 /** Deterministic golden-angle spiral of weighted heatmap samples around the center. */
@@ -136,8 +137,8 @@ private val HEAT_POINTS: List<Heatmap.Point> = buildList {
 
 /** Delivery stops for the waypoint-order optimizer. */
 private val STOPS = listOf(
-    Coordinate(41.326, 69.228), Coordinate(41.300, 69.318),
-    Coordinate(41.285, 69.255), Coordinate(41.338, 69.334),
+    Coordinate(40.514, 68.730), Coordinate(40.488, 68.820),
+    Coordinate(40.473, 68.757), Coordinate(40.526, 68.836),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
