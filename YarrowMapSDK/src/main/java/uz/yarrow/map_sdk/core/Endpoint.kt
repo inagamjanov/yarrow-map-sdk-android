@@ -78,7 +78,10 @@ internal object Endpoint {
         )
     }
 
-    /** `GET /api/bus/{bus_id}` - live arrival estimates for a bus stop. Raw response body. */
+    /**
+     * `GET /api/bus/{bus_id}` - upcoming arrivals of one bus. Raw response body. NO trailing slash
+     * (with one the backend answers 404); the other transit endpoints are in `Endpoint+Transit.kt`.
+     */
     fun busArrivals(busStopId: Int): ApiRequest =
         ApiRequest(host = TransportHost.GATEWAY, path = "bus/$busStopId", unwrap = Unwrap.Raw)
 
