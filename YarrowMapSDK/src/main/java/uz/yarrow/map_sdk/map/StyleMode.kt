@@ -18,7 +18,10 @@ enum class StyleMode {
         }
 }
 
-/** The light or dark appearance variant of the current style. */
+/**
+ * The light or dark appearance variant of the current style. Only [StyleMode.STANDARD] has a dark
+ * variant (the Yarrow web app's dark map); satellite and hybrid look the same in both themes.
+ */
 enum class MapTheme {
     LIGHT, DARK;
 

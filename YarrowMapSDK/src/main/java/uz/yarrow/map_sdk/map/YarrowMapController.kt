@@ -1490,7 +1490,9 @@ class YarrowMapController internal constructor(
             if (userLocationRequested) showUserLocation(animated = false)
             return
         }
-        component.applyStyle(locationComponentOptions())
+        // Restyled for the new source (a simulated fix never goes stale); a style that is still
+        // loading gets the options when MapLibre re-adds the puck layers to it.
+        runCatching { component.applyStyle(locationComponentOptions()) }
         when {
             engine != null -> {
                 component.locationEngine = engine
