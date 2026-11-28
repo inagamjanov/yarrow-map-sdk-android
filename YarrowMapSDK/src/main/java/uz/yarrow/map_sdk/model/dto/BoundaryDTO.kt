@@ -1,62 +1,155 @@
-// Best-effort decode of GET /api/search/boundary/{id} (shape unverified, no UI consumer yet).
-// Accepts a bare Polygon geometry, a Feature, or a FeatureCollection and extracts the outer
-// ring. GeoJSON coordinate order is [lng, lat].
+// Decodes GET /api/search/boundary/{id}: an administrative area's outline. The live shape
+// (verified for mahallas and districts) is flat, with the geometry as a STRING of GeoJSON:
+//
+//     {"success": true, "name": "Bog'ishamol mahallasi", "type": "mfy",
+//      "district": "Guliston shahar", "centroid": {"lat": 40.51, "lng": 68.77},
+//      "geometry_json": "{\"type\": \"MultiPolygon\", \"coordinates\": [[[[68.77, 40.51], ...]]]}"}
+//
+// Read as tolerantly as the Yarrow web app's normaliser: a `data` wrapper, a FeatureCollection, a
+// Feature, a bare (Multi)Polygon, or the flat shape with `geometry_json` / `geometry` / `boundary`
+// as a string or an object, so a backend change between these shapes doesn't break the call.
+// Nothing here throws on a bad geometry: an unreadable one decodes as no polygons, which
+// SearchManager reports as YarrowError.NoResults. GeoJSON coordinate order is [lng, lat].
 
 package uz.yarrow.map_sdk.model.dto
 
-import com.google.gson.JsonArray
 import com.google.gson.JsonDeserializationContext
 import com.google.gson.JsonDeserializer
 import com.google.gson.JsonElement
-import com.google.gson.JsonObject
 import com.google.gson.annotations.JsonAdapter
+import uz.yarrow.map_sdk.model.AdminArea
 import uz.yarrow.map_sdk.model.Coordinate
+import uz.yarrow.map_sdk.model.PlaceAttributes
+import uz.yarrow.map_sdk.support.JsonValue
+import uz.yarrow.map_sdk.support.swiftTrim
 import java.lang.reflect.Type
 
-@JsonAdapter(BoundaryDeserializer::class)
-internal class BoundaryDTO(val ring: List<Coordinate>)
+@JsonAdapter(BoundaryDTO.Adapter::class, nullSafe = false)
+internal class BoundaryDTO(
+    val name: String?,
+    val type: String?,
+    /** The parent area's name (`district`: a mahalla's district). */
+    val parentName: String?,
+    val centroid: Coordinate?,
+    /** Per polygon: the outer ring, then its holes. */
+    val polygons: List<List<List<Coordinate>>>,
+) {
+    /** The area, or `null` when no polygon could be read. */
+    fun mapped(id: Int): AdminArea? {
+        val area = AdminArea(
+            id = id, name = name ?: "", level = AdminArea.Level.fromBackendType(type),
+            parentName = parentName, centroid = centroid, polygons = polygons,
+        )
+        return if (area.polygons.isEmpty()) null else area
+    }
 
-internal class BoundaryDeserializer : JsonDeserializer<BoundaryDTO> {
-    override fun deserialize(
-        json: JsonElement,
-        typeOfT: Type,
-        context: JsonDeserializationContext,
-    ): BoundaryDTO {
-        val rings = extractPolygon(json)
-        val outer = rings?.firstOrNull() ?: JsonArray()
-        val ring = outer.mapNotNull { pair ->
-            val arr = pair.takeIf { it.isJsonArray }?.asJsonArray ?: return@mapNotNull null
-            if (arr.size() >= 2) Coordinate(latitude = arr[1].asDouble, longitude = arr[0].asDouble) else null
+    class Adapter : JsonDeserializer<BoundaryDTO> {
+        override fun deserialize(json: JsonElement, typeOfT: Type, context: JsonDeserializationContext): BoundaryDTO =
+            decode(JsonValue.from(json))
+    }
+
+    companion object {
+        fun decode(json: JsonValue): BoundaryDTO {
+            var root = json
+            // `{data: ...}` (the app envelope, when the transport didn't unwrap it).
+            root["data"]?.let { if (it is JsonValue.Obj) root = it }
+
+            val properties = mutableListOf<Map<String, JsonValue>>()
+            val polygons = mutableListOf<List<List<Coordinate>>>()
+            collect(root, polygons, properties, depth = 0)
+
+            // The first object that names the area: the flat body, else a feature's properties.
+            val a = PlaceAttributes
+            val meta = properties.firstOrNull { a.string(it, "name") != null } ?: properties.firstOrNull() ?: emptyMap()
+            return BoundaryDTO(
+                name = a.string(meta, "name", "name_uz", "name_ru", "name_en"),
+                type = a.string(meta, "type", "level", "admin_level"),
+                parentName = a.string(meta, "district", "parent", "parent_name"),
+                centroid = coordinate(meta["centroid"] ?: meta["center"]),
+                polygons = polygons,
+            )
         }
-        return BoundaryDTO(ring)
-    }
 
-    /** Extracts a Polygon's coordinate rings (`[[[lng,lat]]]`) from a bare geometry, Feature, or FeatureCollection. */
-    private fun extractPolygon(json: JsonElement): List<JsonArray>? {
-        if (!json.isJsonObject) return null
-        val obj = json.asJsonObject
+        // --- Normalising ---
 
-        // Geometry inline: { coordinates: [[[lng,lat]]] }
-        ringsFrom(obj)?.let { return it }
+        /**
+         * Walks a GeoJSON value or the flat body, appending every polygon found and each object
+         * that may carry the area's metadata (the flat body, feature properties) in document order.
+         */
+        private fun collect(
+            value: JsonValue,
+            polygons: MutableList<List<List<Coordinate>>>,
+            properties: MutableList<Map<String, JsonValue>>,
+            depth: Int,
+        ) {
+            // geometry_json -> Feature -> geometry is as deep as any real payload nests.
+            if (depth >= 6) return
+            when (value) {
+                is JsonValue.Str -> {
+                    // A stringified GeoJSON document (`geometry_json`).
+                    val trimmed = value.value.swiftTrim()
+                    if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return
+                    val parsed = JsonValue.parse(trimmed) ?: return
+                    collect(parsed, polygons, properties, depth + 1)
+                }
 
-        // Feature: { geometry: { coordinates: ... } }
-        (obj.get("geometry") as? JsonObject ?: obj.get("geometry")?.takeIf { it.isJsonObject }?.asJsonObject)
-            ?.let { geometry -> ringsFrom(geometry)?.let { return it } }
+                // A bare list of features or geometries.
+                is JsonValue.Arr -> value.value.forEach { collect(it, polygons, properties, depth + 1) }
 
-        // FeatureCollection: { features: [ { geometry: { coordinates: ... } } ] }
-        obj.get("features")?.takeIf { it.isJsonArray }?.asJsonArray?.firstOrNull()
-            ?.takeIf { it.isJsonObject }?.asJsonObject
-            ?.get("geometry")?.takeIf { it.isJsonObject }?.asJsonObject
-            ?.let { geometry -> ringsFrom(geometry)?.let { return it } }
+                is JsonValue.Obj -> {
+                    val obj = value.value
+                    when (obj["type"]?.stringValue) {
+                        "FeatureCollection" -> obj["features"]?.arrayValue?.forEach { collect(it, polygons, properties, depth + 1) }
+                        "Feature" -> {
+                            val before = polygons.size
+                            obj["geometry"]?.let { collect(it, polygons, properties, depth + 1) }
+                            // Only a feature that drew something describes the area.
+                            val props = obj["properties"]?.objectValue
+                            if (polygons.size > before && props != null) properties.add(props)
+                        }
+                        "Polygon" -> polygon(obj["coordinates"])?.let { polygons.add(it) }
+                        "MultiPolygon" -> obj["coordinates"]?.arrayValue?.forEach { part -> polygon(part)?.let { polygons.add(it) } }
+                        "GeometryCollection" -> obj["geometries"]?.arrayValue?.forEach { collect(it, polygons, properties, depth + 1) }
+                        else -> {
+                            // The flat body: its own fields are the metadata, the shape sits under a key.
+                            properties.add(obj)
+                            val shape = obj["geometry_json"] ?: obj["geometry"] ?: obj["boundary"]
+                            if (shape != null) collect(shape, polygons, properties, depth + 1)
+                        }
+                    }
+                }
 
-        return null
-    }
+                else -> return
+            }
+        }
 
-    /** Reads a `coordinates: [[[lng,lat]]]` array (a list of rings) from an object. */
-    private fun ringsFrom(obj: JsonObject): List<JsonArray>? {
-        val coordinates = obj.get("coordinates")?.takeIf { it.isJsonArray }?.asJsonArray ?: return null
-        // Each element should itself be a ring (array of [lng,lat] arrays).
-        val rings = coordinates.mapNotNull { it.takeIf { e -> e.isJsonArray }?.asJsonArray }
-        return rings.ifEmpty { null }
+        /**
+         * A Polygon's `coordinates` (`[[[lng, lat]]]`): the outer ring, then its holes. `null` when
+         * the outer ring has fewer than 3 usable positions; short holes are dropped.
+         */
+        private fun polygon(value: JsonValue?): List<List<Coordinate>>? {
+            val rings = (value?.arrayValue ?: emptyList()).map { ring -> (ring.arrayValue ?: emptyList()).mapNotNull { position(it) } }
+            val outer = rings.firstOrNull()?.takeIf { it.size >= 3 } ?: return null
+            return listOf(outer) + rings.drop(1).filter { it.size >= 3 }
+        }
+
+        /** A GeoJSON position `[lng, lat, ...]`; `null` unless both are valid. */
+        private fun position(value: JsonValue): Coordinate? {
+            val pair = value.arrayValue ?: return null
+            if (pair.size < 2) return null
+            val lng = pair[0].doubleValue ?: return null
+            val lat = pair[1].doubleValue ?: return null
+            return Coordinate(lat, lng).takeIf { it.isValid }
+        }
+
+        /** A centroid: `{lat, lng}` (also `latitude` / `longitude` / `lon`), a GeoJSON Point, or a `[lng, lat]` position. */
+        private fun coordinate(value: JsonValue?): Coordinate? {
+            if (value == null) return null
+            val obj = value.objectValue ?: return position(value)
+            if (obj["type"]?.stringValue == "Point") obj["coordinates"]?.let { return position(it) }
+            val lat = PlaceAttributes.double(obj, "lat", "latitude") ?: return null
+            val lng = PlaceAttributes.double(obj, "lng", "lon", "longitude") ?: return null
+            return Coordinate(lat, lng).takeIf { it.isValid }
+        }
     }
 }

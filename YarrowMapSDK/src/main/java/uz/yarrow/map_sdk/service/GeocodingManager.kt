@@ -18,11 +18,19 @@ import uz.yarrow.map_sdk.model.YPlace
 import uz.yarrow.map_sdk.model.dto.GeocodeDTO
 import uz.yarrow.map_sdk.support.YarrowResult
 
+/**
+ * Reverse geocoding (coordinate to address) and forward geocoding (address to coordinates).
+ * Stateless and cheap: create it where needed.
+ */
 class GeocodingManager {
 
     private val transport = Transport()
     private val search = SearchManager()
 
+    /**
+     * The address at [coordinate]. Either host's response shape resolves into one [YAddress]; a
+     * response without address fields is an empty address, not an error.
+     */
     suspend fun reverse(coordinate: Coordinate): YAddress {
         val dto: GeocodeDTO = transport.send(
             Endpoint.reverseGeocode(coordinate.latitude, coordinate.longitude)

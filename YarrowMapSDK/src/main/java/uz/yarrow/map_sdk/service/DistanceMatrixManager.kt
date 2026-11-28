@@ -4,6 +4,7 @@
 
 package uz.yarrow.map_sdk.service
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -18,9 +19,12 @@ class DistanceMatrixManager {
     private val routing = RoutingManager()
 
     /**
-     * Computes distance and duration matrices between [sources] and [destinations]. `result.distances[i][j]`
-     * and `result.durations[i][j]` describe `sources[i]` -> `destinations[j]`. [maxConcurrent] caps the
-     * number of in-flight route requests.
+     * Computes distance and duration matrices between [sources] and [destinations].
+     * `result.distances[i][j]` (meters) and `result.durations[i][j]` (seconds) describe
+     * `sources[i]` -> `destinations[j]`; a pair whose route fails is `null` rather than failing the
+     * whole matrix. [maxConcurrent] caps the number of in-flight route requests (at least one runs).
+     * Identical endpoints cost no request: their cell is `0`. Cancelling the caller cancels the
+     * whole matrix.
      */
     suspend fun matrix(
         sources: List<Coordinate>,
@@ -44,9 +48,13 @@ class DistanceMatrixManager {
                         if (sources[i] == destinations[j]) {
                             Cell(i, j, 0.0, 0.0)
                         } else {
-                            val leg = runCatching {
+                            val leg = try {
                                 routing.route(sources[i], destinations[j], profile).primary
-                            }.getOrNull()
+                            } catch (e: CancellationException) {
+                                throw e   // the caller left: cancel the whole matrix
+                            } catch (e: Exception) {
+                                null      // a failed pair is a null cell, never a failed matrix
+                            }
                             Cell(i, j, leg?.distance, leg?.duration)
                         }
                     }
